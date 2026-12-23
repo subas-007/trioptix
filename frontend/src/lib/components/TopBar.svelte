@@ -83,14 +83,18 @@
 	}
 </script>
 
-<header class="flex min-h-14 items-center gap-3 border-b border-border bg-surface px-4">
+<!-- Wraps on a narrow screen (release 2: the Field help switch made the row too long at 360 px):
+     the title keeps at least 10rem, and the controls move to a second row. -->
+<header
+	class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface px-4 py-1"
+>
 	<button type="button" class="btn-ghost lg:hidden" aria-label={m.nav_open()} onclick={onmenu}>
 		<svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 fill-none stroke-current stroke-2">
 			<path d="M4 6h16M4 12h16M4 18h16" />
 		</svg>
 	</button>
 
-	<div class="flex min-w-0 flex-1 flex-col justify-center py-2">
+	<div class="flex min-w-40 flex-1 basis-0 flex-col justify-center py-1">
 		<!-- A trail of one is the page itself, already the heading below. -->
 		<Breadcrumbs items={crumbs.length > 1 ? crumbs : []} />
 		<h1 class="truncate text-lg font-semibold text-text">{title}</h1>

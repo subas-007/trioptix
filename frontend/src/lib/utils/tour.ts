@@ -99,6 +99,7 @@ async function markDone(): Promise<void> {
 	localStorage.setItem(TOUR_STORAGE, '1');
 	await fetch('/fe-api/iam/current-user/', {
 		method: 'PATCH',
+		keepalive: true, // finishes even if the user leaves the page right after Skip
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ preferences: { tour_completed: true } })
 	}).catch(() => undefined);

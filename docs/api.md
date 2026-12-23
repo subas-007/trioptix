@@ -170,6 +170,23 @@ An assignment gives one or more users a set of requirement assessments from one 
 
 Writes on a scenario are refused with `403 {"detail": "Risk assessment is locked."}` while its assessment is locked.
 
+## 3c. Resources (release 2)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Form schemas | `GET /api/form-schemas/`, `GET`/`PUT /api/form-schemas/<module>/` | One definition per module: built-in fields (label, help, required, hidden, order) and custom fields (text, number, select, multi-select, date, textarea, toggle, url, email, file). `PUT` is for administrators. Custom values are sent and returned in each record's `custom_fields` and checked on every save. A field is archived, never deleted |
+| Preferences | `PATCH /api/iam/current-user/` | `{"preferences": {…}}` with any of `lang`, `theme`, and (release 2) `field_help` and `tour_completed`, both booleans. Keys not sent are kept; an unknown key or value is `400` |
+| Patches | `/api/patches/` | `PAT-n`. `severity` uses the vulnerability scale. `status` is pending, approved, scheduled, deployed, failed or not_applicable. Links to assets and vulnerabilities |
+| Threat intelligence | `/api/threat-intel/` | `TI-n`. An indicator `kind` (IP or range, domain, URL, file hash, email, CVE, threat actor, campaign, other) with its value, confidence (low, medium, high) and status (under review, active, expired, false positive) |
+| Vulnerabilities | `/api/vulnerabilities/` | Adds `cvss_score` (0.0–10.0) and `detected_at` |
+| Connections | `/api/integrations/connections/` | Administrators only. `secrets` is write-only: a value sets it, `null` or `""` clears it, and leaving it out keeps it. `secrets_set` shows the stored ones masked. `base_url` takes `http` or `https` without credentials. `POST /<id>/test/` runs a dry run from the server (optional `{"config": {…}}` overrides, which are not saved) and returns status, latency, headers, body and `diagnostics` (`code`, `level`, `message`). `POST /<id>/import/` imports at most 1000 mapped records into `target_folder` through the target module's own API; `409` if the connection is disabled or unmapped, or the source answered badly. Calls to private, loopback, link-local or metadata addresses are refused unless `INTEGRATIONS_ALLOW_PRIVATE_NETWORKS` (metadata addresses are always refused) |
+| Import targets | `GET /api/integrations/targets/` | For each module a connection can import into, its fields with type, whether each is required, and its choices |
+| Vendors | `/api/vendors/` | `VEN-n`. Read-only: `last_review_date`, `next_review_due` (the last approved review plus 365 or 182 days), `review_overdue`, `open_findings`, `high_risk` (tier critical or high, or `risk_score` ≥ 70). Filters `overdue=true` and `high_risk=true` |
+| Vendor reviews | `/api/vendor-reviews/` | `VR-n`. `status` moves along not_started → questionnaire_sent → under_review → remediation_required → approved / rejected; `next_statuses` lists the allowed moves, and any other move is `400`. Approval needs `evidence_refs` (`[{"kind": "soc2"\|"iso27001"\|"pentest"\|"nda"\|"dpa"\|"questionnaire"\|"other", "reference"}]`) or linked `evidences`. `completed_date` is set on approval or rejection |
+| Vendor findings | `/api/vendor-findings/` | `VF-n`. Severity, owner, due date, status (open, in progress, resolved, accepted) and `risk_scenarios`. The review, if given, must belong to the same vendor |
+| Third-party overview | `GET /api/third-party/overview/?folder=<domain>` | `kpis` (total vendors, overdue reviews, high-risk vendors, open findings), `tiers`, `findings_by_severity`, and `alerts` (review overdue, contract expired, finding overdue, renewal within 60 days, review due within 30 days) |
+| Executive overview | `GET /api/analytics/executive/?folder=<domain>&days=30\|90\|180\|365` | `risk_trend` (`points` per day: `scenarios`, `rated`, `high`; past days from the daily snapshot, today live), `vulnerability_aging` (open vulnerabilities in age bands 0–30, 31–60, 61–90 and over 90 days, by severity), `patch_compliance` (`total`, `deployed`, `overdue`, `pending`, `compliance` %) and `vendor_tiers`. A block is `null` when the caller may not view that register anywhere. `days` defaults to 90; other values are `400` |
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.

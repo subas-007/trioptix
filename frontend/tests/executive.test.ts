@@ -61,9 +61,9 @@ describe('executive charts', () => {
 	});
 
 	it('stacks aging worst first, in the severity ramp, rounding only the top', () => {
-		const bands = [
-			{ band: '0_30' as const, by_severity: { '3': 1, '0': 2 } },
-			{ band: 'over_90' as const, by_severity: { '2': 3 } }
+		const bands: { band: '0_30' | 'over_90'; by_severity: Record<string, number> }[] = [
+			{ band: '0_30', by_severity: { '3': 1, '0': 2 } },
+			{ band: 'over_90', by_severity: { '2': 3 } }
 		];
 		const s = series(
 			agingOption(

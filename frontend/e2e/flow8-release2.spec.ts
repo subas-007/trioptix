@@ -115,8 +115,12 @@ test.describe('product tour', () => {
 		await expect(tour).toContainText('Welcome to Trioptix');
 		await tour.getByRole('button', { name: 'Next' }).click();
 		await expect(tour).toContainText('Navigation');
+		const saved = page.waitForResponse(
+			(r) => r.url().includes('/fe-api/iam/current-user/') && r.request().method() === 'PATCH'
+		);
 		await tour.getByText('Skip tour', { exact: true }).click();
 		await expect(tour).toBeHidden();
+		expect((await saved).ok()).toBe(true);
 
 		// Done is kept on the account, not only in this browser.
 		await page.evaluate(() => localStorage.clear());
