@@ -73,12 +73,54 @@ export const NAV: NavGroup[] = [
 				label: () => m.model_riskscenario_plural(),
 				model: 'riskscenario',
 				flag: 'risk'
-			},
+			}
+		]
+	},
+	{
+		// Release 2 (request 4): the registers the integration hub feeds.
+		id: 'security',
+		label: () => m.nav_group_security(),
+		items: [
 			{
 				href: '/vulnerabilities',
 				label: () => m.model_vulnerability_plural(),
 				model: 'vulnerability',
 				flag: 'vulnerabilities'
+			},
+			{ href: '/patches', label: () => m.model_patch_plural(), model: 'patch', flag: 'patches' },
+			{
+				href: '/threat-intel',
+				label: () => m.model_threatindicator_plural(),
+				model: 'threatindicator',
+				flag: 'threat_intel'
+			},
+			// Administrators only: connections hold credentials.
+			{ href: '/integrations', label: () => m.nav_integrations(), model: 'connection' }
+		]
+	},
+	{
+		// Release 2 (request 6): third-party governance.
+		id: 'third-party',
+		label: () => m.nav_group_third_party(),
+		items: [
+			{
+				href: '/third-party',
+				label: () => m.nav_third_party_overview(),
+				model: 'vendor',
+				flag: 'third_party'
+			},
+			{ href: '/vendors', label: () => m.model_vendor_plural(), model: 'vendor', flag: 'third_party' },
+			{
+				href: '/vendor-reviews',
+				label: () => m.model_vendorreview_plural(),
+				model: 'vendorreview',
+				flag: 'third_party'
+			},
+			{
+				href: '/vendor-findings',
+				label: () => m.model_vendorfinding_plural(),
+				model: 'vendorfinding',
+				flag: 'third_party'
 			}
 		]
 	},

@@ -20,6 +20,10 @@ DEFAULT_FEATURE_FLAGS: dict[str, bool] = {
     "assets": True,
     "vulnerabilities": True,
     "evidence": True,
+    # Release 2
+    "patches": True,
+    "threat_intel": True,
+    "third_party": True,
 }
 
 

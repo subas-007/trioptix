@@ -33,6 +33,11 @@ MODULES: dict[str, tuple[str, str]] = {
     "vulnerabilities": ("core.Vulnerability", "core.vulnerability_views.VulnerabilitySerializer"),
     "risk-assessments": ("core.RiskAssessment", "core.risk_views.RiskAssessmentSerializer"),
     "risk-scenarios": ("core.RiskScenario", "core.risk_views.RiskScenarioSerializer"),
+    "patches": ("secops.Patch", "secops.views.PatchSerializer"),
+    "threat-intel": ("secops.ThreatIndicator", "secops.views.ThreatIndicatorSerializer"),
+    "vendors": ("vendors.Vendor", "vendors.views.VendorSerializer"),
+    "vendor-reviews": ("vendors.VendorReview", "vendors.views.VendorReviewSerializer"),
+    "vendor-findings": ("vendors.VendorFinding", "vendors.views.VendorFindingSerializer"),
 }
 
 FIELD_TYPES = (

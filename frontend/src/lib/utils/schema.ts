@@ -54,6 +54,7 @@ function fieldSchema(field: FieldDef, mode: 'create' | 'edit'): z.ZodType {
 			return required ? link : z.union([z.literal(''), link]).default('');
 		}
 		case 'references':
+		case 'evidenceRefs':
 			// The editor keeps the list as JSON in one hidden input (the form travels as FormData).
 			return z.string().default('[]');
 		case 'm2m':
@@ -125,7 +126,7 @@ export function toFormValues(
 				: obj[field.name];
 		if (field.shape === 'hours') {
 			values[field.name] = typeof raw === 'number' ? raw / 3600 : undefined;
-		} else if (field.kind === 'references') {
+		} else if (field.kind === 'references' || field.kind === 'evidenceRefs') {
 			values[field.name] = JSON.stringify(Array.isArray(raw) ? raw : []);
 		} else if (field.kind === 'fk') {
 			values[field.name] = isRef(raw) ? raw.id : '';
@@ -137,7 +138,9 @@ export function toFormValues(
 		} else if (field.kind === 'codenames' || field.kind === 'multiselect') {
 			values[field.name] = Array.isArray(raw) ? raw.map(String) : [];
 		} else if (field.kind === 'number') {
-			values[field.name] = typeof raw === 'number' ? raw : undefined;
+			// Decimals arrive as text ("7.5").
+			const n = typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : raw;
+			values[field.name] = typeof n === 'number' && Number.isFinite(n) ? n : undefined;
 		} else if (field.kind === 'checkbox') {
 			values[field.name] = Boolean(raw);
 		} else if (field.kind === 'select') {
@@ -191,7 +194,7 @@ export function toPayload(
 			if (mode === 'edit' && field.kind === 'm2m') payload[field.name] = [];
 			continue;
 		}
-		if (field.kind === 'references') {
+		if (field.kind === 'references' || field.kind === 'evidenceRefs') {
 			const list = parseList(value);
 			if (list.length || mode === 'edit') payload[field.name] = list;
 			continue;
@@ -203,6 +206,7 @@ export function toPayload(
 			else if (mode === 'edit' && field.kind === 'select' && field.nullable) payload[field.name] = null;
 			else if (mode === 'edit' && field.kind === 'select' && field.blank) payload[field.name] = '';
 			else if (mode === 'edit' && field.kind === 'date') payload[field.name] = null;
+			else if (mode === 'edit' && field.kind === 'number' && field.nullable) payload[field.name] = null;
 			continue;
 		}
 		payload[field.name] = value;

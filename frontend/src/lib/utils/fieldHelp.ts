@@ -121,6 +121,9 @@ export function fieldGuide(field: GuideInput): FieldGuide {
 		case 'references':
 			guide = { badge: m.fh_references(), format: 'CVE-YYYY-NNNN', example: 'CVE-2026-12345', rules };
 			break;
+		case 'evidenceRefs':
+			guide = { badge: m.fh_evidence_refs(), format: m.fh_evidence_refs_format(), rules };
+			break;
 		case 'password':
 			guide = { badge: m.fh_password(), format: m.fh_password_format(), rules };
 			break;

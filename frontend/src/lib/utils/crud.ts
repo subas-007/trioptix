@@ -18,6 +18,8 @@ export type FieldKind =
 	| 'date'
 	| 'codenames'
 	| 'references'
+	/** Vendor review evidence: kind, reference, valid until (release 2). */
+	| 'evidenceRefs'
 	/** A list of fixed options (a custom multi-select field). */
 	| 'multiselect'
 	| 'url';
@@ -82,6 +84,7 @@ export type ColumnKind =
 	| 'duration'
 	/** Vulnerability references with their CVE / KEV flags. */
 	| 'references'
+	| 'evidenceRefs'
 	/** A labelled risk level chip (`risk_levels.<stage>`); `field` is a dotted path. */
 	| 'risk'
 	/** Values labelled through `options` (custom select / multi-select fields). */
@@ -252,6 +255,11 @@ export const URL_MODELS = [
 	'evidences',
 	'assets',
 	'vulnerabilities',
+	'patches',
+	'threat-intel',
+	'vendors',
+	'vendor-reviews',
+	'vendor-findings',
 	'risk-assessments',
 	'risk-scenarios'
 ] as const;
@@ -1229,6 +1237,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 				choices: 'vulnerabilities/severity',
 				sort: 'severity'
 			},
+			{ field: 'cvss_score', label: () => m.f_cvss_score(), sort: 'cvss_score' },
 			{ field: 'references', label: () => m.f_references(), kind: 'references' },
 			{ field: 'assets', label: () => m.model_asset_plural(), kind: 'm2m' }
 		],
@@ -1239,6 +1248,8 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
 			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'vulnerabilities/status' },
 			{ field: 'severity', label: () => m.f_severity(), kind: 'choice', choices: 'vulnerabilities/severity' },
+			{ field: 'cvss_score', label: () => m.f_cvss_score() },
+			{ field: 'detected_at', label: () => m.f_detected_at(), kind: 'day' },
 			{ field: 'references', label: () => m.f_references(), kind: 'references' },
 			{ field: 'assets', label: () => m.model_asset_plural(), kind: 'm2m' },
 			{ field: 'applied_controls', label: () => m.model_appliedcontrol_plural(), kind: 'm2m' },
@@ -1253,6 +1264,16 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			domainField,
 			{ name: 'status', label: () => m.f_status(), kind: 'select', choices: 'vulnerabilities/status' },
 			{ name: 'severity', label: () => m.f_severity(), kind: 'select', choices: 'vulnerabilities/severity' },
+			{
+				name: 'cvss_score',
+				label: () => m.f_cvss_score(),
+				kind: 'number',
+				nullable: true,
+				rule: { min: 0, max: 10 },
+				placeholder: '7.5',
+				hint: () => m.hint_cvss()
+			},
+			{ name: 'detected_at', label: () => m.f_detected_at(), kind: 'date', hint: () => m.hint_detected_at() },
 			{
 				name: 'references',
 				label: () => m.f_references(),
@@ -1277,6 +1298,620 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			domainFilter,
 			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'vulnerabilities/status' },
 			{ field: 'severity', label: () => m.f_severity(), kind: 'choice', choices: 'vulnerabilities/severity' }
+		],
+		search: true,
+		defaultOrdering: 'ref_id'
+	},
+	patches: {
+		urlModel: 'patches',
+		endpoint: 'patches',
+		model: 'patch',
+		singular: () => m.model_patch(),
+		plural: () => m.model_patch_plural(),
+		nameField: 'name',
+		columns: [
+			refId,
+			nameCol,
+			{ field: 'vendor', label: () => m.f_vendor() },
+			{
+				field: 'status',
+				label: () => m.f_status(),
+				kind: 'choice',
+				choices: 'patches/status',
+				sort: 'status'
+			},
+			{
+				field: 'severity',
+				label: () => m.f_severity(),
+				kind: 'choice',
+				choices: 'patches/severity',
+				sort: 'severity'
+			},
+			{ field: 'due_date', label: () => m.f_due_date(), kind: 'day', sort: 'due_date' },
+			{ field: 'assets', label: () => m.model_asset_plural(), kind: 'm2m' }
+		],
+		detail: [
+			{ field: 'ref_id', label: () => m.f_ref_id() },
+			{ field: 'name', label: () => m.f_name() },
+			{ field: 'description', label: () => m.f_description() },
+			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
+			{ field: 'vendor', label: () => m.f_vendor() },
+			{ field: 'product', label: () => m.f_product() },
+			{ field: 'patch_id', label: () => m.f_patch_id() },
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'patches/status' },
+			{ field: 'severity', label: () => m.f_severity(), kind: 'choice', choices: 'patches/severity' },
+			{ field: 'release_date', label: () => m.f_release_date(), kind: 'day' },
+			{ field: 'due_date', label: () => m.f_due_date(), kind: 'day' },
+			{ field: 'deployed_date', label: () => m.f_deployed_date(), kind: 'day' },
+			{ field: 'assets', label: () => m.model_asset_plural(), kind: 'm2m' },
+			{ field: 'vulnerabilities', label: () => m.model_vulnerability_plural(), kind: 'm2m' },
+			{ field: 'filtering_labels', label: () => m.f_filtering_labels(), kind: 'm2m' },
+			created,
+			updated
+		],
+		fields: [
+			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
+			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
+			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
+			domainField,
+			{ name: 'vendor', label: () => m.f_vendor(), kind: 'text', maxLength: 200, placeholder: 'Microsoft' },
+			{
+				name: 'product',
+				label: () => m.f_product(),
+				kind: 'text',
+				maxLength: 200,
+				placeholder: 'Windows Server 2022'
+			},
+			{
+				name: 'patch_id',
+				label: () => m.f_patch_id(),
+				kind: 'text',
+				maxLength: 100,
+				placeholder: 'KB5034441',
+				hint: () => m.hint_patch_id()
+			},
+			{ name: 'status', label: () => m.f_status(), kind: 'select', choices: 'patches/status' },
+			{ name: 'severity', label: () => m.f_severity(), kind: 'select', choices: 'patches/severity' },
+			{ name: 'release_date', label: () => m.f_release_date(), kind: 'date' },
+			{ name: 'due_date', label: () => m.f_due_date(), kind: 'date' },
+			{
+				name: 'deployed_date',
+				label: () => m.f_deployed_date(),
+				kind: 'date',
+				hint: () => m.hint_deployed_date()
+			},
+			{ name: 'assets', label: () => m.model_asset_plural(), kind: 'm2m', target: 'assets' },
+			{
+				name: 'vulnerabilities',
+				label: () => m.model_vulnerability_plural(),
+				kind: 'm2m',
+				target: 'vulnerabilities'
+			},
+			{
+				name: 'filtering_labels',
+				label: () => m.f_filtering_labels(),
+				kind: 'm2m',
+				target: 'filtering-labels'
+			}
+		],
+		filters: [
+			domainFilter,
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'patches/status' },
+			{ field: 'severity', label: () => m.f_severity(), kind: 'choice', choices: 'patches/severity' }
+		],
+		search: true,
+		defaultOrdering: 'ref_id'
+	},
+	'threat-intel': {
+		urlModel: 'threat-intel',
+		endpoint: 'threat-intel',
+		model: 'threatindicator',
+		singular: () => m.model_threatindicator(),
+		plural: () => m.model_threatindicator_plural(),
+		nameField: 'name',
+		columns: [
+			refId,
+			nameCol,
+			{
+				field: 'indicator_type',
+				label: () => m.f_indicator_type(),
+				kind: 'choice',
+				choices: 'threat-intel/indicator_type'
+			},
+			{ field: 'value', label: () => m.f_indicator_value() },
+			{
+				field: 'status',
+				label: () => m.f_status(),
+				kind: 'choice',
+				choices: 'threat-intel/status',
+				sort: 'status'
+			},
+			{
+				field: 'severity',
+				label: () => m.f_severity(),
+				kind: 'choice',
+				choices: 'threat-intel/severity',
+				sort: 'severity'
+			},
+			{ field: 'last_seen', label: () => m.f_last_seen(), kind: 'day', sort: 'last_seen' }
+		],
+		detail: [
+			{ field: 'ref_id', label: () => m.f_ref_id() },
+			{ field: 'name', label: () => m.f_name() },
+			{ field: 'description', label: () => m.f_description() },
+			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
+			{
+				field: 'indicator_type',
+				label: () => m.f_indicator_type(),
+				kind: 'choice',
+				choices: 'threat-intel/indicator_type'
+			},
+			{ field: 'value', label: () => m.f_indicator_value() },
+			{
+				field: 'confidence',
+				label: () => m.f_confidence(),
+				kind: 'choice',
+				choices: 'threat-intel/confidence'
+			},
+			{ field: 'severity', label: () => m.f_severity(), kind: 'choice', choices: 'threat-intel/severity' },
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'threat-intel/status' },
+			{ field: 'source', label: () => m.f_source() },
+			{ field: 'first_seen', label: () => m.f_first_seen(), kind: 'day' },
+			{ field: 'last_seen', label: () => m.f_last_seen(), kind: 'day' },
+			{ field: 'threats', label: () => m.model_threat_plural(), kind: 'm2m' },
+			{ field: 'assets', label: () => m.model_asset_plural(), kind: 'm2m' },
+			{ field: 'vulnerabilities', label: () => m.model_vulnerability_plural(), kind: 'm2m' },
+			created,
+			updated
+		],
+		fields: [
+			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
+			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
+			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
+			domainField,
+			{
+				name: 'indicator_type',
+				label: () => m.f_indicator_type(),
+				kind: 'select',
+				choices: 'threat-intel/indicator_type'
+			},
+			{
+				name: 'value',
+				label: () => m.f_indicator_value(),
+				kind: 'text',
+				maxLength: 2048,
+				placeholder: '203.0.113.7',
+				hint: () => m.hint_indicator_value()
+			},
+			{
+				name: 'confidence',
+				label: () => m.f_confidence(),
+				kind: 'select',
+				choices: 'threat-intel/confidence'
+			},
+			{ name: 'severity', label: () => m.f_severity(), kind: 'select', choices: 'threat-intel/severity' },
+			{ name: 'status', label: () => m.f_status(), kind: 'select', choices: 'threat-intel/status' },
+			{ name: 'source', label: () => m.f_source(), kind: 'text', maxLength: 200, placeholder: 'CISA KEV' },
+			{ name: 'first_seen', label: () => m.f_first_seen(), kind: 'date' },
+			{ name: 'last_seen', label: () => m.f_last_seen(), kind: 'date' },
+			{ name: 'threats', label: () => m.model_threat_plural(), kind: 'm2m', target: 'threats' },
+			{ name: 'assets', label: () => m.model_asset_plural(), kind: 'm2m', target: 'assets' },
+			{
+				name: 'vulnerabilities',
+				label: () => m.model_vulnerability_plural(),
+				kind: 'm2m',
+				target: 'vulnerabilities'
+			}
+		],
+		filters: [
+			domainFilter,
+			{
+				field: 'indicator_type',
+				label: () => m.f_indicator_type(),
+				kind: 'choice',
+				choices: 'threat-intel/indicator_type'
+			},
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'threat-intel/status' },
+			{ field: 'severity', label: () => m.f_severity(), kind: 'choice', choices: 'threat-intel/severity' }
+		],
+		search: true,
+		defaultOrdering: 'ref_id'
+	},
+	vendors: {
+		urlModel: 'vendors',
+		endpoint: 'vendors',
+		model: 'vendor',
+		singular: () => m.model_vendor(),
+		plural: () => m.model_vendor_plural(),
+		nameField: 'name',
+		columns: [
+			refId,
+			nameCol,
+			{ field: 'category', label: () => m.f_vendor_category(), kind: 'choice', choices: 'vendors/category' },
+			{
+				field: 'criticality',
+				label: () => m.f_vendor_tier(),
+				kind: 'choice',
+				choices: 'vendors/criticality',
+				sort: 'criticality'
+			},
+			{ field: 'risk_score', label: () => m.f_vendor_risk_score(), sort: 'risk_score' },
+			{
+				field: 'next_review_due',
+				label: () => m.f_next_review_due(),
+				kind: 'day',
+				danger: { field: 'review_overdue', label: () => m.overdue_marker() }
+			},
+			{ field: 'open_findings', label: () => m.f_open_findings() },
+			{ field: 'contract_end', label: () => m.f_contract_end(), kind: 'day', sort: 'contract_end' }
+		],
+		detail: [
+			{ field: 'ref_id', label: () => m.f_ref_id() },
+			{ field: 'name', label: () => m.f_name() },
+			{ field: 'description', label: () => m.f_description() },
+			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
+			{ field: 'category', label: () => m.f_vendor_category(), kind: 'choice', choices: 'vendors/category' },
+			{ field: 'service', label: () => m.f_vendor_service() },
+			{
+				field: 'criticality',
+				label: () => m.f_vendor_tier(),
+				kind: 'choice',
+				choices: 'vendors/criticality'
+			},
+			{
+				field: 'data_classification',
+				label: () => m.f_data_classification(),
+				kind: 'choice',
+				choices: 'vendors/data_classification'
+			},
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'vendors/status' },
+			{ field: 'owner', label: () => m.f_internal_owner(), kind: 'm2m' },
+			{ field: 'risk_score', label: () => m.f_vendor_risk_score() },
+			{
+				field: 'review_frequency',
+				label: () => m.f_review_frequency(),
+				kind: 'choice',
+				choices: 'vendors/review_frequency'
+			},
+			{ field: 'last_review_date', label: () => m.f_last_review_date(), kind: 'day' },
+			{
+				field: 'next_review_due',
+				label: () => m.f_next_review_due(),
+				kind: 'day',
+				danger: { field: 'review_overdue', label: () => m.overdue_marker() }
+			},
+			{ field: 'contract_start', label: () => m.f_contract_start(), kind: 'day' },
+			{ field: 'contract_end', label: () => m.f_contract_end(), kind: 'day' },
+			{ field: 'website', label: () => m.f_website() },
+			{ field: 'contact_email', label: () => m.f_contact_email() },
+			{ field: 'filtering_labels', label: () => m.f_filtering_labels(), kind: 'm2m' },
+			created,
+			updated
+		],
+		fields: [
+			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
+			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
+			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
+			domainField,
+			{ name: 'category', label: () => m.f_vendor_category(), kind: 'select', choices: 'vendors/category' },
+			{
+				name: 'service',
+				label: () => m.f_vendor_service(),
+				kind: 'text',
+				maxLength: 300,
+				placeholder: 'Payroll processing',
+				hint: () => m.hint_vendor_service()
+			},
+			{
+				name: 'criticality',
+				label: () => m.f_vendor_tier(),
+				kind: 'select',
+				choices: 'vendors/criticality',
+				hint: () => m.hint_vendor_tier()
+			},
+			{
+				name: 'data_classification',
+				label: () => m.f_data_classification(),
+				kind: 'select',
+				choices: 'vendors/data_classification'
+			},
+			{ name: 'status', label: () => m.f_status(), kind: 'select', choices: 'vendors/status' },
+			{ name: 'owner', label: () => m.f_internal_owner(), kind: 'm2m', target: 'users' },
+			{
+				name: 'risk_score',
+				label: () => m.f_vendor_risk_score(),
+				kind: 'number',
+				nullable: true,
+				rule: { min: 0, max: 100 },
+				placeholder: '40',
+				hint: () => m.hint_vendor_risk_score()
+			},
+			{
+				name: 'review_frequency',
+				label: () => m.f_review_frequency(),
+				kind: 'select',
+				choices: 'vendors/review_frequency'
+			},
+			{ name: 'contract_start', label: () => m.f_contract_start(), kind: 'date' },
+			{ name: 'contract_end', label: () => m.f_contract_end(), kind: 'date' },
+			{ name: 'website', label: () => m.f_website(), kind: 'url', placeholder: 'https://' },
+			{ name: 'contact_email', label: () => m.f_contact_email(), kind: 'email' },
+			{
+				name: 'filtering_labels',
+				label: () => m.f_filtering_labels(),
+				kind: 'm2m',
+				target: 'filtering-labels'
+			}
+		],
+		filters: [
+			domainFilter,
+			{
+				field: 'criticality',
+				label: () => m.f_vendor_tier(),
+				kind: 'choice',
+				choices: 'vendors/criticality'
+			},
+			{ field: 'category', label: () => m.f_vendor_category(), kind: 'choice', choices: 'vendors/category' },
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'vendors/status' }
+		],
+		search: true,
+		defaultOrdering: 'name',
+		related: [
+			{
+				id: 'reviews',
+				flag: 'third_party',
+				title: () => m.model_vendorreview_plural(),
+				empty: () => m.vendor_no_reviews(),
+				endpoint: 'vendor-reviews',
+				param: 'vendor',
+				columns: [
+					refId,
+					nameCol,
+					{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'vendor-reviews/status' },
+					{ field: 'due_date', label: () => m.f_due_date(), kind: 'day' },
+					{ field: 'completed_date', label: () => m.f_completed_date(), kind: 'day' }
+				],
+				href: '/vendor-reviews'
+			},
+			{
+				id: 'findings',
+				flag: 'third_party',
+				title: () => m.model_vendorfinding_plural(),
+				empty: () => m.vendor_no_findings(),
+				endpoint: 'vendor-findings',
+				param: 'vendor',
+				columns: [
+					refId,
+					nameCol,
+					{
+						field: 'severity',
+						label: () => m.f_severity(),
+						kind: 'choice',
+						choices: 'vendor-findings/severity'
+					},
+					{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'vendor-findings/status' },
+					{ field: 'due_date', label: () => m.f_due_date(), kind: 'day' }
+				],
+				href: '/vendor-findings'
+			}
+		]
+	},
+	'vendor-reviews': {
+		urlModel: 'vendor-reviews',
+		endpoint: 'vendor-reviews',
+		model: 'vendorreview',
+		singular: () => m.model_vendorreview(),
+		plural: () => m.model_vendorreview_plural(),
+		nameField: 'name',
+		columns: [
+			refId,
+			nameCol,
+			{ field: 'vendor', label: () => m.model_vendor(), kind: 'fk' },
+			{
+				field: 'status',
+				label: () => m.f_status(),
+				kind: 'choice',
+				choices: 'vendor-reviews/status',
+				sort: 'status'
+			},
+			{
+				field: 'due_date',
+				label: () => m.f_due_date(),
+				kind: 'day',
+				sort: 'due_date',
+				danger: { field: 'overdue', label: () => m.overdue_marker() }
+			},
+			{ field: 'completed_date', label: () => m.f_completed_date(), kind: 'day', sort: 'completed_date' }
+		],
+		detail: [
+			{ field: 'ref_id', label: () => m.f_ref_id() },
+			{ field: 'name', label: () => m.f_name() },
+			{ field: 'vendor', label: () => m.model_vendor(), kind: 'fk' },
+			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'vendor-reviews/status' },
+			{
+				field: 'due_date',
+				label: () => m.f_due_date(),
+				kind: 'day',
+				danger: { field: 'overdue', label: () => m.overdue_marker() }
+			},
+			{ field: 'completed_date', label: () => m.f_completed_date(), kind: 'day' },
+			{ field: 'reviewers', label: () => m.f_reviewers(), kind: 'm2m' },
+			{
+				field: 'evidence_refs',
+				label: () => m.f_evidence_refs(),
+				kind: 'evidenceRefs',
+				choices: 'vendor-reviews/evidence_kind'
+			},
+			{ field: 'evidences', label: () => m.f_evidences(), kind: 'm2m' },
+			{ field: 'conclusion', label: () => m.f_conclusion() },
+			created,
+			updated
+		],
+		fields: [
+			{
+				name: 'name',
+				label: () => m.f_name(),
+				kind: 'text',
+				required: true,
+				maxLength: 200,
+				placeholder: '2026 annual review'
+			},
+			{
+				name: 'vendor',
+				label: () => m.model_vendor(),
+				kind: 'fk',
+				target: 'vendors',
+				required: true,
+				createOnly: true
+			},
+			{
+				name: 'status',
+				label: () => m.f_status(),
+				kind: 'select',
+				choices: 'vendor-reviews/status',
+				hint: () => m.hint_review_status()
+			},
+			{ name: 'due_date', label: () => m.f_due_date(), kind: 'date' },
+			{
+				name: 'completed_date',
+				label: () => m.f_completed_date(),
+				kind: 'date',
+				editOnly: true,
+				hint: () => m.hint_completed_date()
+			},
+			{ name: 'reviewers', label: () => m.f_reviewers(), kind: 'm2m', target: 'users' },
+			{
+				name: 'evidence_refs',
+				label: () => m.f_evidence_refs(),
+				kind: 'evidenceRefs',
+				choices: 'vendor-reviews/evidence_kind',
+				hint: () => m.hint_evidence_refs()
+			},
+			{ name: 'evidences', label: () => m.f_evidences(), kind: 'm2m', target: 'evidences' },
+			{ name: 'conclusion', label: () => m.f_conclusion(), kind: 'textarea' }
+		],
+		filters: [
+			domainFilter,
+			{ field: 'vendor', label: () => m.model_vendor(), kind: 'fk', target: 'vendors' },
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'vendor-reviews/status' }
+		],
+		search: true,
+		defaultOrdering: '-created_at',
+		related: [
+			{
+				id: 'findings',
+				flag: 'third_party',
+				title: () => m.model_vendorfinding_plural(),
+				empty: () => m.vendor_no_findings(),
+				endpoint: 'vendor-findings',
+				param: 'review',
+				columns: [
+					refId,
+					nameCol,
+					{
+						field: 'severity',
+						label: () => m.f_severity(),
+						kind: 'choice',
+						choices: 'vendor-findings/severity'
+					},
+					{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'vendor-findings/status' }
+				],
+				href: '/vendor-findings'
+			}
+		]
+	},
+	'vendor-findings': {
+		urlModel: 'vendor-findings',
+		endpoint: 'vendor-findings',
+		model: 'vendorfinding',
+		singular: () => m.model_vendorfinding(),
+		plural: () => m.model_vendorfinding_plural(),
+		nameField: 'name',
+		columns: [
+			refId,
+			nameCol,
+			{ field: 'vendor', label: () => m.model_vendor(), kind: 'fk' },
+			{
+				field: 'severity',
+				label: () => m.f_severity(),
+				kind: 'choice',
+				choices: 'vendor-findings/severity',
+				sort: 'severity'
+			},
+			{
+				field: 'status',
+				label: () => m.f_status(),
+				kind: 'choice',
+				choices: 'vendor-findings/status',
+				sort: 'status'
+			},
+			{ field: 'owner', label: () => m.f_owner(), kind: 'm2m' },
+			{
+				field: 'due_date',
+				label: () => m.f_due_date(),
+				kind: 'day',
+				sort: 'due_date',
+				danger: { field: 'overdue', label: () => m.overdue_marker() }
+			}
+		],
+		detail: [
+			{ field: 'ref_id', label: () => m.f_ref_id() },
+			{ field: 'name', label: () => m.f_name() },
+			{ field: 'description', label: () => m.f_description() },
+			{ field: 'vendor', label: () => m.model_vendor(), kind: 'fk' },
+			{ field: 'review', label: () => m.model_vendorreview(), kind: 'fk' },
+			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
+			{ field: 'severity', label: () => m.f_severity(), kind: 'choice', choices: 'vendor-findings/severity' },
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'vendor-findings/status' },
+			{ field: 'owner', label: () => m.f_owner(), kind: 'm2m' },
+			{
+				field: 'due_date',
+				label: () => m.f_due_date(),
+				kind: 'day',
+				danger: { field: 'overdue', label: () => m.overdue_marker() }
+			},
+			{ field: 'risk_scenarios', label: () => m.f_linked_risks(), kind: 'm2m' },
+			created,
+			updated
+		],
+		fields: [
+			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
+			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
+			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
+			{
+				name: 'vendor',
+				label: () => m.model_vendor(),
+				kind: 'fk',
+				target: 'vendors',
+				required: true,
+				createOnly: true
+			},
+			{
+				name: 'review',
+				label: () => m.model_vendorreview(),
+				kind: 'fk',
+				target: 'vendor-reviews',
+				nullable: true,
+				hint: () => m.hint_finding_review()
+			},
+			{ name: 'severity', label: () => m.f_severity(), kind: 'select', choices: 'vendor-findings/severity' },
+			{ name: 'status', label: () => m.f_status(), kind: 'select', choices: 'vendor-findings/status' },
+			{ name: 'owner', label: () => m.f_owner(), kind: 'm2m', target: 'users' },
+			{ name: 'due_date', label: () => m.f_due_date(), kind: 'date' },
+			{
+				name: 'risk_scenarios',
+				label: () => m.f_linked_risks(),
+				kind: 'm2m',
+				target: 'risk-scenarios',
+				hint: () => m.hint_linked_risks()
+			}
+		],
+		filters: [
+			domainFilter,
+			{ field: 'vendor', label: () => m.model_vendor(), kind: 'fk', target: 'vendors' },
+			{ field: 'severity', label: () => m.f_severity(), kind: 'choice', choices: 'vendor-findings/severity' },
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'vendor-findings/status' }
 		],
 		search: true,
 		defaultOrdering: 'ref_id'

@@ -58,7 +58,12 @@ export const CUSTOMIZABLE: UrlModel[] = [
 	'assets',
 	'vulnerabilities',
 	'risk-assessments',
-	'risk-scenarios'
+	'risk-scenarios',
+	'patches',
+	'threat-intel',
+	'vendors',
+	'vendor-reviews',
+	'vendor-findings'
 ];
 
 /** A custom field's form input name (kept apart from built-in names). */

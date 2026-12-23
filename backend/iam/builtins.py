@@ -126,6 +126,17 @@ MATRIX: dict[str, dict[str, str]] = {
         APPROVER: "V",
         READER: "V",
     },
+    # Release 2 registers (requests 4 and 6): as vulnerabilities and assets.
+    **{
+        m: {
+            ADMINISTRATOR: "VACD",
+            DOMAIN_MANAGER: "VACD",
+            ANALYST: "VACD",
+            APPROVER: "V",
+            READER: "V",
+        }
+        for m in ("patch", "threatindicator", "vendor", "vendorreview", "vendorfinding")
+    },
     "riskassessment": {
         ADMINISTRATOR: "VACD",
         DOMAIN_MANAGER: "VACD",
@@ -174,6 +185,8 @@ MATRIX: dict[str, dict[str, str]] = {
         READER: "V",
         AUDITEE: "V",
     },
+    # Release 2, request 4: API connections hold credentials; administrators only.
+    "connection": {ADMINISTRATOR: "VACD"},
 }
 # Custom (non-CRUD) permissions per role. They exist once the owning model ships.
 CUSTOM: dict[str, tuple[str, ...]] = {

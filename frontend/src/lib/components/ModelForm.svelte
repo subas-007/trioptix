@@ -14,6 +14,7 @@
 	import Checkbox from './fields/Checkbox.svelte';
 	import DateField from './fields/DateField.svelte';
 	import NumberField from './fields/NumberField.svelte';
+	import EvidenceRefsField from './fields/EvidenceRefsField.svelte';
 	import ReferencesField from './fields/ReferencesField.svelte';
 	import Select from './fields/Select.svelte';
 	import TextArea from './fields/TextArea.svelte';
@@ -105,7 +106,7 @@
 	}
 
 	/** Two columns (UI review): short fields side by side; long text, lists and explained fields across. */
-	const WIDE_KINDS = new Set(['textarea', 'm2m', 'codenames', 'references', 'multiselect']);
+	const WIDE_KINDS = new Set(['textarea', 'm2m', 'codenames', 'references', 'evidenceRefs', 'multiselect']);
 	function fieldSpan(field: FieldDef): string {
 		return WIDE_KINDS.has(field.kind ?? '') || field.hint ? 'sm:col-span-2' : '';
 	}
@@ -184,6 +185,15 @@
 						name={field.name}
 						label={field.label()}
 						bind:value={$form[field.name] as string}
+						errors={fieldErrors(field.name)}
+						hint={field.hint?.()}
+					/>
+				{:else if field.kind === 'evidenceRefs'}
+					<EvidenceRefsField
+						name={field.name}
+						label={field.label()}
+						bind:value={$form[field.name] as string}
+						options={choices[field.choices ?? ''] ?? []}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
 					/>

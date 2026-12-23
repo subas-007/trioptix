@@ -34,6 +34,7 @@ from iam.views import (
     UserGroupViewSet,
     UserViewSet,
 )
+from integrations.views import ConnectionViewSet, TargetsView
 from library.views import (
     FrameworkViewSet,
     LoadedLibraryViewSet,
@@ -42,6 +43,13 @@ from library.views import (
     RiskMatrixViewSet,
     StoredLibraryViewSet,
     ThreatViewSet,
+)
+from secops.views import PatchViewSet, ThreatIndicatorViewSet
+from vendors.views import (
+    ThirdPartyOverviewView,
+    VendorFindingViewSet,
+    VendorReviewViewSet,
+    VendorViewSet,
 )
 
 router = DefaultRouter()
@@ -55,6 +63,12 @@ router.register("applied-controls", AppliedControlViewSet, basename="applied-con
 router.register("evidences", EvidenceViewSet, basename="evidences")
 router.register("assets", AssetViewSet, basename="assets")
 router.register("vulnerabilities", VulnerabilityViewSet, basename="vulnerabilities")
+router.register("patches", PatchViewSet, basename="patches")
+router.register("threat-intel", ThreatIndicatorViewSet, basename="threat-intel")
+router.register("integrations/connections", ConnectionViewSet, basename="connections")
+router.register("vendors", VendorViewSet, basename="vendors")
+router.register("vendor-reviews", VendorReviewViewSet, basename="vendor-reviews")
+router.register("vendor-findings", VendorFindingViewSet, basename="vendor-findings")
 router.register("risk-assessments", RiskAssessmentViewSet, basename="risk-assessments")
 router.register("risk-scenarios", RiskScenarioViewSet, basename="risk-scenarios")
 router.register("evidence-revisions", EvidenceRevisionViewSet, basename="evidence-revisions")
@@ -92,6 +106,8 @@ urlpatterns = [
     path("analytics/overview/", AnalyticsOverviewView.as_view(), name="analytics-overview"),
     path("settings/clock/", ClockView.as_view(), name="settings-clock"),
     path("settings/demo-data/", DemoDataView.as_view(), name="settings-demo-data"),
+    path("third-party/overview/", ThirdPartyOverviewView.as_view(), name="third-party-overview"),
+    path("integrations/targets/", TargetsView.as_view(), name="integration-targets"),
     path("form-schemas/", FormSchemaListView.as_view(), name="form-schemas"),
     path("form-schemas/<str:module>/", FormSchemaView.as_view(), name="form-schema"),
     path("schema/", SpectacularAPIView.as_view(permission_classes=[AllowAny]), name="schema"),

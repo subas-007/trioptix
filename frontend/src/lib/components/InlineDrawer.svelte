@@ -53,12 +53,13 @@
 		generation += 1;
 		mounted = true;
 		await tick();
-		requestAnimationFrame(() => {
+		requestAnimationFrame(async () => {
 			expanded = true;
+			// The region stops being inert only once the DOM is updated; focus after that.
+			await tick();
 			bringIntoView();
-			// The first field, once the motion has started.
 			region
-				?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea')
+				?.querySelector<HTMLElement>('input:not([type=hidden]):not([disabled]), select, textarea')
 				?.focus({ preventScroll: true });
 		});
 	}

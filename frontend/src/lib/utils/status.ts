@@ -13,6 +13,7 @@ export const STATUS_TONES: Record<string, string> = {
 	not_exploitable: 'bg-low-bg text-low-fg',
 	unaffected: 'bg-low-bg text-low-fg',
 	in_prod: 'bg-low-bg text-low-fg',
+	ok: 'bg-low-bg text-low-fg',
 	in_progress: 'bg-primary-subtle text-primary-hover',
 	in_review: 'bg-primary-subtle text-primary-hover',
 	in_design: 'bg-primary-subtle text-primary-hover',
@@ -25,7 +26,8 @@ export const STATUS_TONES: Record<string, string> = {
 	rejected: 'bg-critical-bg text-critical-fg',
 	expired: 'bg-critical-bg text-critical-fg',
 	exploitable: 'bg-critical-bg text-critical-fg',
-	changes_requested: 'bg-critical-bg text-critical-fg'
+	changes_requested: 'bg-critical-bg text-critical-fg',
+	failing: 'bg-critical-bg text-critical-fg'
 };
 
 /** Grey: to do, planned, draft, deprecated, undefined, end of life and anything not listed. */

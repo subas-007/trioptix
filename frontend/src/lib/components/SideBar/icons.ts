@@ -2,7 +2,14 @@
 import type { Component } from 'svelte';
 import BookCheck from '@lucide/svelte/icons/book-check';
 import BookOpen from '@lucide/svelte/icons/book-open';
+import Cable from '@lucide/svelte/icons/cable';
+import ClipboardList from '@lucide/svelte/icons/clipboard-list';
+import FileSearch from '@lucide/svelte/icons/file-search';
+import Handshake from '@lucide/svelte/icons/handshake';
+import Building from '@lucide/svelte/icons/building';
 import Bug from '@lucide/svelte/icons/bug';
+import PackageCheck from '@lucide/svelte/icons/package-check';
+import Radar from '@lucide/svelte/icons/radar';
 import CircleQuestionMark from '@lucide/svelte/icons/circle-question-mark';
 import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
 import Crosshair from '@lucide/svelte/icons/crosshair';
@@ -33,6 +40,13 @@ export const NAV_ICONS: Record<string, Component> = {
 	'/risk-assessments': Gauge,
 	'/risk-scenarios': TriangleExclamationPoint,
 	'/vulnerabilities': Bug,
+	'/patches': PackageCheck,
+	'/threat-intel': Radar,
+	'/integrations': Cable,
+	'/third-party': Handshake,
+	'/vendors': Building,
+	'/vendor-reviews': ClipboardList,
+	'/vendor-findings': FileSearch,
 	'/applied-controls': ShieldCheck,
 	'/assets': Server,
 	'/libraries': Library,

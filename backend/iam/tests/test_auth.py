@@ -258,7 +258,9 @@ def test_release2_preferences(make_user, client_for):
     """Field Help (request 3) and the product tour (request 5) are remembered per user."""
     client = client_for(make_user())
     body = client.patch(
-        "/api/iam/current-user/", {"preferences": {"field_help": False, "tour_completed": True}}, format="json"
+        "/api/iam/current-user/",
+        {"preferences": {"field_help": False, "tour_completed": True}},
+        format="json",
     ).json()["preferences"]
     assert body["field_help"] is False and body["tour_completed"] is True and body["theme"] == "system"
     for bad in ({"field_help": "no"}, {"tour_completed": 1}, {"theme": True}):

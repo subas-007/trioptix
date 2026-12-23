@@ -118,6 +118,20 @@ export function formatValue(col: ColumnDef, value: unknown, choices: Record<stri
 				)
 				.join(', ');
 		}
+		case 'evidenceRefs': {
+			if (!Array.isArray(value) || !value.length) return m.none();
+			const kinds = choices[col.choices ?? ''] ?? [];
+			return value
+				.map((r: { kind?: unknown; reference?: unknown; valid_until?: unknown }) => {
+					const kind = kinds.find((k) => k.value === r.kind)?.label ?? String(r.kind);
+					const ref = r.reference ? `: ${String(r.reference)}` : '';
+					const until = r.valid_until
+						? ` (${m.vr_valid_until_short({ date: formatDay(r.valid_until) })})`
+						: '';
+					return `${kind}${ref}${until}`;
+				})
+				.join('; ');
+		}
 		case 'option': {
 			const list = Array.isArray(value)
 				? value

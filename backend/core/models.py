@@ -8,7 +8,7 @@ from typing import Any, ClassVar
 
 from django.conf import settings
 from django.core.files.storage import FileSystemStorage, Storage
-from django.core.validators import RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models.functions import Lower
 
@@ -425,6 +425,15 @@ class Vulnerability(AbstractBaseModel, FolderMixin, NameDescriptionMixin, Custom
     ref_id = models.CharField(max_length=100, blank=True, default="")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.UNDEFINED)
     severity = models.SmallIntegerField(choices=Severity.choices, default=Severity.UNDEFINED)
+    # Release 2 (request 4/7): the CVSS base score and when it was found, for vulnerability aging.
+    cvss_score = models.DecimalField(
+        max_digits=3,
+        decimal_places=1,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(10)],
+    )
+    detected_at = models.DateField(null=True, blank=True)
     # [{"ref_id": "CVE-2026-0001", "reference_link": "https://…", "is_cve": true, "is_kev": false}]
     references = models.JSONField(default=list, blank=True)
     assets = models.ManyToManyField(Asset, blank=True, related_name="vulnerabilities")
