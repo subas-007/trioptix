@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { FieldGuide } from '#lib/utils/fieldHelp.ts';
 	import FieldShell from './FieldShell.svelte';
 
 	/** An ISO date (`YYYY-MM-DD`, Spec §7.12) through the shared field shell (Spec §11.2 `DateField`). */
@@ -8,6 +9,7 @@
 		value = $bindable(),
 		errors,
 		hint,
+		guide,
 		required = false,
 		min,
 		max
@@ -17,6 +19,8 @@
 		value?: string | null;
 		errors?: string[] | null;
 		hint?: string;
+		/** Field Help (release 2): the expected type, format and checks. */
+		guide?: FieldGuide;
 		required?: boolean;
 		min?: string;
 		max?: string;
@@ -26,7 +30,7 @@
 	const id = $derived(`f-${name}-${uid}`);
 </script>
 
-<FieldShell {id} {label} {required} {hint} {errors}>
+<FieldShell {id} {label} {required} {hint} {errors} {guide}>
 	{#snippet children({ describedBy, invalid })}
 		<input
 			{id}

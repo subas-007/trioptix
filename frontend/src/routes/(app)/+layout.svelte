@@ -14,6 +14,7 @@
 		type GroupState
 	} from '#lib/utils/navData.ts';
 	import type { Crumb } from '#lib/types.ts';
+	import { FIELD_HELP_STORAGE, FieldHelpState, provideFieldHelp } from '#lib/utils/fieldHelpState.svelte.ts';
 
 	let { data, children } = $props();
 	let drawerOpen = $state(false);
@@ -21,6 +22,16 @@
 	// Read once: after that the toggles own the state (and write the cookies).
 	let mini = $state(untrack(() => data.nav.mini));
 	let groupState = $state<GroupState>(untrack(() => data.nav.groups));
+	// Field Help (release 2, request 3): on for new users until they turn it off.
+	const fieldHelp = provideFieldHelp(
+		new FieldHelpState(untrack(() => data.user.preferences.field_help ?? true))
+	);
+	$effect(() => {
+		// A choice made before the preference existed on the server (this browser only) still counts.
+		if (data.user.preferences.field_help !== undefined) return;
+		const local = localStorage.getItem(FIELD_HELP_STORAGE);
+		if (local === '0' || local === '1') fieldHelp.on = local === '1';
+	});
 	const remember = (name: string, value: string) =>
 		(document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax`);
 

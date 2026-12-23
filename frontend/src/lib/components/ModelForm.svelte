@@ -7,6 +7,7 @@
 	import { formFields, getModel, labelOf, type FieldDef, type UrlModel } from '#lib/utils/crud.ts';
 	import { isShown, schemaFor } from '#lib/utils/schema.ts';
 	import { applySchema, type FormSchema } from '#lib/utils/formSchema.ts';
+	import { fieldGuide } from '#lib/utils/fieldHelp.ts';
 	import type { Choice } from '#lib/types.ts';
 	import ErrorBanner from './ErrorBanner.svelte';
 	import AutocompleteSelect from './fields/AutocompleteSelect.svelte';
@@ -131,6 +132,7 @@
 						bind:value={$form[field.name]}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
+						guide={fieldGuide(field)}
 						required={field.required}
 						placeholder={field.placeholder}
 					/>
@@ -142,6 +144,7 @@
 						options={field.options ?? choices[field.choices ?? ''] ?? []}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
+						guide={fieldGuide(field)}
 						required={field.required}
 					/>
 				{:else if field.kind === 'checkbox'}
@@ -159,6 +162,7 @@
 						bind:value={$form[field.name] as string}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
+						guide={fieldGuide(field)}
 						required={field.required}
 					/>
 				{:else if field.kind === 'number'}
@@ -168,6 +172,7 @@
 						bind:value={$form[field.name] as number}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
+						guide={fieldGuide(field)}
 						required={field.required}
 						min={field.shape === 'hours' ? 0 : field.rule?.min}
 						max={field.rule?.max}
@@ -194,6 +199,7 @@
 						{refs}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
+						guide={fieldGuide(field)}
 						required={field.required}
 					/>
 				{:else if field.kind === 'multiselect'}
@@ -205,6 +211,7 @@
 						options={field.options ?? []}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
+						guide={fieldGuide(field)}
 						required={field.required}
 					/>
 				{:else if field.kind === 'codenames'}
@@ -216,6 +223,7 @@
 						options={permissionOptions}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
+						guide={fieldGuide(field)}
 						required={field.required}
 					/>
 				{:else}
@@ -239,6 +247,7 @@
 						bind:value={$form[field.name]}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
+						guide={fieldGuide(field)}
 						required={field.required}
 					/>
 				{/if}

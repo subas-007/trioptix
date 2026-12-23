@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { FieldGuide } from '#lib/utils/fieldHelp.ts';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import FieldShell from './FieldShell.svelte';
 
@@ -8,6 +9,7 @@
 		value = $bindable(),
 		errors,
 		hint,
+		guide,
 		required = false,
 		min,
 		max,
@@ -18,6 +20,8 @@
 		value?: number;
 		errors?: string[] | null;
 		hint?: string;
+		/** Field Help (release 2): the expected type, format and checks. */
+		guide?: FieldGuide;
 		required?: boolean;
 		min?: number;
 		max?: number;
@@ -27,7 +31,7 @@
 	const id = $derived(`f-${name}-${uid}`);
 </script>
 
-<FieldShell {id} {label} {required} {hint} {errors}>
+<FieldShell {id} {label} {required} {hint} {errors} {guide}>
 	{#snippet children({ describedBy, invalid })}
 		<input
 			{id}

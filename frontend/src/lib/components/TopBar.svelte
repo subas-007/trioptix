@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { DropdownMenu } from 'bits-ui';
+	import CircleHelp from '@lucide/svelte/icons/circle-question-mark';
+	import { FIELD_HELP_STORAGE, useFieldHelp } from '#lib/utils/fieldHelpState.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
@@ -37,7 +39,14 @@
 		['system', m.theme_system()]
 	]);
 
-	async function savePreference(prefs: Partial<{ theme: Theme; lang: Lang }>) {
+	const fieldHelp = useFieldHelp();
+	function toggleFieldHelp() {
+		fieldHelp.on = !fieldHelp.on;
+		localStorage.setItem(FIELD_HELP_STORAGE, fieldHelp.on ? '1' : '0');
+		void savePreference({ field_help: fieldHelp.on });
+	}
+
+	async function savePreference(prefs: Partial<{ theme: Theme; lang: Lang; field_help: boolean }>) {
 		await fetch('/fe-api/iam/current-user/', {
 			method: 'PATCH',
 			headers: { 'Content-Type': 'application/json' },
@@ -97,6 +106,36 @@
 			</select>
 		</label>
 	{/if}
+
+	<!-- Field Help ON / OFF (release 2, request 3): type badges, formats and checks on every form. -->
+	<button
+		type="button"
+		role="switch"
+		aria-checked={fieldHelp.on}
+		data-tour="field-help"
+		class={[
+			'inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-sm font-medium transition-colors',
+			fieldHelp.on
+				? 'border-primary/40 bg-primary-subtle text-primary-hover'
+				: 'border-border-input bg-surface text-text-muted hover:text-text'
+		]}
+		title={m.fh_toggle_hint()}
+		onclick={toggleFieldHelp}
+	>
+		<CircleHelp aria-hidden="true" class="size-4" />
+		<span class="hidden sm:inline">{m.fh_toggle()}</span><span class="sr-only sm:hidden">
+			{m.fh_toggle()}
+		</span>
+		<span
+			aria-hidden="true"
+			class={[
+				'rounded-sm px-1 text-[0.6875rem] font-semibold',
+				fieldHelp.on ? 'bg-primary text-on-primary' : 'bg-page text-text-muted'
+			]}
+		>
+			{fieldHelp.on ? m.fh_on() : m.fh_off()}
+		</span>
+	</button>
 
 	<!-- Theme: its own control in the top bar (§11.1). -->
 	<DropdownMenu.Root>
