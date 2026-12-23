@@ -1,0 +1,12 @@
+# gitleaks: the default rules, plus the one known false positive.
+# frontend/uat/01-auth.spec.ts (UAT-AUTH-03) signs in with a deliberately wrong password to check
+# that an unknown email and a wrong password get the same answer. It is not a credential.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "UAT-AUTH-03: a deliberately wrong test password"
+condition = "AND"
+paths = ['''^frontend/uat/01-auth\.spec\.ts$''']
+regexTarget = "match"
+regexes = ['''x-Wrong-123456''']

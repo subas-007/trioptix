@@ -207,6 +207,10 @@ class UserViewSet(BaseModelViewSet):
     permission_overrides: ClassVar = {"deactivate": "change_user"}
 
     def get_serializer_class(self) -> Any:
+        # The OpenAPI generator has no signed-in user and may run on an empty database (CI): it
+        # documents the full shape without asking the database whose view this is.
+        if getattr(self, "swagger_fake_view", False):
+            return UserSerializer
         if rbac.is_access_allowed(self.request.user, "change_user", Folder.get_root_folder_id()):
             return UserSerializer
         return UserDirectorySerializer

@@ -291,3 +291,13 @@ def test_csv_export_uses_the_callers_serializer(make_domain, make_user, client_f
 @pytest.mark.django_db
 def test_csv_export_requires_authentication():
     assert APIClient().get("/api/perimeters/export/csv/").status_code == 401
+
+
+# --- OpenAPI schema (CI "OpenAPI schema" step) --------------------------------------------
+
+
+@pytest.mark.django_db
+def test_schema_needs_no_database(tmp_path, django_assert_num_queries):
+    """CI builds the schema on an empty database: no view may query while being described."""
+    with django_assert_num_queries(0):
+        call_command("spectacular", "--validate", "--fail-on-warn", "--file", str(tmp_path / "openapi.yaml"))
