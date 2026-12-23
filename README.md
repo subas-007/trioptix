@@ -4,7 +4,7 @@ Self-hosted, API-first governance, risk and compliance (GRC) platform: domains a
 libraries, audits with assignments and evidence, applied controls, assets, risk assessments with
 heatmaps, and a dashboard of what needs attention.
 
-**Status:** release 1 in progress. Phases 1–3 are done; see [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
+**Status:** release 1 in progress. Phases 1–3 are done and on `main`; see [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 The engineering documents are in [`docs/`](docs/00-INDEX.md) and the API reference in
 [`docs/api.md`](docs/api.md).
 
@@ -17,9 +17,6 @@ with [uv](https://docs.astral.sh/uv/) and Node 24+ with pnpm.
 git clone https://github.com/subas-007/trioptix.git && cd trioptix
 make up     # creates .env with random secrets, then PostgreSQL, API, web app and Caddy on https://localhost:8443
 ```
-
-Until release 1 is merged into `main`, the work is on the `phase-1-foundation` branch: run
-`git checkout phase-1-foundation` before `make up`.
 
 `make up` returns once every service is healthy. On a first run most of the time goes into
 downloading the base images (about 0.5 GB) and building the two app images. Measured on

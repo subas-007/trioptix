@@ -1,5 +1,9 @@
 # Changelog
 
+## Merged into main — 2026-12-23
+
+Pull request #1 brought Phases 1–3 and the UI review from `phase-1-foundation` into `main`. A plain clone now gets the whole release, so the README no longer says to check out `phase-1-foundation`.
+
 ## UI review — 2026-12-23
 
 The product owner found the menu cluttered and the look plain. The review (sign-in, dashboard, lists, detail pages, audit, create dialog; admin, desktop, light) and its three steps were agreed with the owner.
