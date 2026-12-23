@@ -115,6 +115,8 @@ flowchart TD
 | Audit folder | `audit.folder = audit.perimeter.folder` (server sets it; client value ignored) | — |
 | Perimeter folder | `perimeter.folder.content_type = DO` | 400 |
 
+Order: when the payload names the folder, create-in-folder runs before the link gates, and a folder out of scope, unknown or malformed gets the same 403 as one without `add_<model>`, so the answer never confirms that a folder exists (UAT-RBAC-05). When the folder comes from a parent object (an audit's perimeter, a scenario's assessment), that parent goes through the link gate first: 400.
+
 ## LG-07 Library acceptance & import (§6.4)
 
 `UPLOAD_OK = SIZE ≤ 10MB ∧ PARSE_OK(safe_load) ∧ SCHEMA_OK ∧ ¬UNKNOWN_TOP_KEYS ∧ URNS_LOWERCASE ∧ MATRIX_GRID_OK ∧ ¬EXISTS(urn,version) ∧ ¬(∃ stored v' > version for urn)`
@@ -337,7 +339,9 @@ All analytics counts = aggregate over `viewable_ids(u, model)` ∩ (`?folder` �
 
 ## LG-23 Navigation visibility (§11.1)
 
-`SHOW(item) = ∃ folder : view_<item.model> ∈ user.permissions` ; `AUDITEE_ONLY(u) = u's roles = {Auditee}` ⇒ show only "My assignments".
+`SHOW(item) = ∃ folder : view_<item.model> ∈ user.permissions ∧ (item.also = ∅ ∨ ∃ folder : item.also ∈ user.permissions) ∧ FLAG(item.module) ≠ off` ; `AUDITEE_ONLY(u) = u's roles = {Auditee}` ⇒ show only "My assignments".
+
+*Users* also needs `view_usergroup`: every role but Auditee holds `view_user` for the user directory behind owner pickers (ADR-0008), which is not user administration (UAT-UI-01). A module switched off in Feature flags hides its items (FR-PLT-04).
 Same rule is used by the API (current-user returns `permissions: {codename: [folder_ids]}`), so UI ⇔ API.
 
 ## LG-24 ref_id generation (§5)

@@ -1,0 +1,354 @@
+# Demo Security Baseline — synthetic library for Trioptix R1 (Spec Appendix B, extended per OQ-11).
+# DRAFT for product-owner review (Phase 0 task 0.4). Synthetic content, CC0 1.0. Not a real standard.
+# Appendix B objects are kept verbatim; everything else is new synthetic content in the same style.
+# Targets: 4 sections, 16 assessable requirements, 10 reference controls, 6 threats, 1 5x5 matrix.
+urn: urn:demo:risk:library:demo-security-baseline
+locale: en
+ref_id: DEMO-SB
+name: Demo Security Baseline
+description: Synthetic framework for demonstrations and tests. Not a real standard.
+copyright: Synthetic content, CC0 1.0
+version: 1
+provider: Demo
+packager: Demo
+dependencies: []
+objects:
+  reference_controls:
+    # --- Appendix B ---
+    - urn: urn:demo:risk:reference_control:demo:mfa
+      ref_id: RC-MFA
+      name: Multi-factor authentication
+      category: technical
+      csf_function: protect
+    - urn: urn:demo:risk:reference_control:demo:access-review
+      ref_id: RC-ARV
+      name: Periodic access review
+      category: process
+      csf_function: govern
+    # --- added ---
+    - urn: urn:demo:risk:reference_control:demo:security-policy
+      ref_id: RC-POL
+      name: Information security policy
+      description: A written policy, approved by management, that sets security objectives and responsibilities.
+      category: policy
+      csf_function: govern
+      typical_evidence: Signed policy with version and review date.
+    - urn: urn:demo:risk:reference_control:demo:asset-inventory
+      ref_id: RC-INV
+      name: Asset inventory
+      description: A maintained register of hardware, software and data, with an owner for each item.
+      category: process
+      csf_function: identify
+      typical_evidence: Inventory export with owner column.
+    - urn: urn:demo:risk:reference_control:demo:awareness-training
+      ref_id: RC-AWR
+      name: Security awareness training
+      description: Recurring training that helps staff recognise phishing and report incidents.
+      category: process
+      csf_function: protect
+      typical_evidence: Training completion report.
+    - urn: urn:demo:risk:reference_control:demo:patch-management
+      ref_id: RC-PAT
+      name: Patch management
+      description: Security updates are tracked, tested and applied within defined deadlines.
+      category: procedure
+      csf_function: protect
+      typical_evidence: Patch compliance report.
+    - urn: urn:demo:risk:reference_control:demo:physical-access
+      ref_id: RC-PHY
+      name: Physical access control
+      description: Badge-controlled access to rooms that hold systems or sensitive records.
+      category: physical
+      csf_function: protect
+      typical_evidence: Badge access list and visitor log.
+    - urn: urn:demo:risk:reference_control:demo:central-logging
+      ref_id: RC-LOG
+      name: Central logging and alerting
+      description: Security events are collected in one place and alerts are reviewed.
+      category: technical
+      csf_function: detect
+      typical_evidence: Log source list and an example alert ticket.
+    - urn: urn:demo:risk:reference_control:demo:incident-response-plan
+      ref_id: RC-IRP
+      name: Incident response plan
+      description: Documented roles, contacts and steps for handling security incidents.
+      category: procedure
+      csf_function: respond
+      typical_evidence: Plan document and the last exercise report.
+    - urn: urn:demo:risk:reference_control:demo:backup-restore
+      ref_id: RC-BKP
+      name: Backup and restore
+      description: Regular backups kept separately from production, with tested restores.
+      category: technical
+      csf_function: recover
+      typical_evidence: Backup job history and a restore test record.
+  threats:
+    # --- Appendix B ---
+    - urn: urn:demo:risk:threat:demo:credential-theft
+      ref_id: T-CRED
+      name: Credential theft
+    # --- added ---
+    - urn: urn:demo:risk:threat:demo:phishing
+      ref_id: T-PHSH
+      name: Phishing
+      description: Deceptive messages that trick users into revealing data or running code.
+    - urn: urn:demo:risk:threat:demo:ransomware
+      ref_id: T-RANS
+      name: Ransomware
+      description: Malware that encrypts or steals data and demands payment.
+    - urn: urn:demo:risk:threat:demo:misconfiguration
+      ref_id: T-MCFG
+      name: Misconfiguration
+      description: Insecure settings that expose systems or data.
+    - urn: urn:demo:risk:threat:demo:insider-misuse
+      ref_id: T-INSD
+      name: Insider misuse
+      description: Authorised people using access beyond their role.
+    - urn: urn:demo:risk:threat:demo:service-outage
+      ref_id: T-OUTG
+      name: Service outage
+      description: Loss of availability of a critical service for any reason.
+  framework:
+    urn: urn:demo:risk:framework:demo-security-baseline
+    ref_id: DEMO-SB
+    name: Demo Security Baseline
+    min_score: 0
+    max_score: 100
+    implementation_groups_definition:
+      - {ref_id: core, name: Core, default_selected: true}
+      - {ref_id: advanced, name: Advanced, default_selected: false}
+    requirement_nodes:
+      # ---------------- GOV (4) ----------------
+      - urn: urn:demo:risk:req_node:demo-security-baseline:gov
+        assessable: false
+        depth: 1
+        ref_id: GOV
+        name: Governance
+      - urn: urn:demo:risk:req_node:demo-security-baseline:gov-1
+        parent_urn: urn:demo:risk:req_node:demo-security-baseline:gov
+        assessable: true
+        depth: 2
+        ref_id: GOV-1
+        name: Security policy
+        description: The organization maintains an approved information security policy.
+        typical_evidence: Approved policy document with review date.
+        importance: mandatory
+        implementation_groups: [core]
+      - urn: urn:demo:risk:req_node:demo-security-baseline:gov-2
+        parent_urn: urn:demo:risk:req_node:demo-security-baseline:gov
+        assessable: true
+        depth: 2
+        ref_id: GOV-2
+        name: Security roles
+        description: Security responsibilities are assigned to named roles and documented.
+        typical_evidence: Role description or RACI with owner names.
+        importance: mandatory
+        implementation_groups: [core]
+        reference_controls: [urn:demo:risk:reference_control:demo:security-policy]
+      - urn: urn:demo:risk:req_node:demo-security-baseline:gov-3
+        parent_urn: urn:demo:risk:req_node:demo-security-baseline:gov
+        assessable: true
+        depth: 2
+        ref_id: GOV-3
+        name: Security awareness
+        description: Staff complete security awareness training when they join and every year after.
+        typical_evidence: Training completion report for the last 12 months.
+        importance: recommended
+        implementation_groups: [core]
+        reference_controls: [urn:demo:risk:reference_control:demo:awareness-training]
+        threats: [urn:demo:risk:threat:demo:phishing]
+      # GOV-4 has no implementation_groups on purpose: it is always selected (Spec 7.5).
+      - urn: urn:demo:risk:req_node:demo-security-baseline:gov-4
+        parent_urn: urn:demo:risk:req_node:demo-security-baseline:gov
+        assessable: true
+        depth: 2
+        ref_id: GOV-4
+        name: Risk review
+        description: Information security risks are identified and reviewed at least once a year.
+        typical_evidence: Risk register with last review date.
+        importance: mandatory
+      # ---------------- ACC (4) ----------------
+      - urn: urn:demo:risk:req_node:demo-security-baseline:acc
+        assessable: false
+        depth: 1
+        ref_id: ACC
+        name: Access control
+      - urn: urn:demo:risk:req_node:demo-security-baseline:acc-1
+        parent_urn: urn:demo:risk:req_node:demo-security-baseline:acc
+        assessable: true
+        depth: 2
+        ref_id: ACC-1
+        name: Strong authentication
+        description: Remote and privileged access requires multi-factor authentication.
+        importance: mandatory
+        implementation_groups: [core]
+        reference_controls: [urn:demo:risk:reference_control:demo:mfa]
+        threats: [urn:demo:risk:threat:demo:credential-theft]
+      - urn: urn:demo:risk:req_node:demo-security-baseline:acc-2
+        parent_urn: urn:demo:risk:req_node:demo-security-baseline:acc
+        assessable: true
+        depth: 2
+        ref_id: ACC-2
+        name: Access reviews
+        description: User access rights are reviewed at least every six months.
+        importance: recommended
+        implementation_groups: [advanced]
+        reference_controls: [urn:demo:risk:reference_control:demo:access-review]
+      - urn: urn:demo:risk:req_node:demo-security-baseline:acc-3
+        parent_urn: urn:demo:risk:req_node:demo-security-baseline:acc
+        assessable: true
+        depth: 2
+        ref_id: ACC-3
+        name: Least privilege
+        description: Users receive only the access their role needs, and administrators use separate privileged accounts.
+        typical_evidence: Privileged account list with justification.
+        importance: mandatory
+        implementation_groups: [core]
+        reference_controls: [urn:demo:risk:reference_control:demo:access-review]
+        threats: [urn:demo:risk:threat:demo:insider-misuse]
+      - urn: urn:demo:risk:req_node:demo-security-baseline:acc-4
+        parent_urn: urn:demo:risk:req_node:demo-security-baseline:acc
+        assessable: true
+        depth: 2
+        ref_id: ACC-4
+        name: Physical access
+        description: Rooms holding systems or sensitive records are restricted to authorised people.
+        typical_evidence: Badge access list for restricted rooms.
+        importance: nice_to_have
+        implementation_groups: [advanced]
+        reference_controls: [urn:demo:risk:reference_control:demo:physical-access]
+        threats: [urn:demo:risk:threat:demo:insider-misuse]
+      # ---------------- OPS (5) ----------------
+      - urn: urn:demo:risk:req_node:demo-security-baseline:ops
+        assessable: false
+        depth: 1
+        ref_id: OPS
+        name: Operations security
+      - urn: urn:demo:risk:req_node:demo-security-baseline:ops-1
+        parent_urn: urn:demo:risk:req_node:demo-security-baseline:ops
+        assessable: true
+        depth: 2
+        ref_id: OPS-1
+        name: Asset inventory
+        description: An inventory of hardware and software is kept up to date, and every item has an owner.
+        typical_evidence: Inventory export dated within the last quarter.
+        importance: mandatory
+        implementation_groups: [core]
+        reference_controls: [urn:demo:risk:reference_control:demo:asset-inventory]
+      # weight 2 on OPS-2 and RES-1 exercises the weighted score (Spec 7.4).
+      - urn: urn:demo:risk:req_node:demo-security-baseline:ops-2
+        parent_urn: urn:demo:risk:req_node:demo-security-baseline:ops
+        assessable: true
+        depth: 2
+        ref_id: OPS-2
+        name: Patch management
+        description: Critical security updates are applied within 14 days of release.
+        typical_evidence: Patch compliance report showing deployment dates.
+        importance: mandatory
+        weight: 2
+        implementation_groups: [core]
+        reference_controls: [urn:demo:risk:reference_control:demo:patch-management]
+        threats: [urn:demo:risk:threat:demo:ransomware]
+      - urn: urn:demo:risk:req_node:demo-security-baseline:ops-3
+        parent_urn: urn:demo:risk:req_node:demo-security-baseline:ops
+        assessable: true
+        depth: 2
+        ref_id: OPS-3
+        name: Secure configuration
+        description: Systems are configured to a documented hardening baseline, and deviations are recorded.
+        typical_evidence: Baseline document and a configuration scan result.
+        importance: recommended
+        implementation_groups: [advanced]
+        threats: [urn:demo:risk:threat:demo:misconfiguration]
+      - urn: urn:demo:risk:req_node:demo-security-baseline:ops-4
+        parent_urn: urn:demo:risk:req_node:demo-security-baseline:ops
+        assessable: true
+        depth: 2
+        ref_id: OPS-4
+        name: Logging and monitoring
+        description: Security events are logged centrally, kept for at least 90 days and reviewed.
+        typical_evidence: Log retention setting and an alert review record.
+        importance: recommended
+        implementation_groups: [core]
+        reference_controls: [urn:demo:risk:reference_control:demo:central-logging]
+        threats: [urn:demo:risk:threat:demo:credential-theft]
+      - urn: urn:demo:risk:req_node:demo-security-baseline:ops-5
+        parent_urn: urn:demo:risk:req_node:demo-security-baseline:ops
+        assessable: true
+        depth: 2
+        ref_id: OPS-5
+        name: Malware protection
+        description: Endpoints and servers run malware protection with current signatures.
+        typical_evidence: Console report of protected devices.
+        importance: recommended
+        implementation_groups: [core, advanced]
+        threats: [urn:demo:risk:threat:demo:ransomware, urn:demo:risk:threat:demo:phishing]
+      # ---------------- RES (3) ----------------
+      - urn: urn:demo:risk:req_node:demo-security-baseline:res
+        assessable: false
+        depth: 1
+        ref_id: RES
+        name: Resilience
+      - urn: urn:demo:risk:req_node:demo-security-baseline:res-1
+        parent_urn: urn:demo:risk:req_node:demo-security-baseline:res
+        assessable: true
+        depth: 2
+        ref_id: RES-1
+        name: Backups
+        description: Critical data is backed up daily, kept separately from production, and a restore is tested every quarter.
+        typical_evidence: Backup job history and the last restore test record.
+        importance: mandatory
+        weight: 2
+        implementation_groups: [core]
+        reference_controls: [urn:demo:risk:reference_control:demo:backup-restore]
+        threats: [urn:demo:risk:threat:demo:ransomware]
+      - urn: urn:demo:risk:req_node:demo-security-baseline:res-2
+        parent_urn: urn:demo:risk:req_node:demo-security-baseline:res
+        assessable: true
+        depth: 2
+        ref_id: RES-2
+        name: Incident response
+        description: An incident response plan exists and is exercised at least once a year.
+        typical_evidence: Plan document and exercise report.
+        importance: mandatory
+        implementation_groups: [core]
+        reference_controls: [urn:demo:risk:reference_control:demo:incident-response-plan]
+      - urn: urn:demo:risk:req_node:demo-security-baseline:res-3
+        parent_urn: urn:demo:risk:req_node:demo-security-baseline:res
+        assessable: true
+        depth: 2
+        ref_id: RES-3
+        name: Service continuity
+        description: Critical services have a continuity plan with defined recovery time objectives.
+        typical_evidence: Continuity plan listing recovery objectives per service.
+        importance: undefined
+        implementation_groups: [advanced]
+        threats: [urn:demo:risk:threat:demo:service-outage]
+  risk_matrix:
+    - urn: urn:demo:risk:matrix:demo-5x5
+      ref_id: DEMO-5x5
+      name: Demo 5x5 matrix
+      probability:
+        - {id: 0, abbreviation: "1", name: Rare}
+        - {id: 1, abbreviation: "2", name: Unlikely}
+        - {id: 2, abbreviation: "3", name: Possible}
+        - {id: 3, abbreviation: "4", name: Likely}
+        - {id: 4, abbreviation: "5", name: Almost certain}
+      impact:
+        - {id: 0, abbreviation: "1", name: Negligible}
+        - {id: 1, abbreviation: "2", name: Minor}
+        - {id: 2, abbreviation: "3", name: Moderate}
+        - {id: 3, abbreviation: "4", name: Major}
+        - {id: 4, abbreviation: "5", name: Severe}
+      risk:
+        - {id: 0, abbreviation: L, name: Low, hexcolor: "#22c55e", description: "Accept; monitor"}
+        - {id: 1, abbreviation: M, name: Medium, hexcolor: "#eab308", description: "Treat within 12 months"}
+        - {id: 2, abbreviation: H, name: High, hexcolor: "#f97316", description: "Treat within 3 months"}
+        - {id: 3, abbreviation: C, name: Critical, hexcolor: "#dc2626", description: "Immediate action"}
+      # band rule: p×i (1-based) ≤4 Low, 5–9 Medium, 10–16 High, ≥20 Critical
+      grid:
+        - [0, 0, 0, 0, 1]
+        - [0, 0, 1, 1, 2]
+        - [0, 1, 1, 2, 2]
+        - [0, 1, 2, 2, 3]
+        - [1, 2, 2, 3, 3]

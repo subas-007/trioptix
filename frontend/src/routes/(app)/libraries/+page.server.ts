@@ -1,0 +1,96 @@
+import { fail, type RequestEvent } from '@sveltejs/kit';
+import { m } from '#lib/paraglide/messages.js';
+import { api, readJson, splitErrors } from '#lib/server/backend.ts';
+import { holdsAnywhere } from '#lib/utils/crud.ts';
+import type { ApiErrors, Page } from '#lib/types.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+export interface StoredLibrary {
+	id: string;
+	urn: string;
+	ref_id: string;
+	name: string;
+	provider: string;
+	version: number;
+	objects_meta: Record<string, number>;
+	is_loaded: boolean;
+	builtin: boolean;
+}
+
+const UUID = /^[0-9a-f-]{36}$/i;
+const MAX_BYTES = 10 * 1024 * 1024;
+
+/** The library API answers `{errors: [...]}`; anything else falls back to DRF's shapes. */
+async function reasons(res: Response): Promise<string[]> {
+	const body = await readJson<ApiErrors & { errors?: string[] }>(res);
+	if (Array.isArray(body?.errors) && body.errors.length) return body.errors.map(String);
+	const { formErrors, fieldErrors } = splitErrors(body);
+	const all = [...formErrors, ...Object.values(fieldErrors).flat()];
+	return all.length ? all : [res.status === 403 ? m.error_403_body() : m.non_field_error()];
+}
+
+function idFrom(data: FormData): string | null {
+	const id = String(data.get('id') ?? '');
+	return UUID.test(id) ? id : null;
+}
+
+export const load: PageServerLoad = async (event) => {
+	const user = event.locals.user!;
+	const [stored, loaded] = await Promise.all([
+		api(event, '/stored-libraries/?limit=500&ordering=name'),
+		api(event, '/loaded-libraries/?limit=500')
+	]);
+	const storedPage = stored.ok ? await readJson<Page<StoredLibrary>>(stored) : null;
+	const loadedPage = loaded.ok ? await readJson<Page<{ id: string; urn: string }>>(loaded) : null;
+	return {
+		title: m.nav_libraries(),
+		crumbs: [{ label: m.nav_libraries() }],
+		libraries: storedPage?.results ?? [],
+		// Unloading targets the loaded library, which shares the stored one's URN.
+		loadedIds: Object.fromEntries((loadedPage?.results ?? []).map((l) => [l.urn, l.id])),
+		loadError: stored.ok && loaded.ok ? null : m.load_failed(),
+		can: {
+			upload: holdsAnywhere(user.permissions, 'add_storedlibrary'),
+			load: holdsAnywhere(user.permissions, 'add_loadedlibrary'),
+			unload: holdsAnywhere(user.permissions, 'delete_loadedlibrary'),
+			remove: holdsAnywhere(user.permissions, 'delete_storedlibrary')
+		}
+	};
+};
+
+async function remove(event: RequestEvent, endpoint: string) {
+	const id = idFrom(await event.request.formData());
+	if (!id) return fail(400, { deleteError: [m.non_field_error()] });
+	const res = await api(event, `/${endpoint}/${id}/`, { method: 'DELETE' });
+	// The shared confirm dialog reads deleteError and lists every reason.
+	return res.ok
+		? { deleted: true }
+		: fail(res.status >= 500 ? 502 : res.status, { deleteError: await reasons(res) });
+}
+
+export const actions: Actions = {
+	upload: async (event) => {
+		const data = await event.request.formData();
+		const file = data.get('file');
+		if (!(file instanceof File) || file.size === 0) {
+			return fail(400, { fileErrors: [m.library_choose_file()] });
+		}
+		if (file.size > MAX_BYTES) return fail(400, { fileErrors: [m.library_too_large()] });
+		const body = new FormData();
+		body.set('file', file, file.name);
+		const res = await api(event, '/stored-libraries/upload/', { method: 'POST', body });
+		if (!res.ok) return fail(res.status >= 500 ? 502 : 400, { uploadErrors: await reasons(res) });
+		const created = await readJson<{ name: string }>(res);
+		return { stored: created?.name ?? file.name };
+	},
+	load: async (event) => {
+		const data = await event.request.formData();
+		const id = idFrom(data);
+		if (!id) return fail(400, { actionErrors: [m.non_field_error()] });
+		const res = await api(event, `/stored-libraries/${id}/import/`, { method: 'POST' });
+		if (!res.ok) return fail(res.status >= 500 ? 502 : 400, { actionErrors: await reasons(res) });
+		return { loaded: String(data.get('name') ?? '') };
+	},
+	unload: (event) => remove(event, 'loaded-libraries'),
+	delete: (event) => remove(event, 'stored-libraries')
+};

@@ -1,0 +1,182 @@
+# Trioptix CI skeleton (Phase 0, WBS 0.5). Order follows Spec §14 / plan 08 §5.
+# Backend and frontend jobs switch on automatically once their manifests exist (S1).
+# Versions: docs/decisions/0001-stack-versions.md.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.14.0"
+  PYTHON_VERSION: "3.14"
+  NODE_VERSION: "26"
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.d.outputs.backend }}
+      frontend: ${{ steps.d.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: d
+        run: |
+          echo "backend=$([ -f backend/pyproject.toml ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "frontend=$([ -f frontend/package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  hygiene:
+    name: repo hygiene (secrets, access path, demo library)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --redact --verbose --exit-code 1
+      - name: single access path (§18.5)
+        run: sh scripts/check_single_access_path.sh
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: demo library structure (OQ-11)
+        run: uv run --no-project --python "$PYTHON_VERSION" --with pyyaml python scripts/check_demo_library.py
+
+  backend:
+    needs: detect
+    if: needs.detect.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: grc
+          POSTGRES_USER: grc
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U grc" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DJANGO_DEBUG: "False"
+      DJANGO_SECRET_KEY: ci-only-not-a-secret
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      POSTGRES_DB: grc
+      POSTGRES_USER: grc
+      POSTGRES_PASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libmagic1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      - run: uv sync --locked --python "$PYTHON_VERSION"
+      - name: lint
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: type-check
+        run: uv run mypy .
+      - name: migrations committed
+        run: uv run python manage.py makemigrations --check --dry-run
+      - name: tests + coverage gates (iam/core >= 85, overall >= 75)
+        run: |
+          uv run pytest --cov=. --cov-report=xml --cov-fail-under=75
+          uv run coverage report --include='iam/*,core/*' --fail-under=85
+      - name: OpenAPI schema
+        run: uv run python manage.py spectacular --validate --fail-on-warn --file /tmp/openapi.yaml
+      - name: dependency audit
+        run: uv export --format requirements-txt --no-hashes > /tmp/req.txt && uv run pip-audit -r /tmp/req.txt --strict
+
+  frontend:
+    needs: detect
+    if: needs.detect.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: compile messages
+        run: pnpm run i18n
+      - name: lint
+        run: pnpm run lint
+      - name: type-check
+        run: pnpm run check
+      - name: unit tests
+        run: pnpm run test:unit -- --run
+      - name: build
+        run: pnpm run build
+      - name: dependency audit
+        run: pnpm audit --audit-level high
+
+  images:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: build images
+        run: docker build -t trioptix-backend backend && docker build -t trioptix-frontend frontend
+
+  # Spec §14: E2E flows 1-6 and the a11y suite against the compose stack, demo data on, test clock on.
+  e2e:
+    needs: [images]
+    runs-on: ubuntu-latest
+    env:
+      E2E_ADMIN_EMAIL: admin@ci.test
+      E2E_ADMIN_PASSWORD: Ci-Admin-Pass-2026!
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: environment (CI-only secrets)
+        run: |
+          sed -e "s/^DJANGO_SECRET_KEY=.*/DJANGO_SECRET_KEY=$(openssl rand -hex 32)/" \
+              -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" \
+              -e "s/^DEMO_PASSWORD=.*/DEMO_PASSWORD=$(openssl rand -hex 16)/" \
+              -e "s/^ADMIN_EMAIL=.*/ADMIN_EMAIL=$E2E_ADMIN_EMAIL/" \
+              -e "s/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=$E2E_ADMIN_PASSWORD/" .env.example > .env
+      - name: start the stack
+        run: docker compose up -d --build --wait
+        env:
+          E2E_CLOCK_ENABLED: "True"
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium
+        working-directory: frontend
+      - name: E2E
+        run: pnpm run test:e2e
+        working-directory: frontend
+      - name: stack logs
+        if: failure()
+        run: docker compose logs --no-color --tail 300
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
+          name: playwright-traces
+          path: frontend/test-results
+  # Next (Phase 3): a11y (axe, light + dark) in CI.

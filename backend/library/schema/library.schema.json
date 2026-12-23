@@ -1,0 +1,517 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trioptix.local/schema/library.schema.json",
+  "title": "Trioptix library file (Spec §6.4)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "urn",
+    "locale",
+    "ref_id",
+    "name",
+    "version",
+    "objects"
+  ],
+  "properties": {
+    "urn": {
+      "$ref": "#/$defs/urn_library"
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[a-z]{2}(-[A-Za-z]{2})?$"
+    },
+    "ref_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "description": {
+      "type": "string"
+    },
+    "copyright": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "publication_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "provider": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "packager": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "translations": {
+      "$ref": "#/$defs/translations"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/urn_library"
+      },
+      "uniqueItems": true
+    },
+    "objects": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "reference_controls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reference_control"
+          }
+        },
+        "threats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/threat"
+          }
+        },
+        "framework": {
+          "$ref": "#/$defs/framework"
+        },
+        "risk_matrix": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/risk_matrix"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "urn_library": {
+      "type": "string",
+      "maxLength": 255,
+      "pattern": "^urn:[a-z0-9-]+:risk:library:[a-z0-9:._-]+$"
+    },
+    "urn_framework": {
+      "type": "string",
+      "maxLength": 255,
+      "pattern": "^urn:[a-z0-9-]+:risk:framework:[a-z0-9:._-]+$"
+    },
+    "urn_req_node": {
+      "type": "string",
+      "maxLength": 255,
+      "pattern": "^urn:[a-z0-9-]+:risk:req_node:[a-z0-9:._-]+$"
+    },
+    "urn_reference_control": {
+      "type": "string",
+      "maxLength": 255,
+      "pattern": "^urn:[a-z0-9-]+:risk:reference_control:[a-z0-9:._-]+$"
+    },
+    "urn_threat": {
+      "type": "string",
+      "maxLength": 255,
+      "pattern": "^urn:[a-z0-9-]+:risk:threat:[a-z0-9:._-]+$"
+    },
+    "urn_matrix": {
+      "type": "string",
+      "maxLength": 255,
+      "pattern": "^urn:[a-z0-9-]+:risk:matrix:[a-z0-9:._-]+$"
+    },
+    "translations": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z]{2}(-[A-Za-z]{2})?$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "annotation": {
+            "type": "string"
+          },
+          "typical_evidence": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "reference_control": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "urn",
+        "name"
+      ],
+      "properties": {
+        "urn": {
+          "$ref": "#/$defs/urn_reference_control"
+        },
+        "ref_id": {
+          "$ref": "#/$defs/field_ref_id"
+        },
+        "name": {
+          "$ref": "#/$defs/field_name"
+        },
+        "description": {
+          "$ref": "#/$defs/field_description"
+        },
+        "annotation": {
+          "$ref": "#/$defs/field_annotation"
+        },
+        "provider": {
+          "$ref": "#/$defs/field_provider"
+        },
+        "translations": {
+          "$ref": "#/$defs/translations"
+        },
+        "category": {
+          "enum": [
+            "policy",
+            "process",
+            "technical",
+            "physical",
+            "procedure"
+          ]
+        },
+        "csf_function": {
+          "enum": [
+            "govern",
+            "identify",
+            "protect",
+            "detect",
+            "respond",
+            "recover"
+          ]
+        },
+        "typical_evidence": {
+          "type": "string"
+        }
+      }
+    },
+    "threat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "urn",
+        "name"
+      ],
+      "properties": {
+        "urn": {
+          "$ref": "#/$defs/urn_threat"
+        },
+        "ref_id": {
+          "$ref": "#/$defs/field_ref_id"
+        },
+        "name": {
+          "$ref": "#/$defs/field_name"
+        },
+        "description": {
+          "$ref": "#/$defs/field_description"
+        },
+        "annotation": {
+          "$ref": "#/$defs/field_annotation"
+        },
+        "provider": {
+          "$ref": "#/$defs/field_provider"
+        },
+        "translations": {
+          "$ref": "#/$defs/translations"
+        }
+      }
+    },
+    "framework": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "urn",
+        "name",
+        "requirement_nodes"
+      ],
+      "properties": {
+        "urn": {
+          "$ref": "#/$defs/urn_framework"
+        },
+        "ref_id": {
+          "$ref": "#/$defs/field_ref_id"
+        },
+        "name": {
+          "$ref": "#/$defs/field_name"
+        },
+        "description": {
+          "$ref": "#/$defs/field_description"
+        },
+        "annotation": {
+          "$ref": "#/$defs/field_annotation"
+        },
+        "provider": {
+          "$ref": "#/$defs/field_provider"
+        },
+        "translations": {
+          "$ref": "#/$defs/translations"
+        },
+        "min_score": {
+          "type": "integer"
+        },
+        "max_score": {
+          "type": "integer"
+        },
+        "scores_definition": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "score",
+              "name"
+            ],
+            "properties": {
+              "score": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "implementation_groups_definition": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ref_id",
+              "name"
+            ],
+            "properties": {
+              "ref_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "default_selected": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "requirement_nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/requirement_node"
+          }
+        }
+      }
+    },
+    "requirement_node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "urn",
+        "assessable"
+      ],
+      "properties": {
+        "urn": {
+          "$ref": "#/$defs/urn_req_node"
+        },
+        "parent_urn": {
+          "$ref": "#/$defs/urn_req_node"
+        },
+        "ref_id": {
+          "$ref": "#/$defs/field_ref_id"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "description": {
+          "$ref": "#/$defs/field_description"
+        },
+        "annotation": {
+          "$ref": "#/$defs/field_annotation"
+        },
+        "provider": {
+          "$ref": "#/$defs/field_provider"
+        },
+        "translations": {
+          "$ref": "#/$defs/translations"
+        },
+        "assessable": {
+          "type": "boolean"
+        },
+        "depth": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "implementation_groups": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "importance": {
+          "enum": [
+            "mandatory",
+            "recommended",
+            "nice_to_have",
+            "undefined"
+          ]
+        },
+        "typical_evidence": {
+          "type": "string"
+        },
+        "reference_controls": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/urn_reference_control"
+          },
+          "uniqueItems": true
+        },
+        "threats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/urn_threat"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "scale_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "abbreviation": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "hexcolor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        }
+      }
+    },
+    "risk_matrix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "urn",
+        "name",
+        "probability",
+        "impact",
+        "risk",
+        "grid"
+      ],
+      "properties": {
+        "urn": {
+          "$ref": "#/$defs/urn_matrix"
+        },
+        "ref_id": {
+          "$ref": "#/$defs/field_ref_id"
+        },
+        "name": {
+          "$ref": "#/$defs/field_name"
+        },
+        "description": {
+          "$ref": "#/$defs/field_description"
+        },
+        "annotation": {
+          "$ref": "#/$defs/field_annotation"
+        },
+        "provider": {
+          "$ref": "#/$defs/field_provider"
+        },
+        "translations": {
+          "$ref": "#/$defs/translations"
+        },
+        "probability": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/scale_item"
+          }
+        },
+        "impact": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/scale_item"
+          }
+        },
+        "risk": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/scale_item"
+          }
+        },
+        "grid": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    },
+    "field_ref_id": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "field_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "field_description": {
+      "type": "string"
+    },
+    "field_annotation": {
+      "type": "string"
+    },
+    "field_provider": {
+      "type": "string",
+      "maxLength": 200
+    }
+  }
+}

@@ -6,6 +6,7 @@
 - **API checks** use the browser dev-tools console (`fetch('/fe-api/…')`) or `curl` with a PAT — the tester records the status code.
 - **Priority:** C = Critical, H = High, M = Medium, L = Low. **Pass rule (SC-18):** all C/H pass; ≥95 % overall.
 - **Record per case:** tester, date, build (`/api/build/`), Pass/Fail, defect id, evidence (screenshot / response).
+- **Automated dry run:** `make uat` runs these cases with Playwright on a fresh, separate stack (`https://localhost:9443`), writes the log to [uat/uat-log.md](uat/uat-log.md) and removes the stack. It does not replace the persona testers: cases marked *manual* there need a person, and sign-off is theirs. Defects it found: [uat/defects.md](uat/defects.md).
 
 ---
 
@@ -83,7 +84,7 @@
 
 | ID | Title | Persona | Preconditions | Steps | Expected result | Pri | Trace |
 |---|---|---|---|---|---|---|---|
-| UAT-LIB-01 | Upload & load demo library | Admin | **FRESH** + admin | Libraries → Upload demo YAML → Load | Stored then loaded; objects counts shown (16 reqs, 10 RC, 6 threats, 1 matrix) | C | FR-LIB-01, 03, 11 |
+| UAT-LIB-01 | Load demo library | Admin | **FRESH** + admin | Libraries → Load the bundled *Demo Security Baseline* (listed as Built-in; see OQ-23) | Loaded; object counts shown (Requirements 16 · Controls 10 · Threats 6 · Matrices 1) | C | FR-LIB-01, 03, 11 |
 | UAT-LIB-02 | Malformed library rejected | Admin | — | Upload YAML with unknown top-level key | Clear error list; nothing stored | H | FR-LIB-01 |
 | UAT-LIB-03 | Unsafe YAML rejected | Admin | — | Upload YAML containing `!!python/object` | Rejected; nothing executed | C | FR-LIB-01, NFR-SEC |
 | UAT-LIB-04 | Duplicate / lower version | Admin | LIB-01 | Upload same file; then a version 0 copy | Both rejected with reason | H | FR-LIB-02 |
@@ -165,14 +166,14 @@
 | UAT-AST-02 | Primary cannot have parent | Analyst | — | Give a primary asset a parent | Rejected | M | FR-AST-02 |
 | UAT-AST-03 | Cycle rejected | Analyst | A→B→C supporting chain | Set C as parent of A | Rejected (cycle) | H | FR-AST-02 |
 | UAT-AST-04 | DR objectives order | Analyst | — | RPO 2 h, RTO 1 h | Rejected; RPO 1 h, RTO 2 h, MTD 1 d accepted | M | FR-AST-04 |
-| UAT-AST-05 | Display scale setting | Admin | AST-01 | Change scale to 1-4 | Values display shifted; stored values unchanged | L | FR-AST-05 |
+| UAT-AST-05 | Display scale setting | Admin | AST-01 | Change the scale from the default 1-4 to FIPS-199, then back | Values display in the new scale; stored values unchanged | L | FR-AST-05 |
 | UAT-AST-06 | Unique asset name | Analyst | — | Duplicate name in same domain | Field error | L | §5 |
 
 ## L. Risk (F-18, F-19, F-20)
 
 | ID | Title | Persona | Preconditions | Steps | Expected result | Pri | Trace |
 |---|---|---|---|---|---|---|---|
-| UAT-RSK-01 | Create risk assessment | Manager | demo matrix | New RA on Production cluster, matrix Demo 5x5 | `RA-n`; matrix shown; not editable later | H | FR-RSK-01 |
+| UAT-RSK-01 | Create risk assessment | Manager | demo matrix | New RA on Office network (the manager's domain), matrix Demo 5x5 | `RA-n`; matrix shown; not editable later | H | FR-RSK-01 |
 | UAT-RSK-02 | Scenario levels computed | Analyst | RSK-01 | Scenario current p=Likely, i=Severe | Level Critical (chip with text "Critical", not color only) | C | FR-RSK-03 |
 | UAT-RSK-03 | Spot-check matrix | Analyst | — | (Rare, Severe), (Possible, Moderate), (Almost certain, Negligible), (Unlikely, Minor) | Medium, Medium, Medium, Low | H | FR-RSK-03, LG-20 |
 | UAT-RSK-04 | Not rated | Analyst | — | Leave residual impact "--" | Residual level "--" | M | FR-RSK-03 |
@@ -201,7 +202,7 @@
 |---|---|---|---|---|---|---|---|
 | UAT-ONB-01 | First-run wizard | Admin | **FRESH** | After AUTH-07: create domain + perimeter; click "Load demo data" | Lands on Analytics with demo numbers and a "Next step" card | H | FR-UI-04, FR-PLT-10 |
 | UAT-ONB-02 | Seed idempotent | Ops | seeded + 1 non-demo control | `make seed` twice | Same demo counts; the non-demo control still exists | H | FR-PLT-10 |
-| UAT-ONB-03 | Demo disabled | Admin | `DEMO_DATA_ENABLED=False` | Look for Load demo data; call endpoint | Button absent; API refuses | M | FR-PLT-10 |
+| UAT-ONB-03 | Demo disabled | Admin | `DEMO_DATA_ENABLED=False` | Look for Load demo data on the first-run demo step (`/first-run?step=3`); call the endpoint | Button absent; API refuses | M | FR-PLT-10 |
 
 ## O. Operations & security (F-23)
 

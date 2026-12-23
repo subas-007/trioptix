@@ -1,0 +1,233 @@
+"""Auth endpoints (Spec §8.1-8.3, §9.2; LG-01, LG-02)."""
+
+from __future__ import annotations
+
+import hashlib
+from datetime import timedelta
+from typing import Any, cast
+
+from django.conf import settings
+from django.contrib.auth import password_validation
+from django.contrib.auth.hashers import check_password, make_password
+from django.core.cache import cache
+from django.db import connection, transaction
+from django.utils import timezone
+from drf_spectacular.utils import extend_schema, inline_serializer
+from knox.models import AuthToken
+from rest_framework import serializers, status
+from rest_framework.exceptions import PermissionDenied, Throttled, ValidationError
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from core.api import request_payload, request_user
+from iam import rbac
+from iam.builtins import add_to_administrators
+from iam.models import User
+
+INVALID_CREDENTIALS = "Invalid credentials."
+_DUMMY_HASH = make_password("dummy-password-for-timing-equalisation")
+
+
+def _client_ip(request: Request) -> str:
+    # Caddy is the only entry point and sets X-Forwarded-For; take the left-most hop.
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    return forwarded.split(",")[0].strip() if forwarded else request.META.get("REMOTE_ADDR", "")
+
+
+def _throttle_key(request: Request, email: str) -> str:
+    digest = hashlib.sha256(f"{_client_ip(request)}|{email.lower()}".encode()).hexdigest()
+    return f"login-fail:{digest}"
+
+
+def _token_payload(user: User, expiry: timedelta | None = None) -> dict[str, Any]:
+    instance, token = AuthToken.objects.create(user=user, **({"expiry": expiry} if expiry else {}))
+    return {"token": token, "expiry": instance.expiry}
+
+
+class LoginSerializer(serializers.Serializer):
+    email = serializers.CharField(max_length=254)
+    password = serializers.CharField(max_length=256, trim_whitespace=False)
+
+
+TokenResponse = inline_serializer(
+    "TokenResponse", {"token": serializers.CharField(), "expiry": serializers.DateTimeField()}
+)
+
+
+class LoginView(APIView):
+    permission_classes = (AllowAny,)
+    authentication_classes = ()
+
+    @extend_schema(request=LoginSerializer, responses={200: TokenResponse}, summary="Log in (LG-01)")
+    def post(self, request: Request) -> Response:
+        ser = LoginSerializer(data=request.data)
+        if not ser.is_valid():
+            raise ValidationError({"non_field_errors": [INVALID_CREDENTIALS]})
+        email, password = ser.validated_data["email"].strip(), ser.validated_data["password"]
+        key = _throttle_key(request, email)
+        failures = cache.get(key, 0)
+        if failures >= settings.LOGIN_MAX_FAILURES:
+            raise Throttled(detail="Too many failed attempts. Try again later.")
+        user = User.objects.filter(email__iexact=email).first()
+        if user is None:
+            check_password(password, _DUMMY_HASH)  # equalise timing (LG-01)
+            ok = False
+        else:
+            ok = user.check_password(password) and user.is_active
+        if not ok:
+            cache.set(key, failures + 1, timeout=settings.LOGIN_FAILURE_WINDOW_SECONDS)
+            raise ValidationError({"non_field_errors": [INVALID_CREDENTIALS]})
+        cache.delete(key)
+        if user is None:  # unreachable: ok implies a user
+            raise ValidationError({"non_field_errors": [INVALID_CREDENTIALS]})
+        user.last_login = timezone.now()
+        user.save(update_fields=["last_login"])
+        return Response(_token_payload(user))
+
+
+class LogoutView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(request=None, responses={204: None}, summary="Log out and revoke the token")
+    def post(self, request: Request) -> Response:
+        request.auth.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CurrentUserView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(
+        responses={
+            200: inline_serializer(
+                "CurrentUser",
+                {
+                    "id": serializers.UUIDField(),
+                    "email": serializers.EmailField(),
+                    "first_name": serializers.CharField(),
+                    "last_name": serializers.CharField(),
+                    "is_admin": serializers.BooleanField(),
+                    "roles": serializers.ListField(child=serializers.CharField()),
+                    "permissions": serializers.DictField(
+                        child=serializers.ListField(child=serializers.UUIDField())
+                    ),
+                    "preferences": serializers.DictField(),
+                    "first_login": serializers.BooleanField(),
+                },
+            )
+        },
+        summary="The authenticated user, their roles and permissions by folder (LG-23)",
+    )
+    def get(self, request: Request) -> Response:
+        user = request_user(request)
+        roles = sorted({a.role.name for a in rbac.effective_assignments(user).select_related("role")})
+        return Response(
+            {
+                "id": str(user.pk),
+                "email": user.email,
+                "first_name": user.first_name,
+                "last_name": user.last_name,
+                "is_admin": rbac.is_admin(user),
+                "roles": roles,
+                "permissions": rbac.user_permission_map(user),
+                "preferences": user.preferences,
+                "first_login": user.first_login,
+            }
+        )
+
+    @extend_schema(
+        request=inline_serializer("PreferencesUpdate", {"preferences": serializers.DictField()}),
+        responses={200: None},
+        summary="Update own preferences {lang, theme}",
+    )
+    def patch(self, request: Request) -> Response:
+        prefs = request_payload(request).get("preferences", {})
+        user = request_user(request)
+        allowed = {"lang": {"en", "fr"}, "theme": {"light", "dark", "system"}}
+        if not isinstance(prefs, dict) or any(
+            k not in allowed or v not in allowed[k] for k, v in prefs.items()
+        ):
+            raise ValidationError({"preferences": ["Unsupported preference value."]})
+        user.preferences = {**user.preferences, **prefs}
+        user.save(update_fields=["preferences"])
+        return self.get(request)
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    old_password = serializers.CharField(trim_whitespace=False)
+    new_password = serializers.CharField(trim_whitespace=False)
+
+
+class ChangePasswordView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(request=ChangePasswordSerializer, responses={204: None}, summary="Change own password")
+    def post(self, request: Request) -> Response:
+        ser = ChangePasswordSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        user = request_user(request)
+        if not user.check_password(ser.validated_data["old_password"]):
+            raise ValidationError({"old_password": ["Current password is incorrect."]})
+        try:
+            password_validation.validate_password(ser.validated_data["new_password"], user)
+        except Exception as exc:  # django ValidationError → DRF field error
+            raise ValidationError({"new_password": list(getattr(exc, "messages", [str(exc)]))}) from exc
+        user.set_password(ser.validated_data["new_password"])
+        user.first_login = False
+        user.save(update_fields=["password", "first_login"])
+        AuthToken.objects.filter(user=user).exclude(digest=cast(AuthToken, request.auth).digest).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class FirstRunSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(trim_whitespace=False)
+    first_name = serializers.CharField(required=False, allow_blank=True, default="")
+    last_name = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+FIRST_RUN_CLOSED = "First-run setup is no longer available."
+
+
+class FirstRunView(APIView):
+    """LG-02: allowed only while no user exists; permanently 403 afterwards."""
+
+    permission_classes = (AllowAny,)
+    authentication_classes = ()
+
+    @extend_schema(
+        responses={200: inline_serializer("FirstRunStatus", {"available": serializers.BooleanField()})},
+        summary="Is first-run setup available?",
+    )
+    def get(self, request: Request) -> Response:
+        return Response({"available": not User.objects.exists()})
+
+    @extend_schema(
+        request=FirstRunSerializer, responses={201: TokenResponse}, summary="Create the first admin"
+    )
+    def post(self, request: Request) -> Response:
+        if User.objects.exists():
+            raise PermissionDenied(FIRST_RUN_CLOSED)
+        ser = FirstRunSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        data = ser.validated_data
+        try:
+            password_validation.validate_password(data["password"], User(email=data["email"]))
+        except Exception as exc:
+            raise ValidationError({"password": list(getattr(exc, "messages", [str(exc)]))}) from exc
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute('LOCK TABLE "iam_user" IN EXCLUSIVE MODE')
+            if User.objects.exists():
+                raise PermissionDenied(FIRST_RUN_CLOSED)
+            user = User.objects.create_superuser(
+                email=data["email"],
+                password=data["password"],
+                first_name=data["first_name"],
+                last_name=data["last_name"],
+                first_login=False,
+            )
+            add_to_administrators(user)
+        return Response(_token_payload(user), status=status.HTTP_201_CREATED)

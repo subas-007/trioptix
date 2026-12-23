@@ -1,0 +1,175 @@
+/* Trioptix theme — docs/12 "Clear Blue" (P1) with its dark counterpart (P2), re-tuned on
+   2026-12-23 to the logo: its blue (#0060d0) for actions, its navy (#002060) for text.
+   Every colour a component uses is one of these tokens; the dark scheme only re-points them,
+   so components never need a `dark:` variant. Spacing is Tailwind's 4 px base. */
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource/space-grotesk/500.css';
+@import '@fontsource/space-grotesk/600.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+	--font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-heading: 'Space Grotesk', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+	--color-primary: #0b5bd3;
+	--color-primary-hover: #0848a8;
+	--color-primary-subtle: #e8f0fc;
+	--color-on-primary: #ffffff;
+	--color-accent-teal: #0d9488;
+	--color-text: #0c1a3a;
+	--color-text-muted: #4b5b75;
+	--color-border-input: #c9d2e0;
+	--color-border: #e1e7f0;
+	--color-page: #f2f5fa;
+	--color-surface: #ffffff;
+
+	/* the dimming behind a dialog or drawer */
+	--color-scrim: rgb(15 23 42 / 0.5);
+
+	--color-danger: #b91c1c;
+	--color-danger-hover: #991b1b;
+	--color-on-danger: #ffffff;
+	/* red text on page / surface (field errors, destructive links) */
+	--color-danger-text: #b91c1c;
+
+	/* status / risk pairs: background + text, same in both schemes */
+	--color-low-bg: #dcfce7;
+	--color-low-fg: #166534;
+	--color-medium-bg: #fef9c3;
+	--color-medium-fg: #854d0e;
+	--color-high-bg: #ffedd5;
+	--color-high-fg: #9a3412;
+	--color-critical-bg: #fee2e2;
+	--color-critical-fg: #991b1b;
+
+	--radius-sm: 0.25rem;
+	--radius-md: 0.375rem;
+	--radius-lg: 0.5rem;
+}
+
+/* The brand wordmark is a token too: the dark scheme re-points it to the lightened version. */
+:root {
+	--logo: url('/brand/logo.png');
+}
+
+/* P2 — dark scheme; `system` follows the OS. */
+.dark {
+	--logo: url('/brand/logo-dark.png');
+	--color-primary: #3b82f6;
+	--color-primary-hover: #60a5fa;
+	--color-primary-subtle: #172554;
+	--color-on-primary: #0b1220;
+	--color-text: #e5e7eb;
+	--color-text-muted: #9ca3af;
+	--color-border-input: #334155;
+	--color-border: #1f2937;
+	--color-page: #0b1220;
+	--color-surface: #111827;
+	--color-scrim: rgb(0 0 0 / 0.6);
+	--color-danger-text: #fca5a5;
+	color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+	.system {
+		--logo: url('/brand/logo-dark.png');
+		--color-primary: #3b82f6;
+		--color-primary-hover: #60a5fa;
+		--color-primary-subtle: #172554;
+		--color-on-primary: #0b1220;
+		--color-text: #e5e7eb;
+		--color-text-muted: #9ca3af;
+		--color-border-input: #334155;
+		--color-border: #1f2937;
+		--color-page: #0b1220;
+		--color-surface: #111827;
+		--color-scrim: rgb(0 0 0 / 0.6);
+		--color-danger-text: #fca5a5;
+		color-scheme: dark;
+	}
+}
+
+@layer base {
+	html {
+		@apply bg-page font-sans text-text antialiased;
+	}
+	h1,
+	h2,
+	h3 {
+		@apply font-heading;
+	}
+	:focus-visible {
+		@apply outline-2 outline-offset-2 outline-primary;
+	}
+}
+
+/* The wordmark (static/brand, 744 × 96). Set its height; the width follows. */
+@utility brand-logo {
+	display: inline-block;
+	aspect-ratio: 744 / 96;
+	background: var(--logo) left center / contain no-repeat;
+}
+
+/* Shared control classes — the single place a button, input or card is styled. */
+@utility btn {
+	@apply inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility btn-primary {
+	@apply btn bg-primary text-on-primary hover:bg-primary-hover;
+}
+
+@utility btn-secondary {
+	@apply btn border border-border-input bg-surface text-text hover:bg-page;
+}
+
+@utility btn-danger {
+	@apply btn bg-danger text-on-danger hover:bg-danger-hover;
+}
+
+@utility btn-ghost {
+	@apply btn px-2 text-text-muted hover:bg-page hover:text-text;
+}
+
+@utility input {
+	@apply block h-9 w-full rounded-md border border-border-input bg-surface px-3 text-sm text-text placeholder:text-text-muted aria-invalid:border-danger;
+}
+
+@utility label {
+	@apply mb-1 block text-sm font-medium text-text;
+}
+
+@utility field-error {
+	@apply mt-1 text-sm text-danger-text;
+}
+
+@utility hint {
+	@apply mt-1 text-sm text-text-muted;
+}
+
+@utility card {
+	@apply rounded-lg border border-border bg-surface shadow-[0_1px_2px_rgb(12_26_58/0.06)];
+}
+
+@utility link {
+	@apply text-primary underline-offset-2 hover:text-primary-hover hover:underline;
+}
+
+/* Sidebar: a group's label, and a link with its icon. */
+@utility group-label {
+	@apply px-3 py-1 text-[0.6875rem] font-semibold tracking-wider text-text-muted uppercase;
+}
+
+@utility nav-link {
+	@apply flex h-8 items-center gap-3 rounded-md px-3 text-sm font-medium text-text-muted transition-colors hover:bg-page hover:text-text;
+}
+
+@utility nav-link-current {
+	@apply bg-primary-subtle text-primary-hover hover:bg-primary-subtle hover:text-primary-hover;
+}
+
+@utility menu-item {
+	@apply flex h-9 cursor-pointer items-center gap-2 rounded-md px-3 text-sm text-text outline-none select-none data-highlighted:bg-primary-subtle data-highlighted:text-primary-hover;
+}

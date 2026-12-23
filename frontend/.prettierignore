@@ -1,0 +1,9 @@
+.svelte-kit
+build
+node_modules
+src/lib/paraglide
+pnpm-lock.yaml
+project.inlang
+test-results
+playwright-report
+uat/.results.json

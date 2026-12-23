@@ -1,0 +1,12 @@
+src/lib/paraglide/
+build/
+.svelte-kit/
+project.inlang/cache/
+
+# Playwright
+/e2e/.state.json
+/test-results/
+/playwright-report/
+
+# UAT dry run (make uat)
+/uat/.results.json

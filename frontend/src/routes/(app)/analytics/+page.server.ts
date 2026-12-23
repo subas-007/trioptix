@@ -1,0 +1,69 @@
+import { m } from '#lib/paraglide/messages.js';
+import { api, readJson } from '#lib/server/backend.ts';
+import type { MatrixDefinition } from '#lib/components/RiskMatrixGrid.svelte';
+import type { RiskLevel } from '#lib/utils/risk.ts';
+import type { Choice, Ref } from '#lib/types.ts';
+import type { PageServerLoad } from './$types';
+
+type Item = { id: string; ref_id: string; name: string };
+
+export interface Overview {
+	today: string;
+	folder: Ref | null;
+	audits: {
+		count: number;
+		by_status: Record<string, number>;
+		avg_progress: number | null;
+		top: (Item & { status: string; progress: number; compliance_percentage: number | null })[];
+	};
+	requirements: { by_result: Record<string, number> };
+	controls: {
+		by_status: Record<string, number>;
+		overdue: { count: number; items: (Item & { status: string; eta: string | null })[] };
+		upcoming: { count: number; items: (Item & { status: string; eta: string | null })[] };
+	};
+	risks: {
+		count: number;
+		by_current_level: {
+			risk_matrix: Ref;
+			definition: MatrixDefinition;
+			levels: (RiskLevel & { count: number })[];
+			unrated: number;
+			cells: { probability: number; impact: number; count: number }[];
+		}[];
+		high: { count: number; items: (Item & { risk_assessment: Ref; current_level: RiskLevel | null })[] };
+		by_treatment: Record<string, number>;
+	};
+	evidences: { expired: number; expiring_30d: number };
+	assignments: { mine: { count: number; by_status: Record<string, number> } };
+}
+
+const CHOICES = {
+	results: 'requirement-assessments/result',
+	auditStatus: 'compliance-assessments/status',
+	controlStatus: 'applied-controls/status',
+	treatment: 'risk-scenarios/treatment'
+} as const;
+
+/** The dashboard (Spec §11.3 item 1, FR-RPT-01): the overview of what the user may see, in the chosen domain. */
+export const load: PageServerLoad = async (event) => {
+	const { folder } = await event.parent();
+	const query = folder ? `?folder=${folder}` : '';
+	const [res, ...lists] = await Promise.all([
+		api(event, `/analytics/overview/${query}`),
+		...Object.values(CHOICES).map(async (path) => {
+			const r = await api(event, `/${path}/`);
+			return r.ok ? ((await readJson<Choice[]>(r)) ?? []) : [];
+		})
+	]);
+	const choices = Object.fromEntries(Object.keys(CHOICES).map((k, i) => [k, lists[i] ?? []])) as Record<
+		keyof typeof CHOICES,
+		Choice[]
+	>;
+	return {
+		title: m.nav_dashboard(),
+		welcome: event.url.searchParams.has('welcome'),
+		overview: res.ok ? await readJson<Overview>(res) : null,
+		choices
+	};
+};

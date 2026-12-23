@@ -1,0 +1,5 @@
+# UAT-ONB-03: the backend restarted with demo data turned off.
+services:
+  backend:
+    environment:
+      DEMO_DATA_ENABLED: 'False'

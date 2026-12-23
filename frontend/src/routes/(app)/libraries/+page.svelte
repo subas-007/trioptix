@@ -1,0 +1,203 @@
+<script lang="ts">
+	import { fromAction } from 'svelte/attachments';
+	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { toast } from 'svelte-sonner';
+	import { m } from '#lib/paraglide/messages.js';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
+	import DeleteConfirmModal from '#lib/components/Modals/DeleteConfirmModal.svelte';
+	import FileInput from '#lib/components/fields/FileInput.svelte';
+
+	/** Libraries (Spec §11.3.9): upload a file, load it into the catalog, unload it again. */
+	let { data, form } = $props();
+	let files = $state<FileList | null>(null);
+	let uploading = $state(false);
+	let loadingId = $state<string | null>(null);
+	let target = $state<{ id: string; name: string; mode: 'unload' | 'delete' } | null>(null);
+	let confirmOpen = $state(false);
+
+	const uploadErrors = $derived(form && 'uploadErrors' in form ? (form.uploadErrors as string[]) : null);
+	const fileErrors = $derived(form && 'fileErrors' in form ? (form.fileErrors as string[]) : null);
+	const actionErrors = $derived(form && 'actionErrors' in form ? (form.actionErrors as string[]) : null);
+
+	function objects(meta: Record<string, number>): string {
+		return m.objects_summary({
+			requirements: meta.requirements ?? 0,
+			controls: meta.reference_controls ?? 0,
+			threats: meta.threats ?? 0,
+			matrices: meta.risk_matrices ?? 0
+		});
+	}
+
+	function ask(id: string, name: string, mode: 'unload' | 'delete') {
+		target = { id, name, mode };
+		confirmOpen = true;
+	}
+</script>
+
+<div class="flex max-w-6xl flex-col gap-6">
+	{#if data.can.upload}
+		<section aria-labelledby="library-upload" class="card p-6">
+			<h2 id="library-upload" class="text-base font-semibold text-text">{m.library_upload()}</h2>
+			<p class="mt-1 mb-4 text-sm text-text-muted">{m.library_upload_hint()}</p>
+			<form
+				method="POST"
+				action="?/upload"
+				enctype="multipart/form-data"
+				class="flex flex-col gap-4"
+				{@attach fromAction(enhance, () => () => {
+					uploading = true;
+					return async ({ result, update }) => {
+						uploading = false;
+						if (result.type === 'success') {
+							toast.success(m.library_stored({ name: String(result.data?.stored ?? '') }));
+							files = null;
+						}
+						await update();
+					};
+				})}
+			>
+				<ErrorBanner messages={uploadErrors} />
+				<div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-[1fr_auto]">
+					<FileInput
+						name="file"
+						label={m.library_file()}
+						accept=".yaml,.yml,.json,application/json,application/x-yaml,text/yaml"
+						required
+						errors={fileErrors}
+						bind:files
+					/>
+					<button type="submit" class="btn-primary sm:mt-6" disabled={uploading || !files?.length}>
+						{uploading ? m.uploading() : m.library_upload()}
+					</button>
+				</div>
+			</form>
+		</section>
+	{/if}
+
+	<section aria-labelledby="library-list" class="card">
+		<h2 id="library-list" class="border-b border-border px-4 py-3 text-base font-semibold text-text">
+			{m.libraries_title()}
+		</h2>
+		{#if actionErrors}
+			<div class="border-b border-border p-4"><ErrorBanner messages={actionErrors} /></div>
+		{/if}
+		{#if data.loadError}
+			<div class="p-4">
+				<ErrorBanner messages={data.loadError} onretry={() => goto(page.url.href, { refreshAll: true })} />
+			</div>
+		{:else if data.libraries.length === 0}
+			<EmptyState
+				title={m.empty_title({ name: m.nav_libraries().toLowerCase() })}
+				body={data.can.upload ? m.libraries_empty() : m.empty_cannot_add()}
+			/>
+		{:else}
+			<div class="relative overflow-x-auto">
+				<table class="w-full text-left text-sm">
+					<thead class="border-b border-border bg-page text-text-muted">
+						<tr>
+							<th scope="col" class="h-10 px-4 font-medium">{m.f_name()}</th>
+							<th scope="col" class="h-10 px-4 font-medium">{m.f_provider()}</th>
+							<th scope="col" class="h-10 px-4 font-medium">{m.library_version()}</th>
+							<th scope="col" class="h-10 px-4 font-medium">{m.library_objects()}</th>
+							<th scope="col" class="h-10 px-4 font-medium">{m.library_loaded_col()}</th>
+							<th scope="col" class="h-10 px-4 text-right font-medium">
+								<span class="sr-only">{m.actions()}</span>
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.libraries as library (library.id)}
+							<tr class="border-b border-border last:border-0">
+								<td class="h-11 px-4 py-2 text-text">
+									<span class="font-medium">{library.name}</span>
+									<span class="block text-text-muted">
+										{library.ref_id}{#if library.builtin}
+											· {m.f_builtin()}{/if}
+									</span>
+								</td>
+								<td class="h-11 px-4 text-text">{library.provider}</td>
+								<td class="h-11 px-4 text-text">{library.version}</td>
+								<td class="h-11 px-4 text-text">{objects(library.objects_meta)}</td>
+								<td class="h-11 px-4 text-text">{library.is_loaded ? m.yes() : m.no()}</td>
+								<td class="h-11 px-4 text-right whitespace-nowrap">
+									{#if !library.is_loaded && data.can.load}
+										<form
+											method="POST"
+											action="?/load"
+											class="inline"
+											{@attach fromAction(enhance, () => () => {
+												loadingId = library.id;
+												return async ({ result, update }) => {
+													loadingId = null;
+													if (result.type === 'success')
+														toast.success(m.library_loaded({ name: library.name }));
+													await update();
+												};
+											})}
+										>
+											<input type="hidden" name="id" value={library.id} />
+											<input type="hidden" name="name" value={library.name} />
+											<button
+												type="submit"
+												class="btn-ghost h-8"
+												disabled={loadingId !== null}
+												aria-label="{m.library_load()} {library.name}"
+											>
+												{loadingId === library.id ? m.loading() : m.library_load()}
+											</button>
+										</form>
+									{/if}
+									{#if library.is_loaded && data.can.unload && data.loadedIds[library.urn]}
+										<button
+											type="button"
+											class="btn-ghost h-8 text-danger-text hover:text-danger-text"
+											aria-label="{m.library_unload()} {library.name}"
+											onclick={() => ask(data.loadedIds[library.urn] ?? '', library.name, 'unload')}
+										>
+											{m.library_unload()}
+										</button>
+									{/if}
+									{#if !library.is_loaded && !library.builtin && data.can.remove}
+										<button
+											type="button"
+											class="btn-ghost h-8 text-danger-text hover:text-danger-text"
+											aria-label="{m.action_delete()} {library.name}"
+											onclick={() => ask(library.id, library.name, 'delete')}
+										>
+											{m.action_delete()}
+										</button>
+									{/if}
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{/if}
+	</section>
+</div>
+
+{#if target?.mode === 'unload'}
+	<DeleteConfirmModal
+		bind:open={confirmOpen}
+		endpoint="loaded-libraries"
+		id={target.id}
+		name={target.name}
+		action="?/unload"
+		title={m.library_unload_title({ name: target.name })}
+		body={m.library_unload_body()}
+		confirmLabel={m.library_unload()}
+		doneText={m.library_unloaded({ name: target.name })}
+	/>
+{:else if target?.mode === 'delete'}
+	<DeleteConfirmModal
+		bind:open={confirmOpen}
+		endpoint="stored-libraries"
+		id={target.id}
+		name={target.name}
+		withCascade={false}
+	/>
+{/if}

@@ -1,0 +1,83 @@
+# Trioptix — single host (Spec §15.3). Only Caddy publishes a port, on 127.0.0.1 (§8.10).
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: [/tmp]
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-grc}
+      POSTGRES_USER: ${POSTGRES_USER:-grc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    networks: [internal]
+
+  backend:
+    <<: *hardened
+    build:
+      context: ./backend
+      args:
+        BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
+    env_file: .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      # ADR-0006: the E2E clock endpoint; off unless the shell (or CI) turns it on for a test stack.
+      E2E_CLOCK_ENABLED: ${E2E_CLOCK_ENABLED:-False}
+    volumes: [attachments:/app/db/attachments]
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [internal]
+
+  frontend:
+    <<: *hardened
+    build: ./frontend
+    env_file: .env
+    environment:
+      PUBLIC_BACKEND_API_URL: http://backend:8000/api
+      PORT: "3000"
+      # adapter-node derives url.origin from ORIGIN: the BFF Origin check (LG-22) compares against it.
+      ORIGIN: ${APP_URL:-https://localhost:8443}
+      # Library uploads are up to 10 MB (FR-LIB-01); the headroom lets a larger file reach
+      # the page and get its error message. adapter-node's default body limit is 512 KB.
+      BODY_SIZE_LIMIT: 30M  # evidence files up to ATTACHMENT_MAX_SIZE_MB (25) plus multipart overhead
+    depends_on:
+      backend: { condition: service_healthy }
+    networks: [internal]
+
+  caddy:
+    image: caddy:2.11
+    <<: *hardened
+    cap_add: [NET_BIND_SERVICE]
+    ports: ["127.0.0.1:8443:8443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [backend, frontend]
+    networks: [internal]
+
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: [dev]
+    ports: ["127.0.0.1:8025:8025"]
+    networks: [internal]
+
+volumes:
+  pgdata:
+  attachments:
+  caddy_data:
+  caddy_config:
+
+networks:
+  internal:

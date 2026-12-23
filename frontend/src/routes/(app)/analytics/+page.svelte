@@ -1,0 +1,359 @@
+<script lang="ts">
+	import type { Component } from 'svelte';
+	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import AlarmClock from '@lucide/svelte/icons/alarm-clock';
+	import FileClock from '@lucide/svelte/icons/file-clock';
+	import FileX from '@lucide/svelte/icons/file-x';
+	import ListChecks from '@lucide/svelte/icons/list-checks';
+	import TriangleExclamationPoint from '@lucide/svelte/icons/triangle-exclamation-point';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { m } from '#lib/paraglide/messages.js';
+	import AuditMetrics from '#lib/components/AuditMetrics.svelte';
+	import CountBars, { type CountBar } from '#lib/components/CountBars.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
+	import RiskHeatmap from '#lib/components/RiskHeatmap.svelte';
+	import RiskLevelChip from '#lib/components/RiskLevelChip.svelte';
+	import { isDrawable } from '#lib/components/RiskMatrixGrid.svelte';
+	import { holdsAnywhere } from '#lib/utils/crud.ts';
+	import { formatDay, formatPercent } from '#lib/utils/format.ts';
+	import type { Choice } from '#lib/types.ts';
+
+	/**
+	 * Dashboard (Spec §11.3 item 1): what needs attention first, then compliance, risk and controls.
+	 * Every figure is text; each count with a list behind it links to that list, filtered.
+	 */
+	let { data } = $props();
+	const canAddUser = $derived(holdsAnywhere(data.user.permissions, 'add_user'));
+	const o = $derived(data.overview);
+
+	function bars(
+		counts: Record<string, number>,
+		options: Choice[],
+		href?: (value: string) => string
+	): CountBar[] {
+		const known = options.map((c) => ({ value: String(c.value), label: c.label }));
+		for (const value of Object.keys(counts)) {
+			if (!known.some((k) => k.value === value)) known.push({ value, label: value });
+		}
+		return known.map((k) => ({ ...k, count: counts[k.value] ?? 0, href: href?.(k.value) }));
+	}
+
+	const requirementFigures = $derived.by(() => {
+		const results = o?.requirements.by_result ?? {};
+		const total = Object.values(results).reduce((a, b) => a + b, 0);
+		const assessed = total - (results.not_assessed ?? 0);
+		const applicable = total - (results.not_applicable ?? 0);
+		return {
+			assessable_count: total,
+			progress: total ? Math.round((100 * assessed) / total) : 0,
+			results,
+			compliance_percentage: applicable ? Math.round((100 * (results.compliant ?? 0)) / applicable) : null,
+			score: null
+		};
+	});
+	const auditStatus = (value: string) =>
+		data.choices.auditStatus.find((c) => c.value === value)?.label ?? value;
+	const controlStatus = (value: string) =>
+		data.choices.controlStatus.find((c) => c.value === value)?.label ?? value;
+
+	/** A tile's colour by its kind of news, shown only while there is something to see. */
+	type Tone = 'critical' | 'high' | 'medium' | 'info';
+	const TONES: Record<Tone, { edge: string; chip: string }> = {
+		critical: { edge: 'border-l-critical-fg', chip: 'bg-critical-bg text-critical-fg' },
+		high: { edge: 'border-l-high-fg', chip: 'bg-high-bg text-high-fg' },
+		medium: { edge: 'border-l-medium-fg', chip: 'bg-medium-bg text-medium-fg' },
+		info: { edge: 'border-l-primary', chip: 'bg-primary-subtle text-primary-hover' }
+	};
+</script>
+
+<div class="flex flex-col gap-6">
+	<section aria-labelledby="welcome-heading">
+		<h2 id="welcome-heading" class="text-xl font-semibold text-text">
+			{m.dashboard_welcome({ name: data.user.first_name || data.user.email })}
+		</h2>
+		<p class="mt-1 text-sm text-text-muted">
+			{o?.folder ? m.dashboard_scope_domain({ name: o.folder.str }) : m.dashboard_scope_all()}
+		</p>
+	</section>
+
+	{#if canAddUser && data.welcome}
+		<section aria-labelledby="next-step" class="card border-primary p-6">
+			<h2 id="next-step" class="text-base font-semibold text-text">{m.next_step_title()}</h2>
+			<p class="mt-1 text-sm text-text-muted">{m.next_step_body()}</p>
+			<a class="btn-primary mt-4" href="/users">{m.next_step_action()}</a>
+		</section>
+	{/if}
+
+	{#if !o}
+		<ErrorBanner messages={m.dashboard_failed()} onretry={() => goto(page.url.href, { refreshAll: true })} />
+	{:else}
+		<section aria-labelledby="attention-heading">
+			<h2 id="attention-heading" class="mb-3 text-base font-semibold text-text">{m.dashboard_attention()}</h2>
+			<ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+				{@render tile(
+					m.dashboard_overdue_controls(),
+					o.controls.overdue.count,
+					'/applied-controls?overdue=true',
+					'critical',
+					AlarmClock
+				)}
+				{@render tile(
+					m.dashboard_high_risks(),
+					o.risks.high.count,
+					'/risk-scenarios?high=true',
+					'high',
+					TriangleExclamationPoint
+				)}
+				{@render tile(
+					m.dashboard_expired_evidence(),
+					o.evidences.expired,
+					'/evidences?expired=true',
+					'critical',
+					FileX
+				)}
+				{@render tile(
+					m.dashboard_expiring_evidence(),
+					o.evidences.expiring_30d,
+					'/evidences?expiring=true',
+					'medium',
+					FileClock
+				)}
+				{@render tile(
+					m.dashboard_my_assignments(),
+					o.assignments.mine.count,
+					'/my-assignments',
+					'info',
+					ListChecks
+				)}
+				{@render tile(
+					m.dashboard_upcoming_controls(),
+					o.controls.upcoming.count,
+					'/applied-controls?upcoming=true',
+					'medium',
+					CalendarClock
+				)}
+			</ul>
+		</section>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<section aria-labelledby="requirements-heading" class="card">
+				<h2
+					id="requirements-heading"
+					class="border-b border-border px-4 py-3 text-base font-semibold text-text"
+				>
+					{m.dashboard_requirements()}
+				</h2>
+				{#if requirementFigures.assessable_count === 0}
+					<EmptyState
+						title={m.empty_title({ name: m.dashboard_requirements().toLowerCase() })}
+						body={m.dashboard_no_requirements()}
+					/>
+				{:else}
+					<AuditMetrics figures={requirementFigures} results={data.choices.results} withScore={false} />
+				{/if}
+			</section>
+
+			<section aria-labelledby="audits-heading" class="card">
+				<div class="flex items-center gap-2 border-b border-border px-4 py-3">
+					<h2 id="audits-heading" class="flex-1 text-base font-semibold text-text">
+						{m.model_complianceassessment_plural()}
+					</h2>
+					<a class="link text-sm" href="/compliance-assessments">
+						{m.dashboard_view_all({ count: o.audits.count })}
+					</a>
+				</div>
+				{#if o.audits.count === 0}
+					<EmptyState
+						title={m.empty_title({ name: m.model_complianceassessment_plural().toLowerCase() })}
+						body={m.dashboard_no_audits()}
+					/>
+				{:else}
+					<div class="flex flex-col gap-4 p-4">
+						<p class="text-sm text-text">
+							{m.dashboard_avg_progress({ value: formatPercent(o.audits.avg_progress) })}
+						</p>
+						<CountBars label={m.f_status()} bars={bars(o.audits.by_status, data.choices.auditStatus)} />
+					</div>
+					<div class="relative overflow-x-auto border-t border-border">
+						<table class="w-full text-left text-sm">
+							<caption class="sr-only">{m.dashboard_recent_audits()}</caption>
+							<thead class="border-b border-border bg-page text-text-muted">
+								<tr>
+									<th scope="col" class="h-10 px-4 font-medium">{m.f_name()}</th>
+									<th scope="col" class="h-10 px-4 font-medium">{m.f_status()}</th>
+									<th scope="col" class="h-10 px-4 text-right font-medium">{m.metric_progress()}</th>
+									<th scope="col" class="h-10 px-4 text-right font-medium">{m.metric_compliance()}</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each o.audits.top as audit (audit.id)}
+									<tr class="border-b border-border last:border-0 hover:bg-page">
+										<td class="h-11 px-4">
+											<a class="link font-medium" href="/compliance-assessments/{audit.id}">{audit.name}</a>
+										</td>
+										<td class="h-11 px-4 text-text">{auditStatus(audit.status)}</td>
+										<td class="h-11 px-4 text-right text-text tabular-nums">
+											{formatPercent(audit.progress)}
+										</td>
+										<td class="h-11 px-4 text-right text-text tabular-nums">
+											{formatPercent(audit.compliance_percentage)}
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				{/if}
+			</section>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<section aria-labelledby="risk-heading" class="card min-w-0">
+				<div class="flex items-center gap-2 border-b border-border px-4 py-3">
+					<h2 id="risk-heading" class="flex-1 text-base font-semibold text-text">
+						{m.dashboard_risk_levels()}
+					</h2>
+					<a class="link text-sm" href="/risk-scenarios">{m.dashboard_view_all({ count: o.risks.count })}</a>
+				</div>
+				{#if o.risks.count === 0}
+					<EmptyState
+						title={m.empty_title({ name: m.model_riskscenario_plural().toLowerCase() })}
+						body={m.dashboard_no_risks()}
+					/>
+				{:else}
+					<div class="flex flex-col gap-6 p-4">
+						{#each o.risks.by_current_level as block (block.risk_matrix.id)}
+							{#if isDrawable(block.definition)}
+								<div class="min-w-0">
+									<RiskHeatmap
+										definition={block.definition}
+										cells={block.cells}
+										caption={m.dashboard_heatmap_caption({ matrix: block.risk_matrix.str })}
+									/>
+									{#if block.unrated}
+										<p class="mt-2 text-sm text-text-muted">{m.ra_unrated({ count: block.unrated })}</p>
+									{/if}
+								</div>
+							{/if}
+						{/each}
+						<p class="text-sm text-text-muted">{m.ra_heatmap_note()}</p>
+					</div>
+				{/if}
+			</section>
+
+			<section aria-labelledby="high-heading" class="card min-w-0">
+				<div class="flex items-center gap-2 border-b border-border px-4 py-3">
+					<h2 id="high-heading" class="flex-1 text-base font-semibold text-text">
+						{m.dashboard_high_risks()}
+					</h2>
+					{#if o.risks.high.count}
+						<a class="link text-sm" href="/risk-scenarios?high=true">
+							{m.dashboard_view_all({ count: o.risks.high.count })}
+						</a>
+					{/if}
+				</div>
+				{#if o.risks.high.count === 0}
+					<EmptyState
+						title={m.empty_title({ name: m.dashboard_high_risks().toLowerCase() })}
+						body={m.dashboard_no_high_risks()}
+					/>
+				{:else}
+					<ul>
+						{#each o.risks.high.items as item (item.id)}
+							<li class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 last:border-0">
+								<RiskLevelChip level={item.current_level} />
+								<div class="min-w-0 flex-1">
+									<a class="link font-medium" href="/risk-scenarios/{item.id}">
+										{[item.ref_id, item.name].filter(Boolean).join(' ')}
+									</a>
+									<p class="text-sm text-text-muted">{item.risk_assessment.str}</p>
+								</div>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				<div class="border-t border-border p-4">
+					<h3 class="mb-3 text-sm font-semibold text-text">{m.dashboard_by_treatment()}</h3>
+					<CountBars
+						label={m.dashboard_by_treatment()}
+						bars={bars(o.risks.by_treatment, data.choices.treatment)}
+					/>
+				</div>
+			</section>
+		</div>
+
+		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+			<section aria-labelledby="controls-heading" class="card">
+				<div class="flex items-center gap-2 border-b border-border px-4 py-3">
+					<h2 id="controls-heading" class="flex-1 text-base font-semibold text-text">
+						{m.model_appliedcontrol_plural()}
+					</h2>
+					<a class="link text-sm" href="/applied-controls">{m.dashboard_view_list()}</a>
+				</div>
+				<div class="p-4">
+					<CountBars label={m.f_status()} bars={bars(o.controls.by_status, data.choices.controlStatus)} />
+				</div>
+			</section>
+
+			<section aria-labelledby="overdue-heading" class="card">
+				<h2 id="overdue-heading" class="border-b border-border px-4 py-3 text-base font-semibold text-text">
+					{m.dashboard_overdue_controls()}
+				</h2>
+				{#if o.controls.overdue.count === 0}
+					<EmptyState
+						title={m.empty_title({ name: m.dashboard_overdue_controls().toLowerCase() })}
+						body={m.dashboard_no_overdue()}
+					/>
+				{:else}
+					<ul>
+						{#each o.controls.overdue.items as item (item.id)}
+							<li class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 last:border-0">
+								<a class="link min-w-0 flex-1 font-medium" href="/applied-controls/{item.id}">
+									{[item.ref_id, item.name].filter(Boolean).join(' ')}
+								</a>
+								<span class="text-sm text-text-muted">{controlStatus(item.status)}</span>
+								<span class="text-sm font-medium text-danger-text">
+									{m.dashboard_due({ date: formatDay(item.eta) })}
+								</span>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</section>
+		</div>
+	{/if}
+</div>
+
+{#snippet tile(label: string, count: number, href: string, tone: Tone, Icon: Component)}
+	<!-- The colour is a hint; the label and the number say it all (NFR-A11Y-02). -->
+	<li>
+		<a
+			class={[
+				'card group flex h-full items-start gap-3 border-l-4 p-4 transition-colors hover:border-primary',
+				count ? TONES[tone].edge : 'border-l-border'
+			]}
+			{href}
+		>
+			<span
+				aria-hidden="true"
+				class={[
+					'flex size-9 shrink-0 items-center justify-center rounded-md',
+					count ? TONES[tone].chip : 'bg-page text-text-muted'
+				]}
+			>
+				<Icon class="size-4.5" />
+			</span>
+			<span class="flex min-w-0 flex-1 flex-col gap-1">
+				<span class="text-sm font-medium text-text-muted">{label}</span>
+				<span class="font-heading text-2xl font-semibold text-text tabular-nums">{count}</span>
+			</span>
+			<ChevronRight
+				aria-hidden="true"
+				class="size-4 self-center text-text-muted transition-transform group-hover:translate-x-0.5"
+			/>
+		</a>
+	</li>
+{/snippet}

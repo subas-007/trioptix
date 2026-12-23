@@ -1,0 +1,84 @@
+/** E2E-4: asset → risk scenario → the heatmap updates (Spec §14, FR-UI-04). */
+import { expect, test } from '@playwright/test';
+import { login, pick, world } from './world.ts';
+
+test('a rated scenario shows in its heatmap cell', async ({ page }) => {
+	const w = world();
+	await login(page, w.users.analyst);
+	const asset = `Order database ${w.run}`;
+	const assessment = `Risk review ${w.run}`;
+	const scenario = `Data theft ${w.run}`;
+
+	// A primary asset with a security objective.
+	await page.goto('/assets');
+	await page
+		.getByRole('button', { name: /^Add asset/i })
+		.first()
+		.click();
+	let dialog = page.getByRole('dialog');
+	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(asset);
+	await pick(dialog, 'Domain', w.domain.name, w.domain.name);
+	await dialog.getByLabel('Type').selectOption({ label: 'Primary' });
+	await expect(dialog.getByLabel('Confidentiality')).toBeVisible();
+	await dialog.getByLabel('Confidentiality').selectOption({ index: 4 });
+	await dialog.getByLabel('RPO (hours)').fill('4');
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog).toBeHidden();
+
+	// A risk assessment on the demo matrix.
+	await page.goto('/risk-assessments');
+	await page
+		.getByRole('button', { name: /^Add risk assessment/i })
+		.first()
+		.click();
+	dialog = page.getByRole('dialog');
+	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(assessment);
+	await pick(dialog, 'Perimeter', w.perimeter.name, w.perimeter.name);
+	await pick(dialog, 'Risk matrix', w.matrix.name.slice(0, 4), w.matrix.name);
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await expect(dialog).toBeHidden();
+	await page.getByRole('link', { name: `View ${assessment}`, exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: assessment })).toBeVisible();
+	await expect(page.getByText('No risk scenarios yet')).toBeVisible();
+
+	// A scenario, opened in its editor straight after it is added.
+	await page.getByRole('button', { name: 'Add risk scenario' }).click();
+	dialog = page.getByRole('dialog');
+	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(scenario);
+	await dialog.getByRole('button', { name: 'Save' }).click();
+	await page.waitForURL(/\/risk-scenarios\/[0-9a-f-]{36}$/);
+
+	await pick(page, 'Assets', asset.slice(0, 8), asset);
+	const current = page.getByRole('group', { name: 'Current' });
+	await current.getByLabel('Probability').selectOption({ label: 'Likely' });
+	await current.getByLabel('Impact').selectOption({ label: 'Major' });
+	await expect(current.getByText('High', { exact: true })).toBeVisible(); // the live preview
+	const residual = page.getByRole('group', { name: 'Residual' });
+	await residual.getByLabel('Probability').selectOption({ label: 'Almost certain' });
+	await residual.getByLabel('Impact').selectOption({ label: 'Severe' });
+	await expect(
+		page.getByText('The residual level is above the current level.', { exact: false })
+	).toBeVisible();
+	await residual.getByLabel('Probability').selectOption({ label: 'Unlikely' });
+	await residual.getByLabel('Impact').selectOption({ label: 'Minor' });
+	await expect(
+		page.getByText('The residual level is above the current level.', { exact: false })
+	).toBeHidden();
+	await page.keyboard.press('Control+s');
+	await expect(page.getByText('Changes saved.')).toBeVisible();
+
+	// The assessment's heatmap counts it in its cell; the cell filters the list.
+	await page.getByRole('link', { name: assessment }).first().click();
+	const cell = page.getByRole('button', { name: /^1 High: probability Likely, impact Major/ });
+	await expect(cell).toBeVisible();
+	await cell.click();
+	await expect(cell).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('list', { name: 'Active filters' })).toContainText('probability Likely');
+	await expect(page.getByRole('link', { name: scenario })).toBeVisible();
+
+	// The asset lists the scenario that concerns it.
+	await page.goto('/assets');
+	await page.getByRole('link', { name: `View ${asset}`, exact: true }).click();
+	await expect(page.getByRole('link', { name: /R-\d+/ }).first()).toBeVisible();
+	await expect(page.getByText(scenario)).toBeVisible();
+});

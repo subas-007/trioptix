@@ -1,0 +1,106 @@
+import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
+import { m } from '#lib/paraglide/messages.js';
+import { api, readJson, splitErrors } from '#lib/server/backend.ts';
+import { deleteAction, domainTrail, getJson, loadChoices, modelOr404 } from '#lib/server/crud.ts';
+import { uploadAction } from '#lib/server/evidence.ts';
+import { labelOf } from '#lib/utils/crud.ts';
+import type { ApiErrors, ApiObject, Choice, Page, Ref } from '#lib/types.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export const load: PageServerLoad = async (event) => {
+	const def = modelOr404(event.params.model);
+	if (!UUID.test(event.params.id)) error(404, m.error_404_title());
+	const [obj, choices] = await Promise.all([
+		getJson<ApiObject>(event, `/${def.endpoint}/${event.params.id}/`),
+		loadChoices(event, def)
+	]);
+	// Rows managed on another page (assignments, on their audit) have no detail page of their own.
+	if (def.openAt) redirect(303, def.openAt(obj));
+	const name = labelOf(def, obj);
+	// Frameworks show their requirement tree (FR-LIB-09); a failure leaves the rest of the page usable.
+	let tree: { children: unknown[] } | null = null;
+	let treeError: string | null = null;
+	if (def.tree) {
+		const res = await api(event, `/${def.endpoint}/${event.params.id}/tree/`);
+		if (res.ok) tree = await readJson<{ children: unknown[] }>(res);
+		else treeError = m.load_failed();
+	}
+	// Related tables (Spec §11.2): each loads on its own; a failure shows in that table only.
+	// A table from a module that is switched off (FR-PLT-04) is left out, not shown as failed.
+	const { flags } = await event.parent();
+	const related = await Promise.all(
+		(def.related ?? [])
+			.filter((rel) => !rel.flag || flags[rel.flag] !== false)
+			.map(async (rel) => {
+				const res = await api(event, `/${rel.endpoint}/?${rel.param}=${event.params.id}&limit=100`);
+				const page = res.ok ? await readJson<Page<ApiObject>>(res) : null;
+				return { id: rel.id, rows: page?.results ?? [], count: page?.count ?? 0, failed: !res.ok };
+			})
+	);
+	const relatedChoiceKeys = new Set(
+		(def.related ?? []).flatMap((rel) => rel.columns.map((c) => c.choices).filter(Boolean) as string[])
+	);
+	for (const key of relatedChoiceKeys) {
+		if (choices[key]) continue;
+		const res = await api(event, `/${key}/`);
+		choices[key] = res.ok ? ((await readJson<Choice[]>(res)) ?? []) : [];
+	}
+	// Evidences: their revisions, newest first (FR-EVD-02).
+	let revisions: ApiObject[] = [];
+	let revisionsFailed = false;
+	if (def.revisions) {
+		const res = await api(event, `/evidence-revisions/?evidence=${event.params.id}&limit=200`);
+		revisions = res.ok ? ((await readJson<Page<ApiObject>>(res))?.results ?? []) : [];
+		revisionsFailed = !res.ok;
+	}
+	return {
+		urlModel: def.urlModel,
+		obj,
+		choices,
+		related,
+		revisions,
+		revisionsFailed,
+		tree,
+		treeError,
+		title: name,
+		// A nested domain shows where it sits: Domains › Finance › Payroll.
+		crumbs: [
+			{ label: def.plural(), href: `/${def.urlModel}` },
+			...(def.urlModel === 'folders' ? await domainTrail(event, obj.parent_folder as Ref | null) : []),
+			{ label: name }
+		]
+	};
+};
+
+async function post(event: RequestEvent, path: string, json?: unknown) {
+	const res = await api(event, path, { method: 'POST', json });
+	if (res.ok) return { done: true };
+	const { formErrors, fieldErrors } = splitErrors(await readJson<ApiErrors>(res));
+	const text = [...formErrors, ...Object.values(fieldErrors).flat()].join(' ') || m.error_403_body();
+	return fail(res.status >= 500 ? 502 : res.status, { actionError: text });
+}
+
+export const actions: Actions = {
+	delete: (event) => deleteAction(event, modelOr404(event.params.model)),
+	deactivate: (event) => post(event, `/users/${event.params.id}/deactivate/`),
+	activate: (event) => post(event, `/users/${event.params.id}/activate/`),
+	revision: (event) => uploadAction(event, '/evidence-revisions/', { evidence: event.params.id }),
+	duplicate: async (event) => {
+		const def = modelOr404(event.params.model);
+		if (!def.duplicate) error(404, m.error_404_title());
+		const res = await api(event, `/${def.endpoint}/${event.params.id}/duplicate/`, { method: 'POST' });
+		const body = await readJson<ApiObject & ApiErrors>(res);
+		if (res.ok && body?.id) redirect(303, `/${def.urlModel}/${String(body.id)}`);
+		const { formErrors, fieldErrors } = splitErrors((body ?? {}) as ApiErrors);
+		const text = [...formErrors, ...Object.values(fieldErrors).flat()].join(' ') || m.error_403_body();
+		return fail(res.status >= 500 ? 502 : res.status, { actionError: text });
+	},
+	members: async (event) => {
+		const data = await event.request.formData();
+		const add = data.getAll('add').map(String).filter(Boolean);
+		const remove = data.getAll('remove').map(String).filter(Boolean);
+		return post(event, `/user-groups/${event.params.id}/members/`, { add, remove });
+	}
+};

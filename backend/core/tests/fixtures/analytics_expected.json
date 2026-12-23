@@ -1,0 +1,758 @@
+{
+  "admin@demo.local": {
+    "assignments": {
+      "mine": {
+        "by_status": {},
+        "count": 0
+      }
+    },
+    "audits": {
+      "avg_progress": 29,
+      "by_status": {
+        "in_progress": 1,
+        "planned": 1
+      },
+      "count": 2,
+      "top": [
+        {
+          "compliance_percentage": 0,
+          "name": "Demo – Cloud audit",
+          "progress": 0,
+          "ref_id": "CA-1",
+          "status": "planned"
+        },
+        {
+          "compliance_percentage": 27,
+          "name": "Demo – Baseline audit",
+          "progress": 58,
+          "ref_id": "CA-1",
+          "status": "in_progress"
+        }
+      ]
+    },
+    "controls": {
+      "by_status": {
+        "active": 4,
+        "degraded": 1,
+        "in_progress": 2,
+        "on_hold": 1,
+        "to_do": 4
+      },
+      "overdue": {
+        "count": 3,
+        "items": [
+          {
+            "name": "Patch management",
+            "ref_id": "AC-6",
+            "status": "in_progress"
+          },
+          {
+            "name": "Quarterly access review",
+            "ref_id": "AC-2",
+            "status": "in_progress"
+          },
+          {
+            "name": "Asset inventory",
+            "ref_id": "AC-4",
+            "status": "to_do"
+          }
+        ]
+      },
+      "upcoming": {
+        "count": 2,
+        "items": [
+          {
+            "name": "Awareness training",
+            "ref_id": "AC-5",
+            "status": "to_do"
+          },
+          {
+            "name": "Central logging",
+            "ref_id": "AC-8",
+            "status": "to_do"
+          }
+        ]
+      }
+    },
+    "evidences": {
+      "expired": 2,
+      "expiring_30d": 1
+    },
+    "folder": null,
+    "requirements": {
+      "by_result": {
+        "compliant": 3,
+        "non_compliant": 1,
+        "not_applicable": 1,
+        "not_assessed": 17,
+        "partially_compliant": 2
+      }
+    },
+    "risks": {
+      "by_current_level": [
+        {
+          "cells": [
+            {
+              "count": 1,
+              "impact": 2,
+              "probability": 0
+            },
+            {
+              "count": 1,
+              "impact": 1,
+              "probability": 1
+            },
+            {
+              "count": 1,
+              "impact": 3,
+              "probability": 1
+            },
+            {
+              "count": 1,
+              "impact": 1,
+              "probability": 2
+            },
+            {
+              "count": 1,
+              "impact": 2,
+              "probability": 2
+            },
+            {
+              "count": 1,
+              "impact": 2,
+              "probability": 3
+            },
+            {
+              "count": 1,
+              "impact": 3,
+              "probability": 3
+            },
+            {
+              "count": 1,
+              "impact": 4,
+              "probability": 4
+            }
+          ],
+          "levels": [
+            {
+              "abbreviation": "L",
+              "count": 2,
+              "name": "Low"
+            },
+            {
+              "abbreviation": "M",
+              "count": 3,
+              "name": "Medium"
+            },
+            {
+              "abbreviation": "H",
+              "count": 2,
+              "name": "High"
+            },
+            {
+              "abbreviation": "C",
+              "count": 1,
+              "name": "Critical"
+            }
+          ],
+          "unrated": 0
+        }
+      ],
+      "by_treatment": {
+        "accept": 2,
+        "avoid": 0,
+        "cancelled": 0,
+        "mitigate": 4,
+        "open": 1,
+        "transfer": 1
+      },
+      "count": 8,
+      "high": {
+        "count": 3,
+        "items": [
+          {
+            "current_level": {
+              "abbreviation": "C",
+              "name": "Critical"
+            },
+            "name": "Ransomware encrypts the database",
+            "ref_id": "R-1"
+          },
+          {
+            "current_level": {
+              "abbreviation": "H",
+              "name": "High"
+            },
+            "name": "Stolen admin credentials",
+            "ref_id": "R-2"
+          },
+          {
+            "current_level": {
+              "abbreviation": "H",
+              "name": "High"
+            },
+            "name": "Phishing of payroll staff",
+            "ref_id": "R-3"
+          }
+        ]
+      }
+    }
+  },
+  "manager@demo.local": {
+    "assignments": {
+      "mine": {
+        "by_status": {},
+        "count": 0
+      }
+    },
+    "audits": {
+      "avg_progress": 58,
+      "by_status": {
+        "in_progress": 1
+      },
+      "count": 1,
+      "top": [
+        {
+          "compliance_percentage": 27,
+          "name": "Demo – Baseline audit",
+          "progress": 58,
+          "ref_id": "CA-1",
+          "status": "in_progress"
+        }
+      ]
+    },
+    "controls": {
+      "by_status": {
+        "active": 4,
+        "in_progress": 2,
+        "on_hold": 1,
+        "to_do": 3
+      },
+      "overdue": {
+        "count": 3,
+        "items": [
+          {
+            "name": "Patch management",
+            "ref_id": "AC-6",
+            "status": "in_progress"
+          },
+          {
+            "name": "Quarterly access review",
+            "ref_id": "AC-2",
+            "status": "in_progress"
+          },
+          {
+            "name": "Asset inventory",
+            "ref_id": "AC-4",
+            "status": "to_do"
+          }
+        ]
+      },
+      "upcoming": {
+        "count": 2,
+        "items": [
+          {
+            "name": "Awareness training",
+            "ref_id": "AC-5",
+            "status": "to_do"
+          },
+          {
+            "name": "Central logging",
+            "ref_id": "AC-8",
+            "status": "to_do"
+          }
+        ]
+      }
+    },
+    "evidences": {
+      "expired": 2,
+      "expiring_30d": 1
+    },
+    "folder": null,
+    "requirements": {
+      "by_result": {
+        "compliant": 3,
+        "non_compliant": 1,
+        "not_applicable": 1,
+        "not_assessed": 5,
+        "partially_compliant": 2
+      }
+    },
+    "risks": {
+      "by_current_level": [
+        {
+          "cells": [
+            {
+              "count": 1,
+              "impact": 2,
+              "probability": 0
+            },
+            {
+              "count": 1,
+              "impact": 1,
+              "probability": 1
+            },
+            {
+              "count": 1,
+              "impact": 3,
+              "probability": 1
+            },
+            {
+              "count": 1,
+              "impact": 1,
+              "probability": 2
+            },
+            {
+              "count": 1,
+              "impact": 2,
+              "probability": 2
+            },
+            {
+              "count": 1,
+              "impact": 2,
+              "probability": 3
+            },
+            {
+              "count": 1,
+              "impact": 3,
+              "probability": 3
+            },
+            {
+              "count": 1,
+              "impact": 4,
+              "probability": 4
+            }
+          ],
+          "levels": [
+            {
+              "abbreviation": "L",
+              "count": 2,
+              "name": "Low"
+            },
+            {
+              "abbreviation": "M",
+              "count": 3,
+              "name": "Medium"
+            },
+            {
+              "abbreviation": "H",
+              "count": 2,
+              "name": "High"
+            },
+            {
+              "abbreviation": "C",
+              "count": 1,
+              "name": "Critical"
+            }
+          ],
+          "unrated": 0
+        }
+      ],
+      "by_treatment": {
+        "accept": 2,
+        "avoid": 0,
+        "cancelled": 0,
+        "mitigate": 4,
+        "open": 1,
+        "transfer": 1
+      },
+      "count": 8,
+      "high": {
+        "count": 3,
+        "items": [
+          {
+            "current_level": {
+              "abbreviation": "C",
+              "name": "Critical"
+            },
+            "name": "Ransomware encrypts the database",
+            "ref_id": "R-1"
+          },
+          {
+            "current_level": {
+              "abbreviation": "H",
+              "name": "High"
+            },
+            "name": "Stolen admin credentials",
+            "ref_id": "R-2"
+          },
+          {
+            "current_level": {
+              "abbreviation": "H",
+              "name": "High"
+            },
+            "name": "Phishing of payroll staff",
+            "ref_id": "R-3"
+          }
+        ]
+      }
+    }
+  },
+  "analyst@demo.local": {
+    "assignments": {
+      "mine": {
+        "by_status": {},
+        "count": 0
+      }
+    },
+    "audits": {
+      "avg_progress": 29,
+      "by_status": {
+        "in_progress": 1,
+        "planned": 1
+      },
+      "count": 2,
+      "top": [
+        {
+          "compliance_percentage": 0,
+          "name": "Demo – Cloud audit",
+          "progress": 0,
+          "ref_id": "CA-1",
+          "status": "planned"
+        },
+        {
+          "compliance_percentage": 27,
+          "name": "Demo – Baseline audit",
+          "progress": 58,
+          "ref_id": "CA-1",
+          "status": "in_progress"
+        }
+      ]
+    },
+    "controls": {
+      "by_status": {
+        "active": 4,
+        "degraded": 1,
+        "in_progress": 2,
+        "on_hold": 1,
+        "to_do": 4
+      },
+      "overdue": {
+        "count": 3,
+        "items": [
+          {
+            "name": "Patch management",
+            "ref_id": "AC-6",
+            "status": "in_progress"
+          },
+          {
+            "name": "Quarterly access review",
+            "ref_id": "AC-2",
+            "status": "in_progress"
+          },
+          {
+            "name": "Asset inventory",
+            "ref_id": "AC-4",
+            "status": "to_do"
+          }
+        ]
+      },
+      "upcoming": {
+        "count": 2,
+        "items": [
+          {
+            "name": "Awareness training",
+            "ref_id": "AC-5",
+            "status": "to_do"
+          },
+          {
+            "name": "Central logging",
+            "ref_id": "AC-8",
+            "status": "to_do"
+          }
+        ]
+      }
+    },
+    "evidences": {
+      "expired": 2,
+      "expiring_30d": 1
+    },
+    "folder": null,
+    "requirements": {
+      "by_result": {
+        "compliant": 3,
+        "non_compliant": 1,
+        "not_applicable": 1,
+        "not_assessed": 17,
+        "partially_compliant": 2
+      }
+    },
+    "risks": {
+      "by_current_level": [
+        {
+          "cells": [
+            {
+              "count": 1,
+              "impact": 2,
+              "probability": 0
+            },
+            {
+              "count": 1,
+              "impact": 1,
+              "probability": 1
+            },
+            {
+              "count": 1,
+              "impact": 3,
+              "probability": 1
+            },
+            {
+              "count": 1,
+              "impact": 1,
+              "probability": 2
+            },
+            {
+              "count": 1,
+              "impact": 2,
+              "probability": 2
+            },
+            {
+              "count": 1,
+              "impact": 2,
+              "probability": 3
+            },
+            {
+              "count": 1,
+              "impact": 3,
+              "probability": 3
+            },
+            {
+              "count": 1,
+              "impact": 4,
+              "probability": 4
+            }
+          ],
+          "levels": [
+            {
+              "abbreviation": "L",
+              "count": 2,
+              "name": "Low"
+            },
+            {
+              "abbreviation": "M",
+              "count": 3,
+              "name": "Medium"
+            },
+            {
+              "abbreviation": "H",
+              "count": 2,
+              "name": "High"
+            },
+            {
+              "abbreviation": "C",
+              "count": 1,
+              "name": "Critical"
+            }
+          ],
+          "unrated": 0
+        }
+      ],
+      "by_treatment": {
+        "accept": 2,
+        "avoid": 0,
+        "cancelled": 0,
+        "mitigate": 4,
+        "open": 1,
+        "transfer": 1
+      },
+      "count": 8,
+      "high": {
+        "count": 3,
+        "items": [
+          {
+            "current_level": {
+              "abbreviation": "C",
+              "name": "Critical"
+            },
+            "name": "Ransomware encrypts the database",
+            "ref_id": "R-1"
+          },
+          {
+            "current_level": {
+              "abbreviation": "H",
+              "name": "High"
+            },
+            "name": "Stolen admin credentials",
+            "ref_id": "R-2"
+          },
+          {
+            "current_level": {
+              "abbreviation": "H",
+              "name": "High"
+            },
+            "name": "Phishing of payroll staff",
+            "ref_id": "R-3"
+          }
+        ]
+      }
+    }
+  },
+  "auditee@demo.local": {
+    "assignments": {
+      "mine": {
+        "by_status": {
+          "in_progress": 1,
+          "submitted": 1
+        },
+        "count": 2
+      }
+    },
+    "audits": {
+      "avg_progress": 58,
+      "by_status": {
+        "in_progress": 1
+      },
+      "count": 1,
+      "top": [
+        {
+          "compliance_percentage": 27,
+          "name": "Demo – Baseline audit",
+          "progress": 58,
+          "ref_id": "CA-1",
+          "status": "in_progress"
+        }
+      ]
+    },
+    "controls": {
+      "by_status": {
+        "active": 4,
+        "in_progress": 2,
+        "on_hold": 1,
+        "to_do": 3
+      },
+      "overdue": {
+        "count": 3,
+        "items": [
+          {
+            "name": "Patch management",
+            "ref_id": "AC-6",
+            "status": "in_progress"
+          },
+          {
+            "name": "Quarterly access review",
+            "ref_id": "AC-2",
+            "status": "in_progress"
+          },
+          {
+            "name": "Asset inventory",
+            "ref_id": "AC-4",
+            "status": "to_do"
+          }
+        ]
+      },
+      "upcoming": {
+        "count": 2,
+        "items": [
+          {
+            "name": "Awareness training",
+            "ref_id": "AC-5",
+            "status": "to_do"
+          },
+          {
+            "name": "Central logging",
+            "ref_id": "AC-8",
+            "status": "to_do"
+          }
+        ]
+      }
+    },
+    "evidences": {
+      "expired": 0,
+      "expiring_30d": 0
+    },
+    "folder": null,
+    "requirements": {
+      "by_result": {
+        "compliant": 3,
+        "non_compliant": 1,
+        "not_applicable": 1,
+        "not_assessed": 5,
+        "partially_compliant": 2
+      }
+    },
+    "risks": {
+      "by_current_level": [],
+      "by_treatment": {
+        "accept": 0,
+        "avoid": 0,
+        "cancelled": 0,
+        "mitigate": 0,
+        "open": 0,
+        "transfer": 0
+      },
+      "count": 0,
+      "high": {
+        "count": 0,
+        "items": []
+      }
+    }
+  },
+  "reader@demo.local": {
+    "assignments": {
+      "mine": {
+        "by_status": {},
+        "count": 0
+      }
+    },
+    "audits": {
+      "avg_progress": 0,
+      "by_status": {
+        "planned": 1
+      },
+      "count": 1,
+      "top": [
+        {
+          "compliance_percentage": 0,
+          "name": "Demo – Cloud audit",
+          "progress": 0,
+          "ref_id": "CA-1",
+          "status": "planned"
+        }
+      ]
+    },
+    "controls": {
+      "by_status": {
+        "degraded": 1,
+        "to_do": 1
+      },
+      "overdue": {
+        "count": 0,
+        "items": []
+      },
+      "upcoming": {
+        "count": 0,
+        "items": []
+      }
+    },
+    "evidences": {
+      "expired": 0,
+      "expiring_30d": 0
+    },
+    "folder": null,
+    "requirements": {
+      "by_result": {
+        "compliant": 0,
+        "non_compliant": 0,
+        "not_applicable": 0,
+        "not_assessed": 12,
+        "partially_compliant": 0
+      }
+    },
+    "risks": {
+      "by_current_level": [],
+      "by_treatment": {
+        "accept": 0,
+        "avoid": 0,
+        "cancelled": 0,
+        "mitigate": 0,
+        "open": 0,
+        "transfer": 0
+      },
+      "count": 0,
+      "high": {
+        "count": 0,
+        "items": []
+      }
+    }
+  }
+}

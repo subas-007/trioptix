@@ -15,7 +15,7 @@ flowchart LR
     AP[Approver]
   end
   BOT[Automation client<br/>PAT]
-  SYS[(Triopticks GRC Platform)]
+  SYS[(Trioptix GRC Platform)]
   LIBF[/Library files<br/>YAML/JSON/]
   S3[(S3-compatible bucket<br/>optional)]
   SMTP[[SMTP server — R2]]

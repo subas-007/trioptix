@@ -11,7 +11,7 @@
 
 ```mermaid
 gantt
-  title Triopticks R1 plan (proposed, 2-week sprints)
+  title Trioptix R1 plan (proposed, 2-week sprints)
   dateFormat  YYYY-MM-DD
   axisFormat  %d %b
   section Phase 0 Readiness
@@ -41,60 +41,64 @@ Roughly 16 weeks end to end (1 week readiness, 14 weeks build, 2 weeks UAT, over
 ### Phase 0 — Readiness (before any code)
 | WBS | Task | Output |
 |---|---|---|
-| 0.1 | Resolve blocking open questions OQ-01 (name), OQ-03 (auditee scoping), OQ-04 (lock status code) | **Done 2026-12-21**: Triopticks; assignment-only (ADR-0004); 403 |
-| 0.2 | Verify every stack version against registries (Python, Django, DRF, SvelteKit, Svelte, Tailwind, Postgres…) | ADR-0001 version table |
-| 0.3 | Confirm the workspace is a new repo, not the source repo (§18.1) | Checklist entry |
-| 0.4 | Author the remaining 13 synthetic requirements + 8 reference controls + 5 threats for the demo library | `library/demo/demo-security-baseline.yaml` draft |
-| 0.5 | Set up CI skeleton (lint, type-check, test, coverage, audit, gitleaks, grep rule) | Pipeline green on empty repo |
+| 0.1 | Resolve blocking open questions OQ-01 (name), OQ-03 (auditee scoping), OQ-04 (lock status code) | **Done 2026-12-21**: Triopticks (renamed Trioptix 2026-12-23, to match the logo); assignment-only (ADR-0004); 403 |
+| 0.2 | Verify every stack version against registries (Python, Django, DRF, SvelteKit, Svelte, Tailwind, Postgres…) | **Done 2026-12-21**: [ADR-0001](decisions/0001-stack-versions.md) |
+| 0.3 | Confirm the workspace is a new repo, not the source repo (§18.1) | **Done 2026-12-21**: [CHANGELOG](CHANGELOG.md) Phase 0 checklist |
+| 0.4 | Author the remaining 13 synthetic requirements + 8 reference controls + 5 threats for the demo library | **Drafted 2026-12-21**: `backend/library/demo/demo-security-baseline.yaml` (PO review pending) |
+| 0.5 | Set up CI skeleton (lint, type-check, test, coverage, audit, gitleaks, grep rule) | **Done 2026-12-21**: `.github/workflows/ci.yml` (green locally; GitHub run on first push) |
 
 ### Phase 1 — Foundation (S1–S2)
 | WBS | Slice | Key requirements | Tests |
 |---|---|---|---|
-| 1.1 | Repo layout §4.2, env settings, structlog redaction, secret-key check | NFR-SEC-04 | AT-SEC-SETTINGS |
-| 1.2 | Docker Compose, Caddy, hardened containers, Makefile, health/build | FR-PLT-01, NFR-SEC-03/05 | AT-PLT-HEALTH, AT-SEC-HEADERS |
-| 1.3 | Folder + closure, Perimeter, User (Argon2), Group, Role, RoleAssignment, PAT; builtin roles/groups seeding | FR-IAM-01…09 | AT-IAM-FOLDER, AT-IAM-GROUPS |
-| 1.4 | **Resolver `iam/rbac.py`** + BaseModelViewSet + RBACPermissions + scope-field startup check | FR-IAM-10…17 | **AT-IAM-ORACLE**, AT-IAM-ROLEMATRIX, AT-IAM-SCOPEFIELD |
-| 1.5 | Auth endpoints: login (throttle), logout, current-user, first-run, change-password, PATs | FR-AUTH-01…12 | AT-AUTH-* |
-| 1.6 | SvelteKit: hooks, login/logout/first-run pages, fe-api proxy with Origin check | FR-AUTH-04/05, FR-UI-05 | AT-FE-HOOKS, AT-FE-PROXY-CSRF |
-| 1.7 | Shell: sidebar navData, top bar, domain switcher, theme, Paraglide en + fr stub, error pages | FR-UI-01/02/06 | AT-FE-NAV, AT-FE-I18N |
-| 1.8 | Generic CRUD: crud.ts registry, ModelTable, DetailView, ModelForm, modals, cascade-info, choice endpoints, CSV export | FR-UI-03, FR-PLT-06…08 | AT-FE-CRUD, AT-API-CHOICES |
-| 1.9 | IAM screens via generic CRUD; group members action; deactivate user | FR-IAM-05/07 | E2E-1 (partial) |
-| 1.10 | Filtering labels, global settings, feature flags, audit log endpoint, ref_id generator | FR-PLT-02…04, 09 | AT-PLT-* |
-| 1.11 | OpenAPI + `docs/api.md` auth & errors | FR-PLT-05 | AT-API-SCHEMA |
+| 1.1 | **Done 2026-12-22**: Repo layout §4.2, env settings, structlog redaction, secret-key check | NFR-SEC-04 | AT-SEC-SETTINGS |
+| 1.2 | **Done 2026-12-22**: Docker Compose, Caddy, hardened containers, Makefile, health/build | FR-PLT-01, NFR-SEC-03/05 | AT-PLT-HEALTH, AT-SEC-HEADERS |
+| 1.3 | **Done 2026-12-22**: Folder + closure, Perimeter, User (Argon2), Group, Role, RoleAssignment, PAT; builtin roles/groups seeding | FR-IAM-01…09 | AT-IAM-FOLDER, AT-IAM-GROUPS |
+| 1.4 | **Done 2026-12-22**: **Resolver `iam/rbac.py`** + BaseModelViewSet + RBACPermissions + scope-field startup check | FR-IAM-10…17 | **AT-IAM-ORACLE**, AT-IAM-ROLEMATRIX, AT-IAM-SCOPEFIELD |
+| 1.5 | **Done 2026-12-22**: Auth endpoints: login (throttle), logout, current-user, first-run, change-password, PATs | FR-AUTH-01…12 | AT-AUTH-* |
+| 1.6 | **Done 2026-12-22**: SvelteKit: hooks, login/logout/first-run pages, fe-api proxy with Origin check | FR-AUTH-04/05, FR-UI-05 | AT-FE-HOOKS, AT-FE-PROXY-CSRF |
+| 1.7 | **Done 2026-12-22**: Shell: sidebar navData, top bar, domain switcher, theme, Paraglide en + fr stub, error pages | FR-UI-01/02/06 | AT-FE-NAV, AT-FE-I18N |
+| 1.8 | **Done 2026-12-22**: Generic CRUD: crud.ts registry, ModelTable, DetailView, ModelForm, modals, cascade-info, choice endpoints, CSV export | FR-UI-03, FR-PLT-06…08 | AT-FE-CRUD, AT-API-CHOICES |
+| 1.9 | **Done 2026-12-22** (E2E-1 by script, Playwright pending): IAM screens via generic CRUD; group members action; deactivate user | FR-IAM-05/07 | E2E-1 (partial) |
+| 1.10 | **Done 2026-12-22**: Filtering labels, global settings, feature flags, audit log endpoint, ref_id generator | FR-PLT-02…04, 09 | AT-PLT-* |
+| 1.11 | **Done 2026-12-22**: OpenAPI + `docs/api.md` auth & errors | FR-PLT-05 | AT-API-SCHEMA |
 
 ### Phase 2 — Libraries & compliance (S3–S5)
 | WBS | Slice | Key requirements | Tests |
 |---|---|---|---|
-| 2.1 | JSON Schema, upload, version rules, import transaction, unload, read-only | FR-LIB-01…08, 12 | AT-LIB-* |
-| 2.2 | Demo library (16 reqs) bundled + catalog screens, framework tree | FR-LIB-09…11 | AT-LIB-LOAD, AT-LIB-TREE |
-| 2.3 | ComplianceAssessment create + RA generation + IGs + baseline | FR-CMP-01…04, 07 | AT-CMP-CREATE/IG/BASELINE |
-| 2.4 | RA validation, metrics service, done rule, lock, tree & metrics endpoints | FR-CMP-05/06/08…10/12 | AT-CMP-METRICS/DONE/LOCK |
-| 2.5 | Audit detail page + requirement panel (Ctrl/Cmd+S, unsaved guard) | FR-UI-04 | AT-FE-RAPANEL |
-| 2.6 | AppliedControl (prefill, quadrant, overdue, todo, duplicate) + list screen | FR-CTL-01…06 | AT-CTL-* |
-| 2.7 | Gap → control (RA) | FR-CMP-13 | AT-CMP-GAP2CTL, E2E-3 |
-| 2.8 | Evidence + revisions + file validation + private storage + download | FR-EVD-01…05 | AT-FILES-*, E2E-6 |
-| 2.9 | Assignments: model, overlap, state machine, events, auditee gate, My assignments, assignments page | FR-ASG-01…10 | AT-WF-*, E2E-2 |
-| 2.10 | Audit CSV export | FR-CMP-11 | AT-CMP-EXPORT |
+| 2.1 | **Done 2026-12-22**: JSON Schema, upload, version rules, import transaction, unload, read-only | FR-LIB-01…08, 12 | AT-LIB-* |
+| 2.2 | **Done 2026-12-22**: Demo library (16 reqs) bundled + catalog screens, framework tree | FR-LIB-09…11 | AT-LIB-LOAD, AT-LIB-TREE |
+| 2.3 | **Done 2026-12-22** (baseline copies applied controls and evidences once 2.6 and 2.8 add them): ComplianceAssessment create + RA generation + IGs + baseline | FR-CMP-01…04, 07 | AT-CMP-CREATE/IG/BASELINE |
+| 2.4 | **Done 2026-12-22** (auditee tree scope joins with assignments in 2.9): RA validation, metrics service, done rule, lock, tree & metrics endpoints | FR-CMP-05/06/08…10/12 | AT-CMP-METRICS/DONE/LOCK |
+| 2.5 | **Done 2026-12-22** (controls, evidence and assignment banner join in 2.6–2.9): Audit detail page + requirement panel (Ctrl/Cmd+S, unsaved guard) | FR-UI-04 | AT-FE-RAPANEL |
+| 2.6 | **Done 2026-12-22** (baseline copies linked controls; `core.clock` per ADR-0006; list ETA flagged when overdue; detail lists the requirements using the control): AppliedControl (prefill, quadrant, overdue, todo, duplicate) + list screen | FR-CTL-01…06 | AT-CTL-* |
+| 2.7 | **Done 2026-12-22** (E2E-3 runs at Gate G2): Gap → control (RA): requirement page links controls and offers "Create control from gap" for (partially) non-compliant results | FR-CMP-13 | AT-CMP-GAP2CTL, E2E-3 |
+| 2.8 | **Done 2026-12-22** (libmagic content sniffing with an ODF zip fallback; files under ATTACHMENT_ROOT, never served by URL; downloads stream through the API with attachment, nosniff and sandbox headers; upload from the requirement page; E2E-6 runs at Gate G2): Evidence + revisions + file validation + private storage + download | FR-EVD-01…05 | AT-FILES-*, E2E-6 |
+| 2.9 | **Done 2026-12-22** (assignees see an assignment once started; reopening a closed one is refused if it would overlap; analysts see a banner, assignees a field-limited form; login and "/" send auditees to My assignments; E2E-2 runs at Gate G2): Assignments: model, overlap, state machine, events, auditee gate, My assignments, assignments page | FR-ASG-01…10 | AT-WF-*, E2E-2 |
+| 2.10 | **Done 2026-12-22** (one row per assessable requirement the caller may view, with its section, links and review flag; formulas neutralised; Export CSV on the audit page): Audit CSV export | FR-CMP-11 | AT-CMP-EXPORT |
+
+**Gate G2 passed 2026-12-22** (see CHANGELOG).
 
 ### Phase 3 — Assets, risk, analytics (S6–S7)
 | WBS | Slice | Key requirements | Tests |
 |---|---|---|---|
-| 3.1 | Assets: hierarchy, cycle check, objectives + inheritance, DRO, display scale | FR-AST-01…05 | AT-AST-* |
-| 3.2 | RiskAssessment, RiskScenario, level computation, warning, matrix endpoint, CSV | FR-RSK-01…05 | AT-RSK-* |
-| 3.3 | Risk assessment page (heatmaps, click-filter, legend) + scenario editor (live preview) | FR-UI-04 | AT-FE-RISKPREVIEW, E2E-4 |
-| 3.4 | Scenario gap → control; vulnerabilities; threats screens | FR-RSK-06/07 | AT-RSK-GAP2CTL, AT-RSK-VULN |
-| 3.5 | Analytics endpoint + dashboard with drill-down links | FR-RPT-01/02 | AT-RPT-SCOPED-NUMBERS |
-| 3.6 | `seed_demo --reset` complete + demo-data endpoint + first-run wizard | FR-PLT-10 | AT-SEED-IDEMPOTENT, E2E-1 |
-| 3.7 | a11y pass (light/dark), responsive pass, empty/loading/error states audit | NFR-A11Y-01/02, NFR-UX-* | AT-A11Y-AXE |
-| 3.8 | DoD checklist, README timing run, NOTICE/LICENSE | SC-01, SC-16 | UAT-OPS-01 |
+| 3.1 | **Done 2026-12-23** (objective values in the configured display scale; recovery objectives entered in hours): Assets: hierarchy, cycle check, objectives + inheritance, DRO, display scale | FR-AST-01…05 | AT-AST-* |
+| 3.2 | **Done 2026-12-23** (levels computed on save, checked against the 30-row LG-20 fixture shared with the browser preview): RiskAssessment, RiskScenario, level computation, warning, matrix endpoint, CSV | FR-RSK-01…05 | AT-RSK-* |
+| 3.3 | **Done 2026-12-23** (E2E-4 green): Risk assessment page (heatmaps, click-filter, legend) + scenario editor (live preview) | FR-UI-04 | AT-FE-RISKPREVIEW, E2E-4 |
+| 3.4 | **Done 2026-12-23** (threat screens shipped with the Phase 2 catalog): Scenario gap → control; vulnerabilities; threats screens | FR-RSK-06/07 | AT-RSK-GAP2CTL, AT-RSK-VULN |
+| 3.5 | **Done 2026-12-23** (every card links to its filtered list; numbers asserted for an analyst and a reader): Analytics endpoint + dashboard with drill-down links | FR-RPT-01/02 | AT-RPT-SCOPED-NUMBERS |
+| 3.6 | **Done 2026-12-23** (E2E-1 green; first run step 3 loads demo data): `seed_demo --reset` complete + demo-data endpoint + first-run wizard | FR-PLT-10 | AT-SEED-IDEMPOTENT, E2E-1 |
+| 3.7 | **Done 2026-12-23** (axe WCAG 2.1 AA: 0 violations on 20 screens, light and dark, in CI; the new pages and the lists spot-checked at 360 and 768 px, which found and fixed a sideways scroll on every list): a11y pass (light/dark), responsive pass, empty/loading/error states audit | NFR-A11Y-01/02, NFR-UX-* | AT-A11Y-AXE |
+| 3.8 | **Done 2026-12-23** except the project LICENSE, which is the owner’s decision (NOTICE.md written; README rewritten): DoD checklist, README timing run, NOTICE/LICENSE | SC-01, SC-16 | UAT-OPS-01 |
+
+**Gate G3 passed 2026-12-23** (see CHANGELOG; LICENSE and the clean-host timing run remain, OQ-24 and UAT 4.1).
 
 ### Acceptance
 | WBS | Task | Output |
 |---|---|---|
-| 4.1 | UAT environment = compose + seeded demo on a clean host | UAT env |
-| 4.2 | Execute 10-UAT-Test-Cases with persona testers | UAT log |
-| 4.3 | Triage, fix, regress | Defect log |
-| 4.4 | Sign-off meeting against 07 SC-01…SC-18 | Signed acceptance |
+| 4.1 | UAT environment = compose + seeded demo on a clean host | UAT env. **Dry run done 2026-12-23**: `make uat` builds a fresh, separate stack (`triouat`, :9443). A run on a really clean host remains (UAT-OPS-01). |
+| 4.2 | Execute 10-UAT-Test-Cases with persona testers | UAT log. **Dry run done 2026-12-23**: all 132 cases scripted; 130 pass, 2 manual (OPS-01 clean-host timing, A11Y-02 screen reader) — [uat/uat-log.md](uat/uat-log.md). The persona testers' run remains. |
+| 4.3 | Triage, fix, regress | Defect log. **Dry run done 2026-12-23**: 18 defects found and fixed with regression tests, 5 doc corrections — [uat/defects.md](uat/defects.md). |
+| 4.4 | Sign-off meeting against 07 SC-01…SC-18 | Signed acceptance (owner) |
 
 ## 4. Dependencies (critical path)
 

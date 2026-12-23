@@ -1,0 +1,35 @@
+# Secrets and local env (Spec §18.7: never commit .env, tokens or uploads)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Uploads / private storage
+db/
+backend/db/
+attachments/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Node / SvelteKit
+node_modules/
+.svelte-kit/
+build/
+frontend/test-results/
+frontend/playwright-report/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -28,7 +28,7 @@ flowchart LR
   USR[Domain user<br/>manager · analyst · approver · reader]
   AUD[Auditee]
   BOT[Automation client]
-  SYS((0<br/>Triopticks GRC<br/>Platform))
+  SYS((0<br/>Trioptix GRC<br/>Platform))
   ADM -- credentials, org structure, users/roles, library files, settings --> SYS
   SYS -- tokens, audit log, validation errors, catalogs --> ADM
   USR -- credentials, audits, assessments, controls, evidence files, assets, risks --> SYS

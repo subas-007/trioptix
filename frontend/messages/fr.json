@@ -1,0 +1,10 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"login_title": "Connexion",
+	"sign_in": "Se connecter",
+	"email": "E-mail",
+	"password": "Mot de passe",
+	"log_out": "Se d\u00e9connecter",
+	"language": "Langue",
+	"theme": "Th\u00e8me"
+}

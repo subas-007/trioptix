@@ -1,0 +1,465 @@
+"""Synthetic demo data (Spec §13, FR-PLT-10). Idempotent: a reset removes only what the seed owns —
+the `Demo – *` domains (and everything in them) and objects carrying the `demo` label."""
+
+from __future__ import annotations
+
+import datetime
+import hashlib
+from typing import Any
+
+from django.conf import settings
+from django.core.files.base import ContentFile
+from django.db import transaction
+
+from core import clock, risk
+from core.compliance import create_audit
+from core.evidence import add_revision, create_evidence
+from core.files import CheckedFile
+from core.models import (
+    AppliedControl,
+    Asset,
+    ComplianceAssessment,
+    Evidence,
+    FilteringLabel,
+    Perimeter,
+    RequirementAssessment,
+    RequirementAssignment,
+    RequirementAssignmentEvent,
+    RiskAssessment,
+    RiskScenario,
+    Vulnerability,
+)
+from core.services import create_with_ref
+from iam import rbac
+from iam.builtins import ADMINISTRATORS_GROUP
+from iam.models import Folder, User, UserGroup
+from library import services as library_services
+from library.models import Framework, LoadedLibrary, ReferenceControl, RiskMatrix, StoredLibrary, Threat
+
+DEMO_LABEL = "demo"
+DEMO_PREFIX = "Demo – "
+CORP = f"{DEMO_PREFIX}Corp IT"
+CLOUD = f"{DEMO_PREFIX}Cloud Platform"
+LIBRARY_URN = "urn:demo:risk:library:demo-security-baseline"
+USERS = (
+    ("admin@demo.local", "Ada", "Admin"),
+    ("manager@demo.local", "Max", "Manager"),
+    ("analyst@demo.local", "Ana", "Analyst"),
+    ("auditee@demo.local", "Theo", "Auditee"),
+    ("reader@demo.local", "Rita", "Reader"),
+)
+LABELLED = (Perimeter, ComplianceAssessment, AppliedControl, Evidence, Asset, Vulnerability, RiskAssessment)
+
+
+class DemoError(Exception):
+    pass
+
+
+def present() -> bool:
+    return Folder.objects.filter(name__in=[CORP, CLOUD], content_type=Folder.ContentType.DOMAIN).exists()
+
+
+# --- reset ---------------------------------------------------------------------------------------
+
+
+def _demo_folders() -> list[Folder]:
+    domains = list(
+        Folder.objects.filter(content_type=Folder.ContentType.DOMAIN, name__startswith=DEMO_PREFIX)
+    )
+    ids = {d.pk for d in domains}
+    for d in domains:
+        ids.update(d.get_descendants().values_list("pk", flat=True))
+    return list(Folder.objects.filter(pk__in=ids))
+
+
+@transaction.atomic
+def reset() -> None:
+    """Delete in dependency order, so PROTECT links (audit → perimeter) never block the domains."""
+    folders = _demo_folders()
+    label = FilteringLabel.objects.filter(label=DEMO_LABEL).first()
+
+    def owned(model: type[Any]) -> Any:
+        qs = model.objects.filter(folder__in=folders)
+        if label is not None and any(f.name == "filtering_labels" for f in model._meta.many_to_many):
+            qs = model.objects.filter(pk__in=qs.values("pk")) | model.objects.filter(filtering_labels=label)
+        return qs.distinct()
+
+    RiskScenario.objects.filter(risk_assessment__in=owned(RiskAssessment)).delete()
+    owned(RiskAssessment).delete()
+    RequirementAssignment.objects.filter(folder__in=folders).delete()
+    owned(ComplianceAssessment).delete()
+    for model in (Vulnerability, AppliedControl, Evidence, Asset, Perimeter):
+        owned(model).delete()
+    for folder in sorted(folders, key=lambda f: -len(list(f.get_ancestors()))):
+        folder.delete()
+    User.objects.filter(email__endswith="@demo.local").delete()
+
+
+# --- seed ----------------------------------------------------------------------------------------
+
+
+def _users(password: str) -> dict[str, User]:
+    users: dict[str, User] = {}
+    for email, first, last in USERS:
+        user = User.objects.filter(email=email).first() or User.objects.create_user(email=email)
+        user.first_name, user.last_name, user.is_active = first, last, True
+        user.set_password(password)
+        user.save()
+        users[email.split("@")[0]] = user
+    return users
+
+
+def _grant(user: User, domain: Folder, role: str) -> None:
+    UserGroup.objects.get(folder=domain, name=f"{domain.name} - {role}").users.add(user)
+    rbac.clear_cache(user)
+
+
+def _framework_and_matrix() -> tuple[Framework, RiskMatrix]:
+    library = LoadedLibrary.objects.filter(urn=LIBRARY_URN).first()
+    if library is None:
+        stored = StoredLibrary.objects.filter(urn=LIBRARY_URN).order_by("-version").first()
+        if stored is None:
+            library_services.register_bundled()
+            stored = StoredLibrary.objects.get(urn=LIBRARY_URN)
+        library = library_services.import_library(stored)
+    return Framework.objects.get(library=library), RiskMatrix.objects.get(library=library)
+
+
+def _pdf(title: str) -> bytes:
+    """A minimal valid one-page PDF with a line of text."""
+    text = title.replace("(", "").replace(")", "")
+    stream = f"BT /F1 18 Tf 72 720 Td ({text}) Tj ET".encode()
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+        b"/Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    out = bytearray(b"%PDF-1.4\n")
+    offsets = []
+    for n, body in enumerate(objects, start=1):
+        offsets.append(len(out))
+        out += f"{n} 0 obj\n".encode() + body + b"\nendobj\n"
+    xref = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
+    out += b"".join(f"{o:010d} 00000 n \n".encode() for o in offsets)
+    out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    return bytes(out)
+
+
+def _attach(evidence: Evidence, filename: str, content: bytes, content_type: str) -> None:
+    checked = CheckedFile(
+        content_type=content_type,
+        size=len(content),
+        sha256=hashlib.sha256(content).hexdigest(),
+        filename=filename,
+    )
+    add_revision(
+        evidence, upload=ContentFile(content, name=filename), checked=checked, observation="Demo file"
+    )
+
+
+R = RequirementAssessment.Result
+# ~60 % of the selected requirements answered, with every result present (Spec §13).
+AUDIT_RESULTS = (
+    R.COMPLIANT,
+    R.COMPLIANT,
+    R.PARTIALLY_COMPLIANT,
+    R.NON_COMPLIANT,
+    R.COMPLIANT,
+    R.NOT_APPLICABLE,
+    R.PARTIALLY_COMPLIANT,
+)
+
+CONTROLS = (
+    # name, reference control ref_id, status, eta offset (days), effort, impact, priority
+    ("Multi-factor authentication", "RC-MFA", "active", None, "M", 5, 1),
+    ("Quarterly access review", "RC-ARV", "in_progress", -20, "S", 4, 2),  # overdue
+    ("Information security policy", "RC-POL", "active", None, "S", 3, 3),
+    ("Asset inventory", "RC-INV", "to_do", -5, "M", 3, 2),  # overdue
+    ("Awareness training", "RC-AWR", "to_do", 12, "S", 3, 3),
+    ("Patch management", "RC-PAT", "in_progress", -40, "L", 5, 1),  # overdue
+    ("Badge access to server room", "RC-PHY", "active", None, "M", 2, 4),
+    ("Central logging", "RC-LOG", "to_do", 25, "L", 4, 2),
+    ("Incident response plan", "RC-IRP", "on_hold", 90, "M", 4, 3),
+    ("Backup and restore tests", "RC-BKP", "active", None, "M", 5, 1),
+    ("Endpoint detection", None, "to_do", 60, "XL", 4, 2),
+    ("Cloud configuration review", None, "degraded", None, "S", 3, 3),
+)
+
+ASSETS = (
+    # name, type, parents, criticality, objectives (primary only)
+    ("Customer data", "PR", (), 4, {"confidentiality": 4, "integrity": 3, "availability": 2, "privacy": 4}),
+    ("Payroll process", "PR", (), 3, {"confidentiality": 3, "integrity": 4, "availability": 2}),
+    ("Online shop", "PR", (), 4, {"integrity": 3, "availability": 4}),
+    ("CRM application", "SP", ("Customer data", "Online shop"), 3, None),
+    ("HR application", "SP", ("Payroll process",), 3, None),
+    ("Database cluster", "SP", ("CRM application", "HR application"), 4, None),
+    ("Kubernetes cluster", "SP", ("Online shop",), 4, None),
+    ("Staff laptops", "SP", ("CRM application",), 2, None),
+)
+
+SCENARIOS = (
+    # name, assets, threat ref_ids, (inherent p,i), (current p,i), (residual p,i), treatment
+    (
+        "Ransomware encrypts the database",
+        ("Database cluster",),
+        ("T-RANS",),
+        (4, 4),
+        (4, 4),
+        (2, 3),
+        "mitigate",
+    ),
+    ("Stolen admin credentials", ("CRM application",), ("T-CRED",), (4, 3), (3, 3), (1, 3), "mitigate"),
+    (
+        "Phishing of payroll staff",
+        ("Payroll process", "Staff laptops"),
+        ("T-PHSH",),
+        (3, 3),
+        (3, 2),
+        (1, 2),
+        "mitigate",
+    ),
+    ("Misconfigured cloud storage", ("Kubernetes cluster",), ("T-MCFG",), (3, 4), (2, 2), (1, 2), "mitigate"),
+    ("Insider copies customer data", ("Customer data",), ("T-INSD",), (2, 4), (1, 3), (1, 3), "accept"),
+    ("Shop outage at peak season", ("Online shop",), ("T-OUTG",), (3, 3), (2, 1), (2, 1), "accept"),
+    ("Laptop theft", ("Staff laptops",), ("T-CRED",), (2, 2), (1, 1), (1, 1), "transfer"),
+    ("Payroll data error", ("HR application",), (), (1, 2), (0, 2), (0, 2), "open"),
+)
+
+
+def _objectives(values: dict[str, int] | None) -> dict[str, Any]:
+    if not values:
+        return {}
+    return {"objectives": {k: {"value": v, "is_enabled": True} for k, v in values.items()}}
+
+
+@transaction.atomic
+def seed(*, reset_first: bool = False) -> dict[str, int]:
+    password = settings.DEMO_PASSWORD
+    if not password:
+        raise DemoError("Set DEMO_PASSWORD to load demo data.")
+    if reset_first:
+        reset()
+    elif present():
+        return summary()
+
+    today = clock.today()
+    root = Folder.get_root_folder()
+    label, _ = FilteringLabel.objects.get_or_create(label=DEMO_LABEL, defaults={"folder": root})
+    corp = Folder.objects.create(name=CORP, parent_folder=root, description="Synthetic demo domain.")
+    cloud = Folder.objects.create(name=CLOUD, parent_folder=root, description="Synthetic demo domain.")
+    users = _users(password)
+    UserGroup.objects.get(name=ADMINISTRATORS_GROUP, builtin=True).users.add(users["admin"])
+    _grant(users["manager"], corp, "Domain manager")
+    _grant(users["analyst"], corp, "Analyst")
+    _grant(users["analyst"], cloud, "Analyst")
+    _grant(users["auditee"], corp, "Auditee")
+    _grant(users["reader"], cloud, "Reader")
+
+    def labelled(model: type[Any], **data: Any) -> Any:
+        return create_with_ref(model, {**data, "filtering_labels": [label]})
+
+    office = labelled(Perimeter, name="Office network", folder=corp, lc_status="in_prod")
+    cluster = labelled(Perimeter, name="Production cluster", folder=cloud, lc_status="in_prod")
+    framework, matrix = _framework_and_matrix()
+
+    # Controls first: audits and scenarios link them.
+    references = {rc.ref_id: rc for rc in ReferenceControl.objects.filter(library=framework.library)}
+    controls: dict[str, AppliedControl] = {}
+    for name, ref, status, eta, effort, impact, priority in CONTROLS:
+        folder = cloud if name.startswith("Cloud") or name == "Endpoint detection" else corp
+        controls[name] = labelled(
+            AppliedControl,
+            name=name,
+            folder=folder,
+            reference_control=references.get(ref) if ref else None,
+            category=references[ref].category if ref else "technical",
+            status=status,
+            eta=today + datetime.timedelta(days=eta) if eta is not None else None,
+            effort=effort,
+            control_impact=impact,
+            priority=priority,
+            owner=[users["manager"]],
+        )
+
+    evidences: list[Evidence] = []
+    for n, (name, expiry) in enumerate(
+        (
+            ("MFA enrolment report", 200),
+            ("Access review minutes", 120),
+            ("Security policy v3", -30),  # expired
+            ("Asset register export", 15),
+            ("Training attendance", 400),
+            ("Patch compliance report", -2),  # expired
+            ("Backup restore test log", 60),
+            ("Server room badge log", None),
+        )
+    ):
+        evidence = create_evidence(
+            {
+                "name": name,
+                "folder": corp,
+                "status": "approved" if n % 3 else "in_review",
+                "expiry_date": today + datetime.timedelta(days=expiry) if expiry is not None else None,
+                "owner": [users["analyst"]],
+                "filtering_labels": [label],
+            }
+        )
+        if n % 2:
+            _attach(
+                evidence,
+                f"{name.lower().replace(' ', '-')}.txt",
+                f"{name}\nSynthetic demo file.\n".encode(),
+                "text/plain",
+            )
+        else:
+            _attach(evidence, f"{name.lower().replace(' ', '-')}.pdf", _pdf(name), "application/pdf")
+        evidences.append(evidence)
+
+    audit = create_audit(
+        {
+            "name": f"{DEMO_PREFIX}Baseline audit",
+            "perimeter": office,
+            "framework": framework,
+            "status": ComplianceAssessment.Status.IN_PROGRESS,
+            "due_date": today + datetime.timedelta(days=45),
+            "authors": [users["manager"]],
+            "reviewers": [users["analyst"]],
+            "filtering_labels": [label],
+        }
+    )
+    create_audit(
+        {
+            "name": f"{DEMO_PREFIX}Cloud audit",
+            "perimeter": cluster,
+            "framework": framework,
+            "due_date": today + datetime.timedelta(days=90),
+            "authors": [users["analyst"]],
+            "filtering_labels": [label],
+        }
+    )
+    ras = list(
+        audit.requirement_assessments.filter(requirement__assessable=True, selected=True)
+        .select_related("requirement")
+        .order_by("requirement__order_id")
+    )
+    for ra, result in zip(ras, AUDIT_RESULTS, strict=False):
+        ra.result = result
+        ra.status = (
+            RequirementAssessment.Status.DONE
+            if result == R.COMPLIANT
+            else RequirementAssessment.Status.IN_PROGRESS
+        )
+        ra.observation = "Justified for the demo." if result == R.NOT_APPLICABLE else "Demo observation."
+        ra.save()
+        linked = [
+            c
+            for c in controls.values()
+            if c.reference_control and c.reference_control in ra.requirement.reference_controls.all()
+        ]
+        ra.applied_controls.set(linked)
+    for ra, evidence in zip(ras[:6], evidences, strict=False):
+        ra.evidences.add(evidence)
+
+    # Assignments for the auditee: one submitted (all answered), one in progress (none answered yet).
+    def assignment(status: str, items: list[RequirementAssessment], events: tuple[str, ...]) -> None:
+        obj = RequirementAssignment.objects.create(compliance_assessment=audit, folder=corp, status=status)
+        obj.assignees.set([users["auditee"]])
+        obj.requirement_assessments.set(items)
+        for event in events:
+            RequirementAssignmentEvent.objects.create(
+                assignment=obj, event_type=event, event_actor=users["manager"]
+            )
+
+    S = RequirementAssignment.Status
+    assignment(S.SUBMITTED, ras[:2], (S.DRAFT, S.IN_PROGRESS, S.SUBMITTED))
+    assignment(S.IN_PROGRESS, ras[len(AUDIT_RESULTS) : len(AUDIT_RESULTS) + 3], (S.DRAFT, S.IN_PROGRESS))
+
+    assets: dict[str, Asset] = {}
+    for name, kind, parents, criticality, objectives in ASSETS:
+        folder = cloud if name in {"Kubernetes cluster", "Online shop"} else corp
+        assets[name] = labelled(
+            Asset,
+            name=name,
+            folder=folder,
+            type=kind,
+            criticality=criticality,
+            security_objectives=_objectives(objectives),
+            disaster_recovery_objectives={
+                "objectives": {"rpo": {"value": 3600}, "rto": {"value": 14400}, "mtd": {"value": 86400}}
+            }
+            if kind == "PR"
+            else {},
+            owner=[users["manager"]],
+            parent_assets=[assets[p] for p in parents],
+        )
+
+    vulnerability = labelled(
+        Vulnerability,
+        name="Outdated TLS on the shop",
+        folder=cloud,
+        status="exploitable",
+        severity=2,
+        references=[
+            {"ref_id": "CVE-2026-00001", "reference_link": "", "is_cve": True, "is_kev": False},
+        ],
+        assets=[assets["Online shop"]],
+    )
+
+    assessment = labelled(
+        RiskAssessment,
+        name=f"{DEMO_PREFIX}Risk assessment",
+        perimeter=office,
+        folder=corp,
+        risk_matrix=matrix,
+        status=RiskAssessment.Status.IN_PROGRESS,
+        authors=[users["manager"]],
+    )
+    threats = {t.ref_id: t for t in Threat.objects.filter(library=framework.library)}
+    existing = [controls["Multi-factor authentication"], controls["Backup and restore tests"]]
+    for name, scenario_assets, threat_refs, inherent, current, residual, treatment in SCENARIOS:
+        scenario = create_with_ref(
+            RiskScenario,
+            {
+                "risk_assessment": assessment,
+                "folder": corp,
+                "name": name,
+                "inherent_proba": inherent[0],
+                "inherent_impact": inherent[1],
+                "current_proba": current[0],
+                "current_impact": current[1],
+                "residual_proba": residual[0],
+                "residual_impact": residual[1],
+                "treatment": treatment,
+                "strength_of_knowledge": 1,
+                "assets": [assets[a] for a in scenario_assets],
+                "threats": [threats[t] for t in threat_refs],
+                "existing_applied_controls": existing if treatment == "mitigate" else [],
+                "owner": [users["manager"]],
+            },
+        )
+        if name.startswith("Ransomware"):
+            scenario.applied_controls.set([controls["Endpoint detection"], controls["Patch management"]])
+        if name.startswith("Misconfigured"):
+            scenario.vulnerabilities.set([vulnerability])
+    risk.recompute(assessment.risk_scenarios.all())
+    return summary()
+
+
+def summary() -> dict[str, int]:
+    folders = _demo_folders()
+    return {
+        "domains": sum(1 for f in folders if f.content_type == Folder.ContentType.DOMAIN),
+        "users": User.objects.filter(email__endswith="@demo.local").count(),
+        "audits": ComplianceAssessment.objects.filter(folder__in=folders).count(),
+        "assignments": RequirementAssignment.objects.filter(folder__in=folders).count(),
+        "applied_controls": AppliedControl.objects.filter(folder__in=folders).count(),
+        "evidences": Evidence.objects.filter(folder__in=folders).count(),
+        "assets": Asset.objects.filter(folder__in=folders).count(),
+        "vulnerabilities": Vulnerability.objects.filter(folder__in=folders).count(),
+        "risk_assessments": RiskAssessment.objects.filter(folder__in=folders).count(),
+        "risk_scenarios": RiskScenario.objects.filter(folder__in=folders).count(),
+    }

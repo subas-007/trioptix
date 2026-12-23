@@ -1,0 +1,203 @@
+/**
+ * Sidebar (docs/12, OQ-20 order; regrouped in the UI review of 2026-12-23). Daily work first;
+ * Library and Administration fold away. Settings lives in the account menu. Visibility is LG-23.
+ */
+import { m } from '#lib/paraglide/messages.js';
+import type { CurrentUser } from '#lib/types.ts';
+import { holdsAnywhere } from './crud.ts';
+
+export interface NavItem {
+	href: string;
+	label: () => string;
+	/** LG-23: shown only with `view_<model>` somewhere. Absent = everyone but auditees. */
+	model?: string;
+	/** Shown to auditees too (footer items). */
+	everyone?: boolean;
+	/** A second right the item needs: every role may view the user directory (for pickers, ADR-0008),
+	 * but only people who can see groups get the user administration (UAT-UI-01). */
+	also?: string;
+	/** The module's feature flag (FR-PLT-04): hidden while it is off. */
+	flag?: string;
+	children?: NavItem[];
+}
+
+export interface NavGroup {
+	id: string;
+	label: () => string;
+	items: NavItem[];
+	/** Rarely used groups fold away; closed unless the user opened them or the current page is in them. */
+	collapsible?: boolean;
+}
+
+export const NAV: NavGroup[] = [
+	{
+		id: 'overview',
+		label: () => m.nav_group_overview(),
+		items: [
+			{ href: '/analytics', label: () => m.nav_dashboard() },
+			// FR-ASG-10: everyone may be an assignee; auditees see only this (Spec §11.1).
+			{ href: '/my-assignments', label: () => m.nav_my_assignments(), everyone: true, flag: 'compliance' }
+		]
+	},
+	{
+		id: 'compliance',
+		label: () => m.nav_group_compliance(),
+		items: [
+			{
+				href: '/compliance-assessments',
+				label: () => m.model_complianceassessment_plural(),
+				model: 'complianceassessment',
+				flag: 'compliance'
+			},
+			{
+				href: '/requirement-assignments',
+				label: () => m.nav_all_assignments(),
+				model: 'requirementassignment',
+				flag: 'compliance'
+			},
+			{ href: '/evidences', label: () => m.model_evidence_plural(), model: 'evidence', flag: 'evidence' }
+		]
+	},
+	{
+		id: 'risk',
+		label: () => m.nav_group_risk(),
+		items: [
+			{
+				href: '/risk-assessments',
+				label: () => m.model_riskassessment_plural(),
+				model: 'riskassessment',
+				flag: 'risk'
+			},
+			{
+				href: '/risk-scenarios',
+				label: () => m.model_riskscenario_plural(),
+				model: 'riskscenario',
+				flag: 'risk'
+			},
+			{
+				href: '/vulnerabilities',
+				label: () => m.model_vulnerability_plural(),
+				model: 'vulnerability',
+				flag: 'vulnerabilities'
+			}
+		]
+	},
+	{
+		id: 'controls',
+		label: () => m.nav_group_controls(),
+		items: [
+			{
+				href: '/applied-controls',
+				label: () => m.model_appliedcontrol_plural(),
+				model: 'appliedcontrol'
+			},
+			{ href: '/assets', label: () => m.model_asset_plural(), model: 'asset', flag: 'assets' }
+		]
+	},
+	{
+		id: 'library',
+		label: () => m.nav_group_library(),
+		collapsible: true,
+		items: [
+			{ href: '/libraries', label: () => m.nav_libraries(), model: 'storedlibrary' },
+			{ href: '/frameworks', label: () => m.model_framework_plural(), model: 'framework' },
+			{
+				href: '/reference-controls',
+				label: () => m.model_referencecontrol_plural(),
+				model: 'referencecontrol'
+			},
+			{ href: '/threats', label: () => m.model_threat_plural(), model: 'threat' },
+			{ href: '/risk-matrices', label: () => m.model_riskmatrix_plural(), model: 'riskmatrix' }
+		]
+	},
+	{
+		id: 'administration',
+		label: () => m.nav_group_administration(),
+		collapsible: true,
+		items: [
+			{ href: '/folders', label: () => m.nav_domains(), model: 'folder' },
+			{ href: '/perimeters', label: () => m.nav_perimeters(), model: 'perimeter' },
+			{ href: '/users', label: () => m.nav_users(), model: 'user', also: 'view_usergroup' },
+			{ href: '/user-groups', label: () => m.nav_user_groups(), model: 'usergroup' },
+			{ href: '/role-assignments', label: () => m.nav_role_assignments(), model: 'roleassignment' },
+			{ href: '/roles', label: () => m.nav_roles(), model: 'role' }
+		]
+	}
+];
+
+export const NAV_FOOTER: NavItem[] = [{ href: '/help', label: () => m.nav_help(), everyone: true }];
+
+/** Groups the user opened (true) or closed (false) by hand; a group not in it uses its default. */
+export type GroupState = Record<string, boolean>;
+
+/** Is a collapsible group open? As the user left it, else open only while it holds the current page. */
+export function groupOpen(group: NavGroup, state: GroupState, pathname: string): boolean {
+	if (!group.collapsible) return true;
+	return state[group.id] ?? group.items.some((i) => isCurrent(i.href, pathname));
+}
+
+/** The `nav_open` cookie: `library:1,administration:0`. */
+export function parseGroupState(raw: string | undefined): GroupState {
+	const state: GroupState = {};
+	for (const part of (raw ?? '').split(',')) {
+		const [id, v] = part.split(':');
+		if (id && (v === '1' || v === '0')) state[id] = v === '1';
+	}
+	return state;
+}
+
+export function formatGroupState(state: GroupState): string {
+	return Object.entries(state)
+		.map(([id, v]) => `${id}:${v ? 1 : 0}`)
+		.join(',');
+}
+
+/** AUDITEE_ONLY(u) = u's roles = {Auditee}. */
+export function isAuditeeOnly(user: Pick<CurrentUser, 'roles'>): boolean {
+	return user.roles.length === 1 && user.roles[0] === 'Auditee';
+}
+
+/** Feature flags as the API returns them; a flag missing here counts as on. */
+export type Flags = Record<string, boolean>;
+
+function itemVisible(item: NavItem, user: Pick<CurrentUser, 'roles' | 'permissions'>, flags: Flags): boolean {
+	if (item.flag && flags[item.flag] === false) return false;
+	if (item.everyone) return true;
+	if (isAuditeeOnly(user)) return false;
+	if (item.also && !holdsAnywhere(user.permissions, item.also)) return false;
+	return item.model ? holdsAnywhere(user.permissions, `view_${item.model}`) : true;
+}
+
+/** SHOW(item) per LG-23. A parent shows while any child shows; it then links to its first visible child. */
+export function visibleItems(
+	items: NavItem[],
+	user: Pick<CurrentUser, 'roles' | 'permissions'>,
+	flags: Flags = {}
+): NavItem[] {
+	const out: NavItem[] = [];
+	for (const item of items) {
+		if (item.children) {
+			const children = visibleItems(item.children, user, flags);
+			const first = children[0];
+			if (first) out.push({ ...item, href: first.href, children });
+		} else if (itemVisible(item, user, flags)) {
+			out.push(item);
+		}
+	}
+	return out;
+}
+
+export function visibleNav(user: Pick<CurrentUser, 'roles' | 'permissions'>, flags: Flags = {}): NavGroup[] {
+	return NAV.map((g) => ({ ...g, items: visibleItems(g.items, user, flags) })).filter(
+		(g) => g.items.length > 0
+	);
+}
+
+export function visibleFooter(user: Pick<CurrentUser, 'roles' | 'permissions'>): NavItem[] {
+	return visibleItems(NAV_FOOTER, user);
+}
+
+/** Is `href` the current page (or a page under it)? */
+export function isCurrent(href: string, pathname: string): boolean {
+	return pathname === href || pathname.startsWith(`${href}/`);
+}

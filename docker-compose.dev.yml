@@ -1,0 +1,4 @@
+# Local development override: publish postgres on 127.0.0.1 for `make dev` / `make test`.
+services:
+  postgres:
+    ports: ["127.0.0.1:5432:5432"]

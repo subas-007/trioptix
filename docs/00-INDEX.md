@@ -1,12 +1,12 @@
-# Triopticks GRC Platform — Engineering Artifact Pack (pre-development)
+# Trioptix GRC Platform — Engineering Artifact Pack (pre-development)
 
 | Item | Value |
 |---|---|
-| Product | Self-hosted, API-first GRC platform named **Triopticks** (confirmed, OQ-01 resolved) |
+| Product | Self-hosted, API-first GRC platform named **Trioptix** (confirmed, OQ-01 resolved) |
 | Source of truth | `# Complete Build Specification Self.txt` (the "Spec"), sections cited as **§n.n** |
 | Pack version | 0.1 (baseline for R1) |
 | Date | 2026-12-21 |
-| Status | Draft for review. No code written yet. OQ-01, OQ-03, OQ-04 resolved 2026-12-21; UI mockups (menu structure + "Clear Blue" palette) approved 2026-12-21 (OQ-20). Remaining Phase 0 blocker: OQ-02 (versions). |
+| Status | Draft for review. No code written yet. OQ-01, OQ-03, OQ-04 resolved 2026-12-21; UI mockups (menu structure + "Clear Blue" palette) approved 2026-12-21 (OQ-20). OQ-02 resolved 2026-12-21 (ADR-0001). Phase 0 complete except PO review of the demo library (OQ-11, non-blocking); see [CHANGELOG](CHANGELOG.md). |
 
 ## How to read this pack
 
@@ -24,6 +24,7 @@
 | 10 | [UAT Test Cases](10-UAT-Test-Cases.md) | Business-facing acceptance scripts per persona | Business users |
 | 11 | [Risks & Open Questions](11-Risks-and-Open-Questions.md) | Project risk register + Spec ambiguities that need a decision before or during Phase 1 | Product owner |
 | 12 | [UI Design Baseline](12-UI-Design-Baseline.md) | Approved sidebar structure and colour palette | Product owner |
+| — | [UAT dry-run log](uat/uat-log.md) · [defects](uat/defects.md) | Automated run of 10 (`make uat`): per-case method, evidence, result; defects found and fixed | QA lead, product owner |
 | — | [ADRs](decisions/) | Decisions already taken where the Spec is silent | Tech lead |
 
 ## ID conventions used across the pack

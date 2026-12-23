@@ -1,0 +1,12 @@
+# UAT dry run: the test stack on :9443 beside a stack already on :8443 (`make uat`).
+services:
+  backend:
+    environment:
+      APP_URL: https://localhost:9443
+  frontend:
+    environment:
+      ORIGIN: https://localhost:9443
+  caddy:
+    environment:
+      CADDY_SITE: localhost:9443
+    ports: !override ['127.0.0.1:9443:9443']
