@@ -1,62 +1,108 @@
 <script lang="ts">
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import PanelLeftClose from '@lucide/svelte/icons/panel-left-close';
+	import PanelLeftOpen from '@lucide/svelte/icons/panel-left-open';
 	import { m } from '#lib/paraglide/messages.js';
-	import type { NavGroup, NavItem } from '#lib/utils/navData.ts';
+	import { groupOpen, type GroupState, type NavGroup, type NavItem } from '#lib/utils/navData.ts';
 	import SideBarItem from './SideBarItem.svelte';
 
-	/** Group names are labels, not headings: the page h1 stays the first heading. docs/12 order: groups top to bottom, Administration pinned to the bottom, then the footer. */
+	/**
+	 * Group names are labels, not headings: the page h1 stays the first heading. Library and
+	 * Administration fold away (their button says whether they are open). `mini` shows icons only,
+	 * each link still named by its text.
+	 */
 	let {
 		groups,
 		footer,
 		pathname,
-		idPrefix = 'nav'
-	}: { groups: NavGroup[]; footer: NavItem[]; pathname: string; idPrefix?: string } = $props();
-	const top = $derived(groups.filter((g) => !g.pinned));
-	const pinned = $derived(groups.filter((g) => g.pinned));
+		idPrefix = 'nav',
+		mini = false,
+		groupState = {},
+		onmini,
+		ongroup
+	}: {
+		groups: NavGroup[];
+		footer: NavItem[];
+		pathname: string;
+		idPrefix?: string;
+		mini?: boolean;
+		groupState?: GroupState;
+		/** Absent in the drawer, which has no icons-only mode. */
+		onmini?: () => void;
+		ongroup: (id: string) => void;
+	} = $props();
+
+	const isOpen = (group: NavGroup) => mini || groupOpen(group, groupState, pathname);
 </script>
 
 <nav aria-label={m.nav_main()} class="flex h-full flex-col bg-surface">
-	<a href="/analytics" class="flex h-14 shrink-0 items-center border-b border-border px-4">
-		<span aria-hidden="true" class="brand-logo h-5"></span>
+	<a
+		href="/analytics"
+		class={['flex h-14 shrink-0 items-center border-b border-border', mini ? 'justify-center' : 'px-5']}
+	>
+		{#if mini}
+			<img src="/favicon-32.png" alt="" class="size-6" />
+		{:else}
+			<span aria-hidden="true" class="brand-logo h-5"></span>
+		{/if}
 		<span class="sr-only">{m.product_name()}</span>
 	</a>
 
-	<div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-4">
-		{#each top as group (group.id)}
-			<section aria-labelledby="{idPrefix}-{group.id}" class="mb-4">
-				<span
-					id="{idPrefix}-{group.id}"
-					class="mb-1 block px-3 text-xs font-semibold tracking-wide text-text-muted uppercase"
-				>
-					{group.label()}
-				</span>
-				<ul class="flex flex-col gap-1">
-					{#each group.items as item (item.href + item.label())}
-						<SideBarItem {item} {pathname} />
-					{/each}
-				</ul>
-			</section>
-		{/each}
-
-		{#each pinned as group (group.id)}
-			<section aria-labelledby="{idPrefix}-{group.id}" class="mt-auto pt-4">
-				<span
-					id="{idPrefix}-{group.id}"
-					class="mb-1 block px-3 text-xs font-semibold tracking-wide text-text-muted uppercase"
-				>
-					{group.label()}
-				</span>
-				<ul class="flex flex-col gap-1">
-					{#each group.items as item (item.href + item.label())}
-						<SideBarItem {item} {pathname} />
-					{/each}
-				</ul>
+	<div class={['flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto py-4', mini ? 'px-2' : 'px-3']}>
+		{#each groups as group (group.id)}
+			<section aria-labelledby="{idPrefix}-{group.id}">
+				{#if mini}
+					<span id="{idPrefix}-{group.id}" class="sr-only">{group.label()}</span>
+				{:else if group.collapsible}
+					<button
+						type="button"
+						id="{idPrefix}-{group.id}"
+						aria-expanded={isOpen(group)}
+						aria-controls="{idPrefix}-{group.id}-items"
+						onclick={() => ongroup(group.id)}
+						class="group-label flex w-full cursor-pointer items-center justify-between rounded-md hover:text-text"
+					>
+						{group.label()}
+						<ChevronRight
+							aria-hidden="true"
+							class={['size-3.5 transition-transform', isOpen(group) && 'rotate-90']}
+						/>
+					</button>
+				{:else}
+					<span id="{idPrefix}-{group.id}" class="group-label block">{group.label()}</span>
+				{/if}
+				{#if isOpen(group)}
+					<ul id="{idPrefix}-{group.id}-items" class="mt-1 flex flex-col gap-0.5">
+						{#each group.items as item (item.href)}
+							<SideBarItem {item} {pathname} {mini} />
+						{/each}
+					</ul>
+				{/if}
 			</section>
 		{/each}
 	</div>
 
-	<ul class="flex shrink-0 flex-col gap-1 border-t border-border px-3 py-3">
+	<ul class={['flex shrink-0 flex-col gap-0.5 border-t border-border py-2', mini ? 'px-2' : 'px-3']}>
 		{#each footer as item (item.href)}
-			<SideBarItem {item} {pathname} />
+			<SideBarItem {item} {pathname} {mini} />
 		{/each}
+		{#if onmini}
+			<li>
+				<button
+					type="button"
+					onclick={onmini}
+					title={mini ? m.nav_expand() : undefined}
+					class={['nav-link w-full cursor-pointer', mini && 'justify-center px-0']}
+				>
+					{#if mini}
+						<PanelLeftOpen aria-hidden="true" class="size-4 shrink-0" />
+						<span class="sr-only">{m.nav_expand()}</span>
+					{:else}
+						<PanelLeftClose aria-hidden="true" class="size-4 shrink-0" />
+						{m.nav_collapse()}
+					{/if}
+				</button>
+			</li>
+		{/if}
 	</ul>
 </nav>

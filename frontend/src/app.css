@@ -1,4 +1,5 @@
-/* Trioptix theme — docs/12 "Clear Blue" (P1) with its dark counterpart (P2).
+/* Trioptix theme — docs/12 "Clear Blue" (P1) with its dark counterpart (P2), re-tuned on
+   2026-12-23 to the logo: its blue (#0060d0) for actions, its navy (#002060) for text.
    Every colour a component uses is one of these tokens; the dark scheme only re-points them,
    so components never need a `dark:` variant. Spacing is Tailwind's 4 px base. */
 @import 'tailwindcss';
@@ -12,16 +13,16 @@
 	--font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 	--font-heading: 'Space Grotesk', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
-	--color-primary: #2563eb;
-	--color-primary-hover: #1d4ed8;
-	--color-primary-subtle: #eff6ff;
+	--color-primary: #0b5bd3;
+	--color-primary-hover: #0848a8;
+	--color-primary-subtle: #e8f0fc;
 	--color-on-primary: #ffffff;
 	--color-accent-teal: #0d9488;
-	--color-text: #0f172a;
-	--color-text-muted: #475569;
-	--color-border-input: #cbd5e1;
-	--color-border: #e2e8f0;
-	--color-page: #f8fafc;
+	--color-text: #0c1a3a;
+	--color-text-muted: #4b5b75;
+	--color-border-input: #c9d2e0;
+	--color-border: #e1e7f0;
+	--color-page: #f2f5fa;
 	--color-surface: #ffffff;
 
 	/* the dimming behind a dialog or drawer */
@@ -149,11 +150,24 @@
 }
 
 @utility card {
-	@apply rounded-lg border border-border bg-surface;
+	@apply rounded-lg border border-border bg-surface shadow-[0_1px_2px_rgb(12_26_58/0.06)];
 }
 
 @utility link {
 	@apply text-primary underline-offset-2 hover:text-primary-hover hover:underline;
+}
+
+/* Sidebar: a group's label, and a link with its icon. */
+@utility group-label {
+	@apply px-3 py-1 text-[0.6875rem] font-semibold tracking-wider text-text-muted uppercase;
+}
+
+@utility nav-link {
+	@apply flex h-8 items-center gap-3 rounded-md px-3 text-sm font-medium text-text-muted transition-colors hover:bg-page hover:text-text;
+}
+
+@utility nav-link-current {
+	@apply bg-primary-subtle text-primary-hover hover:bg-primary-subtle hover:text-primary-hover;
 }
 
 @utility menu-item {

@@ -1,6 +1,15 @@
 /** LG-23 — the sidebar shows what the API would allow, in the docs/12 order. */
 import { describe, expect, it } from 'vitest';
-import { NAV, isAuditeeOnly, isCurrent, visibleFooter, visibleNav } from '../src/lib/utils/navData.ts';
+import {
+	NAV,
+	formatGroupState,
+	groupOpen,
+	isAuditeeOnly,
+	isCurrent,
+	parseGroupState,
+	visibleFooter,
+	visibleNav
+} from '../src/lib/utils/navData.ts';
 
 const user = (roles: string[], codenames: string[]) => ({
 	roles,
@@ -13,16 +22,16 @@ const hrefs = (u: ReturnType<typeof user>) =>
 	);
 
 describe('navData', () => {
-	it('keeps the binding group order', () => {
+	it('keeps the group order, with Library and Administration folding away', () => {
 		expect(NAV.map((g) => g.id)).toEqual([
-			'workspace',
+			'overview',
 			'compliance',
 			'risk',
 			'controls',
-			'catalog',
+			'library',
 			'administration'
 		]);
-		expect(NAV.at(-1)?.pinned).toBe(true);
+		expect(NAV.filter((g) => g.collapsible).map((g) => g.id)).toEqual(['library', 'administration']);
 	});
 
 	it('administrator sees every Phase 1 item', () => {
@@ -47,20 +56,19 @@ describe('navData', () => {
 		expect(hrefs(analyst)).toEqual(['/analytics', '/my-assignments', '/folders', '/perimeters']);
 	});
 
-	it('a parent appears only with a visible child and links to it', () => {
+	it('shows only the administration items the user may view', () => {
 		const groupsOnly = user(['Reader'], ['view_usergroup']);
 		const admin = visibleNav(groupsOnly).find((g) => g.id === 'administration');
-		expect(admin?.items).toHaveLength(1);
-		expect(admin?.items[0]?.href).toBe('/user-groups');
+		expect(admin?.items.map((i) => i.href)).toEqual(['/user-groups']);
 	});
 
-	it('lists the catalog in the docs/12 order for everyone who can view it', () => {
+	it('lists the library in the docs/12 order for everyone who can view it', () => {
 		const reader = user(
 			['Reader'],
 			['view_storedlibrary', 'view_framework', 'view_referencecontrol', 'view_threat', 'view_riskmatrix']
 		);
-		const catalog = visibleNav(reader).find((g) => g.id === 'catalog');
-		expect(catalog?.items.map((i) => i.href)).toEqual([
+		const library = visibleNav(reader).find((g) => g.id === 'library');
+		expect(library?.items.map((i) => i.href)).toEqual([
 			'/libraries',
 			'/frameworks',
 			'/reference-controls',
@@ -80,7 +88,7 @@ describe('navData', () => {
 		const auditee = user(['Auditee'], ['view_perimeter']);
 		expect(isAuditeeOnly(auditee)).toBe(true);
 		expect(hrefs(auditee)).toEqual(['/my-assignments']);
-		expect(visibleFooter(auditee).map((i) => i.href)).toEqual(['/settings', '/help']);
+		expect(visibleFooter(auditee).map((i) => i.href)).toEqual(['/help']);
 	});
 
 	it('a permission with no folder does not count', () => {
@@ -94,6 +102,26 @@ describe('navData', () => {
 		expect(isCurrent('/perimeters', '/perimeters')).toBe(true);
 		expect(isCurrent('/perimeters', '/perimeters/1/edit')).toBe(true);
 		expect(isCurrent('/users', '/user-groups')).toBe(false);
+	});
+});
+
+describe('folding groups', () => {
+	const admin = NAV.find((g) => g.id === 'administration')!;
+	const risk = NAV.find((g) => g.id === 'risk')!;
+
+	it('are closed by default, open on one of their pages, and as the user left them', () => {
+		expect(groupOpen(admin, {}, '/analytics')).toBe(false);
+		expect(groupOpen(admin, {}, '/users/1')).toBe(true);
+		expect(groupOpen(admin, { administration: true }, '/analytics')).toBe(true);
+		expect(groupOpen(admin, { administration: false }, '/users')).toBe(false);
+		expect(groupOpen(risk, { risk: false }, '/analytics')).toBe(true);
+	});
+
+	it('round-trip through the cookie and ignore junk', () => {
+		const state = { library: true, administration: false };
+		expect(parseGroupState(formatGroupState(state))).toEqual(state);
+		expect(parseGroupState('library:1,,x,admin:yes')).toEqual({ library: true });
+		expect(parseGroupState(undefined)).toEqual({});
 	});
 });
 

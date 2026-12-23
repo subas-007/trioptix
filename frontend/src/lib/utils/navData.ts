@@ -1,6 +1,6 @@
 /**
- * Sidebar (docs/12, OQ-20 binding order). Phase 1 lists only items whose routes exist;
- * the later groups gain items in their phases. Visibility is LG-23.
+ * Sidebar (docs/12, OQ-20 order; regrouped in the UI review of 2026-12-23). Daily work first;
+ * Library and Administration fold away. Settings lives in the account menu. Visibility is LG-23.
  */
 import { m } from '#lib/paraglide/messages.js';
 import type { CurrentUser } from '#lib/types.ts';
@@ -25,14 +25,14 @@ export interface NavGroup {
 	id: string;
 	label: () => string;
 	items: NavItem[];
-	/** Administration sits at the bottom of the scrolling list. */
-	pinned?: boolean;
+	/** Rarely used groups fold away; closed unless the user opened them or the current page is in them. */
+	collapsible?: boolean;
 }
 
 export const NAV: NavGroup[] = [
 	{
-		id: 'workspace',
-		label: () => m.nav_group_workspace(),
+		id: 'overview',
+		label: () => m.nav_group_overview(),
 		items: [
 			{ href: '/analytics', label: () => m.nav_dashboard() },
 			// FR-ASG-10: everyone may be an assignee; auditees see only this (Spec §11.1).
@@ -51,7 +51,7 @@ export const NAV: NavGroup[] = [
 			},
 			{
 				href: '/requirement-assignments',
-				label: () => m.model_requirementassignment_plural(),
+				label: () => m.nav_all_assignments(),
 				model: 'requirementassignment',
 				flag: 'compliance'
 			},
@@ -95,8 +95,9 @@ export const NAV: NavGroup[] = [
 		]
 	},
 	{
-		id: 'catalog',
-		label: () => m.nav_group_catalog(),
+		id: 'library',
+		label: () => m.nav_group_library(),
+		collapsible: true,
 		items: [
 			{ href: '/libraries', label: () => m.nav_libraries(), model: 'storedlibrary' },
 			{ href: '/frameworks', label: () => m.model_framework_plural(), model: 'framework' },
@@ -112,34 +113,44 @@ export const NAV: NavGroup[] = [
 	{
 		id: 'administration',
 		label: () => m.nav_group_administration(),
-		pinned: true,
+		collapsible: true,
 		items: [
 			{ href: '/folders', label: () => m.nav_domains(), model: 'folder' },
 			{ href: '/perimeters', label: () => m.nav_perimeters(), model: 'perimeter' },
-			{
-				href: '/users',
-				label: () => m.nav_users_groups(),
-				children: [
-					{ href: '/users', label: () => m.nav_users(), model: 'user', also: 'view_usergroup' },
-					{ href: '/user-groups', label: () => m.nav_user_groups(), model: 'usergroup' }
-				]
-			},
-			{
-				href: '/role-assignments',
-				label: () => m.nav_roles_access(),
-				children: [
-					{ href: '/role-assignments', label: () => m.nav_role_assignments(), model: 'roleassignment' },
-					{ href: '/roles', label: () => m.nav_roles(), model: 'role' }
-				]
-			}
+			{ href: '/users', label: () => m.nav_users(), model: 'user', also: 'view_usergroup' },
+			{ href: '/user-groups', label: () => m.nav_user_groups(), model: 'usergroup' },
+			{ href: '/role-assignments', label: () => m.nav_role_assignments(), model: 'roleassignment' },
+			{ href: '/roles', label: () => m.nav_roles(), model: 'role' }
 		]
 	}
 ];
 
-export const NAV_FOOTER: NavItem[] = [
-	{ href: '/settings', label: () => m.nav_settings(), everyone: true },
-	{ href: '/help', label: () => m.nav_help(), everyone: true }
-];
+export const NAV_FOOTER: NavItem[] = [{ href: '/help', label: () => m.nav_help(), everyone: true }];
+
+/** Groups the user opened (true) or closed (false) by hand; a group not in it uses its default. */
+export type GroupState = Record<string, boolean>;
+
+/** Is a collapsible group open? As the user left it, else open only while it holds the current page. */
+export function groupOpen(group: NavGroup, state: GroupState, pathname: string): boolean {
+	if (!group.collapsible) return true;
+	return state[group.id] ?? group.items.some((i) => isCurrent(i.href, pathname));
+}
+
+/** The `nav_open` cookie: `library:1,administration:0`. */
+export function parseGroupState(raw: string | undefined): GroupState {
+	const state: GroupState = {};
+	for (const part of (raw ?? '').split(',')) {
+		const [id, v] = part.split(':');
+		if (id && (v === '1' || v === '0')) state[id] = v === '1';
+	}
+	return state;
+}
+
+export function formatGroupState(state: GroupState): string {
+	return Object.entries(state)
+		.map(([id, v]) => `${id}:${v ? 1 : 0}`)
+		.join(',');
+}
 
 /** AUDITEE_ONLY(u) = u's roles = {Auditee}. */
 export function isAuditeeOnly(user: Pick<CurrentUser, 'roles'>): boolean {

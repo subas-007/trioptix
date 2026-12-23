@@ -1,15 +1,40 @@
 <script lang="ts">
 	import { Dialog } from 'bits-ui';
+	import { untrack } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
 	import SideBar from '#lib/components/SideBar/SideBar.svelte';
 	import TopBar from '#lib/components/TopBar.svelte';
-	import { visibleFooter, visibleNav } from '#lib/utils/navData.ts';
+	import {
+		formatGroupState,
+		groupOpen,
+		visibleFooter,
+		visibleNav,
+		type GroupState
+	} from '#lib/utils/navData.ts';
 	import type { Crumb } from '#lib/types.ts';
 
 	let { data, children } = $props();
 	let drawerOpen = $state(false);
+	// Seeded from the cookies the server read, so the first paint already has the user's menu.
+	// Read once: after that the toggles own the state (and write the cookies).
+	let mini = $state(untrack(() => data.nav.mini));
+	let groupState = $state<GroupState>(untrack(() => data.nav.groups));
+	const remember = (name: string, value: string) =>
+		(document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax`);
+
+	function toggleMini() {
+		mini = !mini;
+		remember('nav_mini', mini ? '1' : '0');
+	}
+
+	function toggleGroup(id: string) {
+		const group = groups.find((g) => g.id === id);
+		if (!group) return;
+		groupState = { ...groupState, [id]: !groupOpen(group, groupState, page.url.pathname) };
+		remember('nav_open', formatGroupState(groupState));
+	}
 
 	const groups = $derived(visibleNav(data.user, data.flags));
 	const footer = $derived(visibleFooter(data.user));
@@ -30,8 +55,21 @@
 
 <div class="flex min-h-screen bg-page">
 	<!-- ≥ 1024 px: fixed sidebar. Below: the same sidebar in a drawer (§11.4). -->
-	<aside class="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-border lg:block">
-		<SideBar {groups} {footer} pathname={page.url.pathname} />
+	<aside
+		class={[
+			'sticky top-0 hidden h-screen shrink-0 border-r border-border transition-[width] lg:block',
+			mini ? 'w-16' : 'w-60'
+		]}
+	>
+		<SideBar
+			{groups}
+			{footer}
+			{mini}
+			{groupState}
+			pathname={page.url.pathname}
+			onmini={toggleMini}
+			ongroup={toggleGroup}
+		/>
 	</aside>
 
 	<Dialog.Root bind:open={drawerOpen}>
@@ -46,7 +84,14 @@
 						<path d="M6 6l12 12M18 6 6 18" />
 					</svg>
 				</Dialog.Close>
-				<SideBar {groups} {footer} pathname={page.url.pathname} idPrefix="drawer" />
+				<SideBar
+					{groups}
+					{footer}
+					{groupState}
+					pathname={page.url.pathname}
+					idPrefix="drawer"
+					ongroup={toggleGroup}
+				/>
 			</Dialog.Content>
 		</Dialog.Portal>
 	</Dialog.Root>

@@ -46,3 +46,14 @@ describe('(app) layout domain', () => {
 		);
 	});
 });
+
+describe('(app) layout menu', () => {
+	it('restores the menu as the user left it', async () => {
+		type Nav = { nav: { mini: boolean; groups: Record<string, boolean> } };
+		const left = (await load(
+			event('/analytics', { nav_mini: '1', nav_open: 'library:1,administration:0' }) as never
+		)) as Nav;
+		expect(left.nav).toEqual({ mini: true, groups: { library: true, administration: false } });
+		expect(((await load(event('/analytics') as never)) as Nav).nav).toEqual({ mini: false, groups: {} });
+	});
+});

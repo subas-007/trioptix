@@ -48,7 +48,7 @@ test('an assignment goes through review', async ({ page }) => {
 	await login(page, w.users.manager);
 	await page
 		.getByRole('navigation', { name: 'Main navigation' })
-		.getByRole('link', { name: 'Assignments', exact: true })
+		.getByRole('link', { name: 'All assignments', exact: true })
 		.click();
 	await page.waitForURL(/\/requirement-assignments/);
 	await page.getByRole('searchbox').fill(name);

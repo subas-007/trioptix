@@ -1,0 +1,49 @@
+/** One icon per sidebar link (Lucide, already a dependency). A link with no entry shows a dot. */
+import type { Component } from 'svelte';
+import BookCheck from '@lucide/svelte/icons/book-check';
+import BookOpen from '@lucide/svelte/icons/book-open';
+import Bug from '@lucide/svelte/icons/bug';
+import CircleQuestionMark from '@lucide/svelte/icons/circle-question-mark';
+import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
+import Crosshair from '@lucide/svelte/icons/crosshair';
+import FileCheck from '@lucide/svelte/icons/file-check';
+import FolderTree from '@lucide/svelte/icons/folder-tree';
+import Gauge from '@lucide/svelte/icons/gauge';
+import Grid3x3 from '@lucide/svelte/icons/grid-3x3';
+import KeyRound from '@lucide/svelte/icons/key-round';
+import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
+import Library from '@lucide/svelte/icons/library';
+import ListChecks from '@lucide/svelte/icons/list-checks';
+import ListTodo from '@lucide/svelte/icons/list-todo';
+import Server from '@lucide/svelte/icons/server';
+import ShieldCheck from '@lucide/svelte/icons/shield-check';
+import Target from '@lucide/svelte/icons/target';
+import TriangleExclamationPoint from '@lucide/svelte/icons/triangle-exclamation-point';
+import User from '@lucide/svelte/icons/user';
+import UserCheck from '@lucide/svelte/icons/user-check';
+import Users from '@lucide/svelte/icons/users';
+
+export const NAV_ICONS: Record<string, Component> = {
+	'/analytics': LayoutDashboard,
+	'/my-assignments': ListChecks,
+	'/compliance-assessments': ClipboardCheck,
+	'/requirement-assignments': ListTodo,
+	'/evidences': FileCheck,
+	'/risk-assessments': Gauge,
+	'/risk-scenarios': TriangleExclamationPoint,
+	'/vulnerabilities': Bug,
+	'/applied-controls': ShieldCheck,
+	'/assets': Server,
+	'/libraries': Library,
+	'/frameworks': BookOpen,
+	'/reference-controls': BookCheck,
+	'/threats': Crosshair,
+	'/risk-matrices': Grid3x3,
+	'/folders': FolderTree,
+	'/perimeters': Target,
+	'/users': User,
+	'/user-groups': Users,
+	'/role-assignments': UserCheck,
+	'/roles': KeyRound,
+	'/help': CircleQuestionMark
+};

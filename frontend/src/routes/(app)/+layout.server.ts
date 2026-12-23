@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { m } from '#lib/paraglide/messages.js';
 import { api, readJson } from '#lib/server/backend.ts';
 import type { Page, Ref } from '#lib/types.ts';
+import { parseGroupState } from '#lib/utils/navData.ts';
 import type { LayoutServerLoad } from './$types';
 
 /** The shell's data: the signed-in user (hooks guarantee one) and the domains for the switcher. */
@@ -27,5 +28,10 @@ export const load: LayoutServerLoad = async (event) => {
 	// that use it (the dashboard), not only after a reload (D-18).
 	const saved = event.url.searchParams.get('folder') ?? event.cookies.get('folder') ?? '';
 	const folder = domains.some((d) => d.id === saved) ? saved : '';
-	return { user, domains, folder, flags };
+	// The menu as the user left it: icons only, and which folding groups are open.
+	const nav = {
+		mini: event.cookies.get('nav_mini') === '1',
+		groups: parseGroupState(event.cookies.get('nav_open'))
+	};
+	return { user, domains, folder, flags, nav };
 };

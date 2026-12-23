@@ -25,15 +25,20 @@ test('UAT-UI-01 Role-aware sidebar', async ({ page }) => {
 	const seen: Record<string, string[]> = {};
 	for (const who of ['admin', 'manager', 'analyst', 'auditee', 'reader'] as const) {
 		await login(page, demo[who]);
+		// Library and Administration fold away: open them to see everything the role may use.
+		const closed = nav(page).locator('button[aria-expanded="false"]');
+		while (await closed.count()) await closed.first().click();
 		seen[who] = (await nav(page).getByRole('link').allTextContents()).map((t) => t.trim()).filter(Boolean);
 	}
-	expect(seen.admin).toContain('Settings');
-	expect(seen.admin).toEqual(expect.arrayContaining(['Users', 'Domains']));
+	expect(seen.admin).toEqual(expect.arrayContaining(['Users', 'Domains', 'Risk matrices']));
 	expect(seen.reader).not.toContain('Users');
 	expect(seen.reader).not.toContain('User groups');
-	expect(seen.reader).not.toContain('Users & groups');
-	const auditeeWork = seen.auditee.filter((t) => !['Settings', 'Help & docs', 'Trioptix'].includes(t));
+	const auditeeWork = seen.auditee.filter((t) => !['Help & docs', 'Trioptix'].includes(t));
 	expect(auditeeWork).toEqual(['My assignments']);
+	// Settings is in the account menu, for every role.
+	await page.getByRole('button', { name: /Account menu/ }).click();
+	await expect(page.getByRole('menuitem', { name: 'Settings', exact: true })).toBeVisible();
+	await page.keyboard.press('Escape');
 	for (const who of Object.keys(seen)) evidence(`${who}: ${seen[who].join(' · ')}`);
 });
 
@@ -217,7 +222,7 @@ test('UAT-UI-09 Translated choice labels', async ({ page }) => {
 		await page.getByRole('combobox', { name: 'Filter by Status' }).locator('option').allTextContents()
 	).slice(1);
 	expect(options).toEqual(choices.map((c) => c.label));
-	await page.getByRole('button', { name: 'Account menu' }).click();
+	await page.getByRole('button', { name: /Account menu/ }).click();
 	await page.getByRole('menuitemradio', { name: 'Français' }).click();
 	await page.reload();
 	await page.getByRole('button', { name: /Account menu|Menu du compte/ }).click();
@@ -225,7 +230,7 @@ test('UAT-UI-09 Translated choice labels', async ({ page }) => {
 	await expect(page.getByText('Langue')).toBeVisible();
 	await page.getByRole('menuitemradio', { name: 'English' }).click();
 	await page.reload();
-	await page.getByRole('button', { name: 'Account menu' }).click();
+	await page.getByRole('button', { name: /Account menu/ }).click();
 	await expect(page.getByRole('menuitem', { name: 'Log out' })).toBeVisible();
 	evidence(
 		`Status options = server choices (${options.join(', ')}). French: "Se déconnecter", "Langue" shown; back to English.`

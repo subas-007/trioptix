@@ -1,30 +1,25 @@
 <script lang="ts">
 	import { isCurrent, type NavItem } from '#lib/utils/navData.ts';
-	import Self from './SideBarItem.svelte';
+	import { NAV_ICONS } from './icons.ts';
 
-	let { item, pathname, depth = 0 }: { item: NavItem; pathname: string; depth?: number } = $props();
-	// A parent is never the current page itself; its children are.
-	const current = $derived(!item.children && isCurrent(item.href, pathname));
+	let { item, pathname, mini = false }: { item: NavItem; pathname: string; mini?: boolean } = $props();
+	const current = $derived(isCurrent(item.href, pathname));
+	const Icon = $derived(NAV_ICONS[item.href]);
 </script>
 
 <li>
-	{#if item.children}
-		<span class="flex h-9 items-center px-3 text-sm font-medium text-text">{item.label()}</span>
-		<ul class="ml-3 flex flex-col gap-1 border-l border-border pl-2">
-			{#each item.children as child (child.href)}
-				<Self item={child} {pathname} depth={depth + 1} />
-			{/each}
-		</ul>
-	{:else}
-		<a
-			href={item.href}
-			aria-current={current ? 'page' : undefined}
-			class={[
-				'flex h-9 items-center rounded-md px-3 text-sm font-medium transition-colors',
-				current ? 'bg-primary-subtle text-primary-hover' : 'text-text-muted hover:bg-page hover:text-text'
-			]}
-		>
-			{item.label()}
-		</a>
-	{/if}
+	<!-- In the icons-only menu the text stays as the link's name; the tooltip shows it on hover. -->
+	<a
+		href={item.href}
+		aria-current={current ? 'page' : undefined}
+		title={mini ? item.label() : undefined}
+		class={['nav-link', current && 'nav-link-current', mini && 'justify-center px-0']}
+	>
+		{#if Icon}
+			<Icon aria-hidden="true" class="size-4 shrink-0" />
+		{:else}
+			<span aria-hidden="true" class="size-4 shrink-0"></span>
+		{/if}
+		<span class={mini ? 'sr-only' : 'truncate'}>{item.label()}</span>
+	</a>
 </li>

@@ -81,7 +81,8 @@
 	</button>
 
 	<div class="flex min-w-0 flex-1 flex-col justify-center py-2">
-		<Breadcrumbs items={crumbs} />
+		<!-- A trail of one is the page itself, already the heading below. -->
+		<Breadcrumbs items={crumbs.length > 1 ? crumbs : []} />
 		<h1 class="truncate text-lg font-semibold text-text">{title}</h1>
 	</div>
 
@@ -164,6 +165,9 @@
 					<p class="truncate text-text-muted">{user.email}</p>
 				</div>
 				<DropdownMenu.Separator class="my-1 h-px bg-border" />
+				<DropdownMenu.Item class="menu-item" onSelect={() => goto('/settings')}>
+					{m.nav_settings()}
+				</DropdownMenu.Item>
 				<DropdownMenu.Item class="menu-item" onSelect={() => goto('/settings/preferences')}>
 					{m.preferences()}
 				</DropdownMenu.Item>

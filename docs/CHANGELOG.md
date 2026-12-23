@@ -1,5 +1,20 @@
 # Changelog
 
+## UI review — 2026-12-23
+
+The product owner found the menu cluttered and the look plain. The review (sign-in, dashboard, lists, detail pages, audit, create dialog; admin, desktop, light) and its three steps were agreed with the owner.
+
+**Step 1 — menu and frame**
+- The sidebar is regrouped: Overview · Compliance · Risk · Controls & assets · Library · Administration ([docs/12](12-UI-Design-Baseline.md)).
+  - Every link has an icon.
+  - Library and Administration fold away, and each remembers being opened or closed. Administration was below the fold on a 900 px screen; the whole menu now fits.
+  - *Collapse menu* leaves an icon rail. Each link keeps its text as its name and shows it as a tooltip.
+  - Users & groups and Roles & access are no longer nested: four plain links.
+- Settings moved to the account menu; the sidebar footer has Help & docs and Collapse menu.
+- Renamed: *Assignments* in the menu is *All assignments*; *Evidences* is *Evidence*.
+- The colours follow the logo (blue `#0B5BD3`, navy text `#0C1A3A`). The page background is a shade darker, so cards stand out, and cards have a faint shadow.
+- The top bar no longer repeats the page title as a one-step breadcrumb.
+
 ## Product name follows the logo — 2026-12-23
 
 **Done**
