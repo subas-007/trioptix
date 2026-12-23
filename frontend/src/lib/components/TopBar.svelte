@@ -2,6 +2,7 @@
 	import { DropdownMenu } from 'bits-ui';
 	import CircleHelp from '@lucide/svelte/icons/circle-question-mark';
 	import { FIELD_HELP_STORAGE, useFieldHelp } from '#lib/utils/fieldHelpState.svelte.ts';
+	import { startTour } from '#lib/utils/tour.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
@@ -215,6 +216,9 @@
 				</DropdownMenu.Item>
 				<DropdownMenu.Item class="menu-item" onSelect={() => goto('/settings/tokens')}>
 					{m.access_tokens()}
+				</DropdownMenu.Item>
+				<DropdownMenu.Item class="menu-item" onSelect={() => void startTour(user)}>
+					{m.tour_restart()}
 				</DropdownMenu.Item>
 				<DropdownMenu.Separator class="my-1 h-px bg-border" />
 				<DropdownMenu.RadioGroup value={getLocale()} onValueChange={chooseLang}>

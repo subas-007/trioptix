@@ -85,10 +85,11 @@
 							class="btn-secondary"
 							aria-expanded={drawers.active === drawerId}
 							aria-controls={drawerId}
+							aria-label="{m.ih_add()}: {card.title}"
 							onclick={() => toggleDrawer(drawerId)}
 						>
 							<Plus aria-hidden="true" class="size-4" />
-							{m.ih_add()}<span class="sr-only">: {card.title}</span>
+							{m.ih_add()}
 						</button>
 					{/if}
 				</div>

@@ -3,7 +3,7 @@
  * backend is an internal address, so the dry run must refuse it and say why (the address guard).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { pick, world } from './world.ts';
+import { login, pick, world } from './world.ts';
 
 async function signInAdmin(page: Page) {
 	await page.context().clearCookies();
@@ -73,7 +73,7 @@ test('Third parties: vendor, review workflow and KPIs', async ({ page }) => {
 	await drawer.getByLabel('Criticality tier').selectOption({ label: 'Critical' });
 	await drawer.getByRole('button', { name: 'Save' }).click();
 	await expect(drawer).toBeHidden();
-	await expect(page.getByRole('link', { name: vendor })).toBeVisible();
+	await expect(page.getByRole('link', { name: vendor, exact: true })).toBeVisible();
 
 	// A review: approval needs the evidence reviewed.
 	await page.goto('/vendor-reviews');
@@ -87,8 +87,8 @@ test('Third parties: vendor, review workflow and KPIs', async ({ page }) => {
 	await drawer.getByLabel('Status').selectOption({ label: 'Under review' });
 	await drawer.getByRole('button', { name: 'Save' }).click();
 	await expect(drawer).toBeHidden();
-	await page.getByRole('link', { name: `Review ${w.run}` }).click();
-	await page.getByRole('link', { name: 'Edit' }).click();
+	await page.getByRole('link', { name: `Review ${w.run}`, exact: true }).click();
+	await page.getByRole('link', { name: 'Edit', exact: true }).click();
 	await page.getByLabel('Status').selectOption({ label: 'Approved' });
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByText(/Record the evidence reviewed/)).toBeVisible();
@@ -101,4 +101,33 @@ test('Third parties: vendor, review workflow and KPIs', async ({ page }) => {
 	await page.goto('/third-party');
 	await expect(page.getByText('Total vendors')).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Renewals and reviews' })).toBeVisible();
+});
+
+test.describe('product tour', () => {
+	// A first sign-in: nothing in local storage says the tour was seen (the config presets it).
+	test.use({ storageState: { cookies: [], origins: [] } });
+
+	test('starts on the first sign-in, skips, stays done, and restarts on request', async ({ page }) => {
+		const w = world();
+		await login(page, w.users.reader);
+		const tour = page.getByTestId('tour');
+		await expect(tour).toBeVisible({ timeout: 10_000 });
+		await expect(tour).toContainText('Welcome to Trioptix');
+		await tour.getByRole('button', { name: 'Next' }).click();
+		await expect(tour).toContainText('Navigation');
+		await tour.getByRole('button', { name: 'Skip tour' }).click();
+		await expect(tour).toBeHidden();
+
+		// Done is kept on the account, not only in this browser.
+		await page.evaluate(() => localStorage.clear());
+		await page.reload();
+		await page.waitForTimeout(1500);
+		await expect(tour).toBeHidden();
+
+		await page.getByRole('button', { name: 'Account menu' }).click();
+		await page.getByRole('menuitem', { name: 'Restart product tour' }).click();
+		await expect(tour).toContainText('Welcome to Trioptix');
+		await page.keyboard.press('Escape');
+		await expect(tour).toBeHidden();
+	});
 });

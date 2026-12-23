@@ -1034,5 +1034,29 @@
 				"p=*": "due in {days} days"
 			}
 		}
-	]
+	],
+	"tour_welcome_title": "Welcome to Trioptix",
+	"tour_welcome_body": "A one-minute tour of where things are. Use the arrow keys or the buttons; Skip ends it at any step, and you can restart it from your account menu or Help.",
+	"tour_nav_title": "Navigation",
+	"tour_nav_body": "Your work is grouped by area: compliance, risk, security operations, third parties, controls. You only see the modules your role uses; Collapse menu at the bottom leaves just the icons.",
+	"tour_add_title": "Add records in place",
+	"tour_add_body": "Every register has an Add button. The form opens right under the toolbar, pushing the list down, with Save and Cancel kept in view, so you never lose your place.",
+	"tour_field_help_title": "Field help",
+	"tour_field_help_body": "On: each field shows the kind of value it expects (a date, a CVSS score, an IP range), an example and its checks. Off: plain labels, with an (i) to open the help when you need it.",
+	"tour_customizer_title": "Form customizer",
+	"tour_customizer_body": "Administrators shape every Add and Edit form under Administration: rename fields, make them required, reorder them and add your own. Changes apply to the next form opened.",
+	"tour_hub_title": "API integrations",
+	"tour_hub_body": "Connect scanners, patch tools, asset inventories and threat feeds. Test a connection to see the raw answer and plain-language diagnostics, map its fields, then import.",
+	"tour_third_party_title": "Third-party governance",
+	"tour_third_party_body": "Track vendors by criticality, run reviews from questionnaire to approval with the evidence you relied on, and follow their findings into the Risk Register.",
+	"tour_dashboard_title": "Dashboard",
+	"tour_dashboard_body": "The dashboard sums up what you can see: risk trend, vulnerability aging, patch compliance and vendor tiers. Hover for details, click a legend to hide a series, and pick a domain at the top to narrow it.",
+	"tour_progress": "{current} of {total}",
+	"tour_next": "Next",
+	"tour_back": "Back",
+	"tour_done": "Finish",
+	"tour_skip": "Skip tour",
+	"tour_restart": "Restart product tour",
+	"tour_help_title": "Product tour",
+	"tour_help_body": "The short guided tour of the main areas, as shown on your first sign-in."
 }

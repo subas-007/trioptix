@@ -197,6 +197,9 @@ importers:
       bits-ui:
         specifier: ~2.24.3
         version: 2.24.3(@internationalized/date@3.12.4)(@sveltejs/kit@3.5.3(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.63.0(@typescript-eslint/types@8.76.0))(vite@8.4.5(@types/node@24.19.5)(jiti@2.7.0)))(svelte@5.63.0(@typescript-eslint/types@8.76.0))(typescript@6.0.3)(vite@8.4.5(@types/node@24.19.5)(jiti@2.7.0)))(svelte@5.63.0(@typescript-eslint/types@8.76.0))
+      driver.js:
+        specifier: ^1.14.0
+        version: 1.14.0
       sanitize-html:
         specifier: ~2.19.0
         version: 2.19.0
@@ -1287,6 +1290,9 @@ packages:
   dotenv@16.6.1:
     resolution: {integrity: sha512-uBq4egWHTcTt33a72vpSG0z3HnPuIl6NqYcTrKEg2azoEyl2hpW0zqlxysq2pK9HlDIHyHyakeYaYnSAwd8bow==}
     engines: {node: '>=12'}
+
+  driver.js@1.14.0:
+    resolution: {integrity: sha512-BnCFuNU8QO2rrYiDra43Ortx6D6chqMvEMF1q3fWQfsC3xNyCX4T1P1vZDTXTxGdtcXh2v5r11hxSpNLF3DJVw==}
 
   effect@3.22.6:
     resolution: {integrity: sha512-9BPRUonaI5QXfm7Ce64XuNtLGuCnOnc/1WtNohCArIPm2MWI9B4X7H4rbcF1hGxRb7pC0l9+7qoftkOfW0zfeg==}
@@ -3097,6 +3103,8 @@ snapshots:
       domhandler: 6.0.1
 
   dotenv@16.6.1: {}
+
+  driver.js@1.14.0: {}
 
   effect@3.22.6:
     dependencies:

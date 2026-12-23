@@ -35,7 +35,7 @@
 	const isOpen = (group: NavGroup) => mini || groupOpen(group, groupState, pathname);
 </script>
 
-<nav aria-label={m.nav_main()} class="flex h-full flex-col bg-surface">
+<nav aria-label={m.nav_main()} class="flex h-full flex-col bg-surface" data-tour="nav">
 	<a
 		href="/analytics"
 		class={['flex h-14 shrink-0 items-center border-b border-border', mini ? 'justify-center' : 'px-5']}
@@ -59,6 +59,7 @@
 						id="{idPrefix}-{group.id}"
 						aria-expanded={isOpen(group)}
 						aria-controls="{idPrefix}-{group.id}-items"
+						data-tour="nav-group-{group.id}"
 						onclick={() => ongroup(group.id)}
 						class="group-label flex w-full cursor-pointer items-center justify-between rounded-md hover:text-text"
 					>
