@@ -29,7 +29,8 @@
 		refs = {},
 		permissionOptions = [],
 		oncancel,
-		onsaved
+		onsaved,
+		sticky = false
 	}: {
 		urlModel: UrlModel;
 		mode: 'create' | 'edit';
@@ -40,6 +41,8 @@
 		permissionOptions?: Choice[];
 		oncancel?: () => void;
 		onsaved?: (msg: Msg) => void;
+		/** Inline drawers: Save and Cancel stay at the bottom of the screen while the form scrolls. */
+		sticky?: boolean;
 	} = $props();
 
 	const def = $derived(getModel(urlModel)!);
@@ -216,7 +219,14 @@
 			</div>{/if}
 	{/each}
 
-	<div class="flex justify-end gap-2 pt-2 sm:col-span-2">
+	<div
+		class={[
+			'flex justify-end gap-2 sm:col-span-2',
+			sticky
+				? 'sticky bottom-0 z-10 -mx-4 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6'
+				: 'pt-2'
+		]}
+	>
 		{#if oncancel}
 			<button type="button" class="btn-secondary" onclick={oncancel}>{m.cancel()}</button>
 		{/if}

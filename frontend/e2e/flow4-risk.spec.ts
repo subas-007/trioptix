@@ -15,7 +15,7 @@ test('a rated scenario shows in its heatmap cell', async ({ page }) => {
 		.getByRole('button', { name: /^Add asset/i })
 		.first()
 		.click();
-	let dialog = page.getByRole('dialog');
+	let dialog = page.locator('section[data-drawer]');
 	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(asset);
 	await pick(dialog, 'Domain', w.domain.name, w.domain.name);
 	await dialog.getByLabel('Type').selectOption({ label: 'Primary' });
@@ -31,7 +31,7 @@ test('a rated scenario shows in its heatmap cell', async ({ page }) => {
 		.getByRole('button', { name: /^Add risk assessment/i })
 		.first()
 		.click();
-	dialog = page.getByRole('dialog');
+	dialog = page.locator('section[data-drawer]');
 	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(assessment);
 	await pick(dialog, 'Perimeter', w.perimeter.name, w.perimeter.name);
 	await pick(dialog, 'Risk matrix', w.matrix.name.slice(0, 4), w.matrix.name);
@@ -43,7 +43,7 @@ test('a rated scenario shows in its heatmap cell', async ({ page }) => {
 
 	// A scenario, opened in its editor straight after it is added.
 	await page.getByRole('button', { name: 'Add risk scenario' }).click();
-	dialog = page.getByRole('dialog');
+	dialog = page.locator('section[data-drawer]');
 	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(scenario);
 	await dialog.getByRole('button', { name: 'Save' }).click();
 	await page.waitForURL(/\/risk-scenarios\/[0-9a-f-]{36}$/);

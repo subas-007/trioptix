@@ -13,7 +13,9 @@
 	import TextArea from '#lib/components/fields/TextArea.svelte';
 	import TextField from '#lib/components/fields/TextField.svelte';
 	import DeleteConfirmModal from '#lib/components/Modals/DeleteConfirmModal.svelte';
-	import GapControlModal from '#lib/components/Modals/GapControlModal.svelte';
+	import GapControlForm from '#lib/components/GapControlForm.svelte';
+	import InlineDrawer from '#lib/components/InlineDrawer.svelte';
+	import { drawers, toggleDrawer } from '#lib/utils/drawers.svelte.ts';
 	import { isDrawable } from '#lib/components/RiskMatrixGrid.svelte';
 	import { getModel, labelOf, type UrlModel } from '#lib/utils/crud.ts';
 	import type { GapMessage } from '#lib/utils/gap.ts';
@@ -26,7 +28,7 @@
 	 */
 	let { data } = $props();
 	let formElement = $state<HTMLFormElement | null>(null);
-	let gapOpen = $state(false);
+	const GAP = 'gap-drawer';
 	let deleteOpen = $state(false);
 
 	// svelte-ignore state_referenced_locally
@@ -254,7 +256,13 @@
 				/>
 				{#if canChange && rights.create_control}
 					<div>
-						<button type="button" class="btn-secondary" onclick={() => (gapOpen = true)}>
+						<button
+							type="button"
+							class="btn-secondary"
+							aria-expanded={drawers.active === GAP}
+							aria-controls={GAP}
+							onclick={() => toggleDrawer(GAP)}
+						>
 							{m.gap_open()}
 						</button>
 					</div>
@@ -323,17 +331,24 @@
 			</div>
 		{/if}
 	</form>
+	<!-- Outside the scenario form (forms do not nest). -->
+	{#if rights.create_control}
+		<InlineDrawer id={GAP} framed title={m.gap_title()} description={m.gap_body()}>
+			{#snippet children({ close })}
+				<GapControlForm
+					data={data.gapForm}
+					action="?/gap"
+					priorities={data.priorities}
+					oncancel={close}
+					onsaved={(msg) => {
+						close();
+						onGapSaved(msg);
+					}}
+				/>
+			{/snippet}
+		</InlineDrawer>
+	{/if}
 </div>
-
-{#if rights.create_control}
-	<GapControlModal
-		bind:open={gapOpen}
-		data={data.gapForm}
-		action="?/gap"
-		priorities={data.priorities}
-		onsaved={onGapSaved}
-	/>
-{/if}
 
 <DeleteConfirmModal
 	bind:open={deleteOpen}

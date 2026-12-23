@@ -8,7 +8,7 @@ export async function createAudit(page: Page, w: World, name: string): Promise<s
 		.getByRole('button', { name: /^Add audit/i })
 		.first()
 		.click();
-	const dialog = page.getByRole('dialog');
+	const dialog = page.locator('section[data-drawer]');
 	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
 	await pick(dialog, 'Perimeter', w.perimeter.name, w.perimeter.name);
 	await pick(dialog, 'Framework', w.framework.name.slice(0, 4), w.framework.name);

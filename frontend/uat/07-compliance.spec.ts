@@ -52,7 +52,7 @@ test('UAT-CMP-01 Create audit', async ({ page }) => {
 		.getByRole('button', { name: /^Add audit/ })
 		.first()
 		.click();
-	const dialog = page.getByRole('dialog');
+	const dialog = page.locator('section[data-drawer]');
 	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(Q1);
 	await pick(dialog, 'Perimeter', 'Office', 'Office network');
 	await pick(dialog, 'Framework', 'Demo', 'Demo Security Baseline');

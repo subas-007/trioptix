@@ -182,7 +182,7 @@ test('UAT-UI-08 Empty / loading / error / validation states', async ({ page }) =
 	await page.unroute('**/__data.json*');
 	// Validation: missing name keeps what was typed
 	await page.getByRole('button', { name: 'Add Applied control' }).first().click();
-	const dialog = page.getByRole('dialog');
+	const dialog = page.locator('section[data-drawer]');
 	await dialog.getByRole('textbox', { name: 'Description' }).fill('Kept after the error');
 	await dialog.getByRole('button', { name: 'Save' }).click();
 	await expect(dialog).toBeVisible();

@@ -8,7 +8,9 @@
 	import DetailView from '#lib/components/DetailView.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
-	import CreateModal from '#lib/components/Modals/CreateModal.svelte';
+	import InlineDrawer from '#lib/components/InlineDrawer.svelte';
+	import ModelForm from '#lib/components/ModelForm.svelte';
+	import { drawers, toggleDrawer } from '#lib/utils/drawers.svelte.ts';
 	import RiskHeatmap from '#lib/components/RiskHeatmap.svelte';
 	import RiskLevelChip from '#lib/components/RiskLevelChip.svelte';
 	import { isDrawable } from '#lib/components/RiskMatrixGrid.svelte';
@@ -25,7 +27,7 @@
 
 	type Stage = 'current' | 'residual';
 	let selected = $state<{ stage: Stage; probability: number; impact: number } | null>(null);
-	let createOpen = $state(false);
+	const DRAWER = 'scenario-drawer';
 
 	const scenarioDef = getModel('risk-scenarios')!;
 	const locked = $derived(Boolean(data.obj.is_locked));
@@ -72,7 +74,13 @@
 				{m.export_csv()}
 			</a>
 			{#if data.canAdd && !locked}
-				<button type="button" class="btn-secondary" onclick={() => (createOpen = true)}>
+				<button
+					type="button"
+					class="btn-secondary"
+					aria-expanded={drawers.active === DRAWER}
+					aria-controls={DRAWER}
+					onclick={() => toggleDrawer(DRAWER)}
+				>
 					{m.add_model({ name: m.model_riskscenario() })}
 				</button>
 			{/if}
@@ -133,6 +141,27 @@
 			<h2 id="scenarios-heading" class="border-b border-border px-4 py-3 text-base font-semibold text-text">
 				{m.model_riskscenario_plural()}
 			</h2>
+			{#if data.createForm && !locked}
+				<InlineDrawer id={DRAWER} title={m.add_model({ name: m.model_riskscenario() })}>
+					{#snippet children({ close })}
+						<ModelForm
+							urlModel="risk-scenarios"
+							mode="create"
+							data={data.createForm!}
+							action="?/create"
+							choices={data.choices}
+							refs={{ [String(data.obj.id)]: String(data.obj.name) }}
+							sticky
+							oncancel={close}
+							onsaved={(msg) => {
+								close();
+								toast.success(msg.text);
+								if (msg.id) goto(`/risk-scenarios/${msg.id}`);
+							}}
+						/>
+					{/snippet}
+				</InlineDrawer>
+			{/if}
 			{#if selected}
 				<ul
 					class="flex flex-wrap items-center gap-2 border-b border-border p-4"
@@ -208,14 +237,3 @@
 		<td class="h-11 px-4 text-text">{formatValue(col('treatment'), scenario.treatment, data.choices)}</td>
 	</tr>
 {/snippet}
-
-{#if data.createForm}
-	<CreateModal
-		bind:open={createOpen}
-		urlModel="risk-scenarios"
-		data={data.createForm}
-		choices={data.choices}
-		refs={{ [String(data.obj.id)]: String(data.obj.name) }}
-		onsaved={(id) => id && goto(`/risk-scenarios/${id}`)}
-	/>
-{/if}

@@ -33,7 +33,7 @@ test('UAT-RSK-01 Create risk assessment', async ({ page }) => {
 		.getByRole('button', { name: /^Add risk assessment/i })
 		.first()
 		.click();
-	const dialog = page.getByRole('dialog');
+	const dialog = page.locator('section[data-drawer]');
 	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(RA_NAME);
 	await pick(dialog, 'Perimeter', 'Office', 'Office network');
 	await pick(dialog, 'Risk matrix', 'Demo', /Demo 5x5/);
@@ -199,7 +199,7 @@ test('UAT-RSK-08 Gap → control from scenario', async ({ page }) => {
 	await login(page, demo.analyst);
 	await page.goto(`/risk-scenarios/${scenarioId}`);
 	await page.getByRole('button', { name: 'Create control from gap' }).click();
-	const dialog = page.getByRole('dialog');
+	const dialog = page.locator('section[data-drawer]');
 	const name = `Offline backups ${RUN}`;
 	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
 	await dialog.getByRole('button', { name: 'Create and link' }).click();

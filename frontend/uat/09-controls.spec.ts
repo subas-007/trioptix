@@ -49,7 +49,7 @@ test('UAT-CTL-01 Create from reference control', async ({ page }) => {
 		.getByRole('button', { name: /^Add Applied control/ })
 		.first()
 		.click();
-	const dialog = page.getByRole('dialog');
+	const dialog = page.locator('section[data-drawer]');
 	await pick(dialog, 'Domain', 'Corp', CORP);
 	await pick(dialog, 'Reference control', 'Multi', /Multi-factor authentication/);
 	const name = dialog.getByRole('textbox', { name: 'Name', exact: true });
@@ -214,7 +214,7 @@ test('UAT-CTL-08 Gap → control from audit', async ({ page }) => {
 	await page.getByRole('button', { name: 'Save', exact: true }).click();
 	await expect(page.getByText('Changes saved.')).toBeVisible();
 	await page.getByRole('button', { name: 'Create control from gap' }).click();
-	const dialog = page.getByRole('dialog');
+	const dialog = page.locator('section[data-drawer]');
 	const name = `Name owners ${RUN}`;
 	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
 	await pick(dialog, 'Owners', demo.analyst, demo.analyst);

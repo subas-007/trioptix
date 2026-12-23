@@ -120,7 +120,7 @@ test('UAT-AST-06 Unique asset name', async ({ page }) => {
 		.getByRole('button', { name: /^Add asset/i })
 		.first()
 		.click();
-	const dialog = page.getByRole('dialog');
+	const dialog = page.locator('section[data-drawer]');
 	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(`payroll DATA ${RUN}`);
 	await pick(dialog, 'Domain', 'Corp', 'Demo – Corp IT');
 	await dialog.getByRole('combobox', { name: 'Type', exact: true }).selectOption('PR');

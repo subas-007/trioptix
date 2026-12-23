@@ -1,5 +1,7 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import Eye from '@lucide/svelte/icons/eye';
+	import Plus from '@lucide/svelte/icons/plus';
 	import ListFilter from '@lucide/svelte/icons/list-filter';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -16,6 +18,7 @@
 	import ErrorBanner from './ErrorBanner.svelte';
 	import LoadingSkeleton from './LoadingSkeleton.svelte';
 	import DeleteConfirmModal from './Modals/DeleteConfirmModal.svelte';
+	import { drawers, openDrawer, toggleDrawer } from '#lib/utils/drawers.svelte.ts';
 
 	/** The generic list (Spec §11.2): server search, filters, sort and pagination through the URL. */
 	let {
@@ -28,7 +31,8 @@
 		canAdd,
 		exportHref,
 		ignoredFilters = [],
-		onadd
+		addId = 'create-drawer',
+		creator
 	}: {
 		urlModel: UrlModel;
 		rows: Page<ApiObject> | null;
@@ -41,8 +45,12 @@
 		exportHref: string;
 		/** URL filters the server did not apply (a domain the user can't see): no chip for them. */
 		ignoredFilters?: string[];
-		onadd: () => void;
+		/** The inline creation drawer the Add button opens (release 2, request 1). */
+		addId?: string;
+		/** The drawer itself, between the toolbar and the rows, so it pushes the rows down. */
+		creator?: Snippet;
 	} = $props();
+	const addOpen = $derived(drawers.active === addId);
 
 	const def = $derived(getModel(urlModel)!);
 	const params = $derived(page.url.searchParams);
@@ -214,7 +222,14 @@
 				<a class="btn-secondary" href={exportHref} download>{m.export_csv()}</a>
 			{/if}
 			{#if canAdd}
-				<button type="button" class="btn-primary" onclick={onadd}>
+				<button
+					type="button"
+					class="btn-primary"
+					aria-expanded={addOpen}
+					aria-controls={addId}
+					onclick={() => toggleDrawer(addId)}
+				>
+					<Plus aria-hidden="true" class={['size-4 transition-transform', addOpen && 'rotate-45']} />
 					{m.add_model({ name: def.singular() })}
 				</button>
 			{/if}
@@ -256,6 +271,8 @@
 		{/if}
 	</div>
 
+	{#if canAdd}{@render creator?.()}{/if}
+
 	{#if loadError}
 		<div class="p-4">
 			<ErrorBanner messages={loadError} onretry={() => goto(page.url.href, { refreshAll: true })} />
@@ -275,7 +292,7 @@
 				body={canAdd ? m.empty_can_add() : m.empty_cannot_add()}
 			>
 				{#snippet action()}
-					{#if canAdd}<button type="button" class="btn-primary" onclick={onadd}>
+					{#if canAdd && !addOpen}<button type="button" class="btn-primary" onclick={() => openDrawer(addId)}>
 							{m.add_model({ name: def.singular() })}
 						</button>{/if}
 				{/snippet}
