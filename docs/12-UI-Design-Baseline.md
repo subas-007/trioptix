@@ -41,6 +41,8 @@ Re-tuned to the logo on 2026-12-23: actions use the logo's blue, text its navy. 
 | page | `#F2F5FA` | app background |
 | surface | `#FFFFFF` | cards (with a faint shadow), sidebar, top bar |
 
+Statuses in lists and on detail pages are coloured labels by meaning (`src/lib/utils/status.ts`): green done or healthy, blue under way, amber waiting or weakened, red a problem, grey not started or retired.
+
 Status and risk colours are unchanged (Low `#DCFCE7/#166534`, Medium `#FEF9C3/#854D0E`, High `#FFEDD5/#9A3412`, Critical `#FEE2E2/#991B1B`) and are always paired with a text label (NFR-A11Y-02).
 
 Type: Space Grotesk for headings, Inter for everything else. Dark theme is still to be derived from these tokens in Phase 1 (task 1.7).

@@ -95,111 +95,128 @@
 	function fieldErrors(name: string): string[] | undefined {
 		return ($errors as Record<string, string[] | undefined>)[name];
 	}
+
+	/** Two columns (UI review): short fields side by side; long text, lists and explained fields across. */
+	const WIDE_KINDS = new Set(['textarea', 'm2m', 'codenames', 'references']);
+	function fieldSpan(field: FieldDef): string {
+		return WIDE_KINDS.has(field.kind ?? '') || field.hint ? 'sm:col-span-2' : '';
+	}
 </script>
 
-<form method="POST" {action} {@attach fromAction(enhance)} novalidate class="flex flex-col gap-4">
+<form
+	method="POST"
+	{action}
+	{@attach fromAction(enhance)}
+	novalidate
+	class="grid grid-cols-1 gap-x-4 gap-y-4 sm:grid-cols-2"
+>
 	{#if $message?.type === 'error'}
-		<ErrorBanner messages={$message.text} />
+		<div class="sm:col-span-2"><ErrorBanner messages={$message.text} /></div>
 	{/if}
 
 	{#each fields as field (field.name)}
-		{#if !isShown(field, $form)}
-			<!-- not applicable to the current values (showIf) -->
-		{:else if field.kind === 'textarea'}
-			<TextArea
-				name={field.name}
-				label={field.label()}
-				bind:value={$form[field.name]}
-				errors={fieldErrors(field.name)}
-				hint={field.hint?.()}
-				required={field.required}
-			/>
-		{:else if field.kind === 'select'}
-			<Select
-				name={field.name}
-				label={field.label()}
-				bind:value={$form[field.name]}
-				options={choices[field.choices ?? ''] ?? []}
-				errors={fieldErrors(field.name)}
-				hint={field.hint?.()}
-				required={field.required}
-			/>
-		{:else if field.kind === 'checkbox'}
-			<Checkbox
-				name={field.name}
-				label={field.label()}
-				bind:checked={$form[field.name] as boolean}
-				errors={fieldErrors(field.name)}
-				hint={field.hint?.()}
-			/>
-		{:else if field.kind === 'date'}
-			<DateField
-				name={field.name}
-				label={field.label()}
-				bind:value={$form[field.name] as string}
-				errors={fieldErrors(field.name)}
-				hint={field.hint?.()}
-				required={field.required}
-			/>
-		{:else if field.kind === 'number'}
-			<NumberField
-				name={field.name}
-				label={field.label()}
-				bind:value={$form[field.name] as number}
-				errors={fieldErrors(field.name)}
-				hint={field.hint?.()}
-				required={field.required}
-				min={field.shape === 'hours' ? 0 : undefined}
-			/>
-		{:else if field.kind === 'references'}
-			<ReferencesField
-				name={field.name}
-				label={field.label()}
-				bind:value={$form[field.name] as string}
-				errors={fieldErrors(field.name)}
-				hint={field.hint?.()}
-			/>
-		{:else if field.kind === 'fk' || field.kind === 'm2m'}
-			<AutocompleteSelect
-				name={field.name}
-				label={field.label()}
-				multiple={field.kind === 'm2m'}
-				bind:value={$form[field.name]}
-				endpoint={endpointFor(field)}
-				toOption={optionFor(field)}
-				onpick={fillFrom(field)}
-				{refs}
-				errors={fieldErrors(field.name)}
-				hint={field.hint?.()}
-				required={field.required}
-			/>
-		{:else if field.kind === 'codenames'}
-			<AutocompleteSelect
-				name={field.name}
-				label={field.label()}
-				multiple
-				bind:value={$form[field.name]}
-				options={permissionOptions}
-				errors={fieldErrors(field.name)}
-				hint={field.hint?.()}
-				required={field.required}
-			/>
-		{:else}
-			<TextField
-				name={field.name}
-				label={field.label()}
-				type={field.kind === 'email' ? 'email' : field.kind === 'password' ? 'password' : 'text'}
-				autocomplete={field.kind === 'password' ? 'new-password' : field.kind === 'email' ? 'off' : undefined}
-				maxlength={field.maxLength}
-				bind:value={$form[field.name]}
-				errors={fieldErrors(field.name)}
-				hint={field.hint?.()}
-				required={field.required}
-			/>
-		{/if}
+		<!-- A field not applicable to the current values (showIf) is left out. -->
+		{#if isShown(field, $form)}<div class={fieldSpan(field)}>
+				{#if field.kind === 'textarea'}
+					<TextArea
+						name={field.name}
+						label={field.label()}
+						bind:value={$form[field.name]}
+						errors={fieldErrors(field.name)}
+						hint={field.hint?.()}
+						required={field.required}
+					/>
+				{:else if field.kind === 'select'}
+					<Select
+						name={field.name}
+						label={field.label()}
+						bind:value={$form[field.name]}
+						options={choices[field.choices ?? ''] ?? []}
+						errors={fieldErrors(field.name)}
+						hint={field.hint?.()}
+						required={field.required}
+					/>
+				{:else if field.kind === 'checkbox'}
+					<Checkbox
+						name={field.name}
+						label={field.label()}
+						bind:checked={$form[field.name] as boolean}
+						errors={fieldErrors(field.name)}
+						hint={field.hint?.()}
+					/>
+				{:else if field.kind === 'date'}
+					<DateField
+						name={field.name}
+						label={field.label()}
+						bind:value={$form[field.name] as string}
+						errors={fieldErrors(field.name)}
+						hint={field.hint?.()}
+						required={field.required}
+					/>
+				{:else if field.kind === 'number'}
+					<NumberField
+						name={field.name}
+						label={field.label()}
+						bind:value={$form[field.name] as number}
+						errors={fieldErrors(field.name)}
+						hint={field.hint?.()}
+						required={field.required}
+						min={field.shape === 'hours' ? 0 : undefined}
+					/>
+				{:else if field.kind === 'references'}
+					<ReferencesField
+						name={field.name}
+						label={field.label()}
+						bind:value={$form[field.name] as string}
+						errors={fieldErrors(field.name)}
+						hint={field.hint?.()}
+					/>
+				{:else if field.kind === 'fk' || field.kind === 'm2m'}
+					<AutocompleteSelect
+						name={field.name}
+						label={field.label()}
+						multiple={field.kind === 'm2m'}
+						bind:value={$form[field.name]}
+						endpoint={endpointFor(field)}
+						toOption={optionFor(field)}
+						onpick={fillFrom(field)}
+						{refs}
+						errors={fieldErrors(field.name)}
+						hint={field.hint?.()}
+						required={field.required}
+					/>
+				{:else if field.kind === 'codenames'}
+					<AutocompleteSelect
+						name={field.name}
+						label={field.label()}
+						multiple
+						bind:value={$form[field.name]}
+						options={permissionOptions}
+						errors={fieldErrors(field.name)}
+						hint={field.hint?.()}
+						required={field.required}
+					/>
+				{:else}
+					<TextField
+						name={field.name}
+						label={field.label()}
+						type={field.kind === 'email' ? 'email' : field.kind === 'password' ? 'password' : 'text'}
+						autocomplete={field.kind === 'password'
+							? 'new-password'
+							: field.kind === 'email'
+								? 'off'
+								: undefined}
+						maxlength={field.maxLength}
+						bind:value={$form[field.name]}
+						errors={fieldErrors(field.name)}
+						hint={field.hint?.()}
+						required={field.required}
+					/>
+				{/if}
+			</div>{/if}
 	{/each}
 
-	<div class="flex justify-end gap-2 pt-2">
+	<div class="flex justify-end gap-2 pt-2 sm:col-span-2">
 		{#if oncancel}
 			<button type="button" class="btn-secondary" onclick={oncancel}>{m.cancel()}</button>
 		{/if}

@@ -125,6 +125,10 @@ test('UAT-CMP-05 Implementation groups', async ({ page }) => {
 	await login(page, demo.manager);
 	await page.goto(`/compliance-assessments/${q1}`);
 	await expect(page.getByRole('main')).not.toContainText('ACC-2');
+	// The groups are one line ("Implementation groups  Core") until Change opens them.
+	const region = page.getByRole('region', { name: 'Implementation groups' });
+	await expect(region).toContainText('Core');
+	await region.getByRole('button', { name: 'Change' }).click();
 	const groups = page.getByRole('group', { name: 'Implementation groups' });
 	await groups.getByRole('checkbox', { name: /Advanced/ }).check();
 	await page

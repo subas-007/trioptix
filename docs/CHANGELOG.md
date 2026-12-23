@@ -27,6 +27,28 @@ The product owner found the menu cluttered and the look plain. The review (sign-
 
 **Checks for steps 1–2:** svelte-check, eslint, prettier, 150 unit tests; UAT on a fresh stack 131 passed, 2 skipped (the manual cases); E2E flows 12 passed.
 
+**Step 3 — detail pages, audit, dashboard, forms**
+- Detail pages (the shared detail view):
+  - the status shows as a coloured label beside the heading;
+  - Edit is the main button and Delete a quiet red one;
+  - filled fields run in two columns, with long text across both;
+  - empty fields fold under one line ("17 empty fields").
+- Audit page:
+  - Implementation groups is one line showing the current choice, with *Change* to open the boxes;
+  - the requirements are one table with its column headings once, each section a heading row;
+  - requirement statuses are coloured labels.
+- Dashboard:
+  - each *Needs attention* tile has an icon and, while its count is above zero, a colour for its kind of news (red overdue or expired, orange high risk, amber due soon, blue yours);
+  - the welcome is a heading, no longer a box.
+- Forms: two columns, with short fields side by side and long text, lists and explained fields across. The create dialog is wider; the edit page too.
+
+**Decisions**
+1. The audit's own actions (Export CSV, Assignments, Mark as done, Lock) stay buttons, not a "More" menu: they are one click, and the UAT cases use them by name. Edit is now the main button and Delete a quiet one, which takes most of the weight out of the row.
+2. The bar lists (audits by status, controls by status) keep one colour: the label names each bar and the bars compare amounts; colours per status would add nothing a reader needs.
+3. Forms are not split into titled sections: that needs a grouping for each of the 20 models in the registry. The two columns already halve the length.
+
+**Checks for step 3:** svelte-check, eslint, prettier, 150 unit tests; UAT on a fresh stack 131 passed, 2 skipped; E2E flows 12 passed. The UAT log is still the one from 0b73b19: the results did not change.
+
 ## Product name follows the logo — 2026-12-23
 
 **Done**

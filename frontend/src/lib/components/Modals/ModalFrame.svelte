@@ -8,15 +8,26 @@
 		open = $bindable(false),
 		title,
 		description,
+		wide = false,
 		children
-	}: { open?: boolean; title: string; description?: string; children: Snippet } = $props();
+	}: {
+		open?: boolean;
+		title: string;
+		description?: string;
+		/** A form in two columns (create dialogs) needs the room. */
+		wide?: boolean;
+		children: Snippet;
+	} = $props();
 </script>
 
 <Dialog.Root bind:open>
 	<Dialog.Portal>
 		<Dialog.Overlay class="fixed inset-0 z-40 bg-scrim" />
 		<Dialog.Content
-			class="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-xl"
+			class={[
+				'fixed top-1/2 left-1/2 z-50 max-h-[90vh] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-xl',
+				wide ? 'w-[min(48rem,calc(100vw-2rem))]' : 'w-[min(36rem,calc(100vw-2rem))]'
+			]}
 		>
 			<div class="mb-4 flex items-start justify-between gap-4">
 				<div>

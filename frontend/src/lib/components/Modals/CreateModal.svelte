@@ -31,7 +31,7 @@
 	const def = $derived(getModel(urlModel)!);
 </script>
 
-<ModalFrame bind:open title={m.add_model({ name: def.singular() })}>
+<ModalFrame bind:open wide title={m.add_model({ name: def.singular() })}>
 	{#key urlModel}
 		<ModelForm
 			{urlModel}

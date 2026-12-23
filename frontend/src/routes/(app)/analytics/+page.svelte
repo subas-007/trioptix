@@ -1,4 +1,12 @@
 <script lang="ts">
+	import type { Component } from 'svelte';
+	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import AlarmClock from '@lucide/svelte/icons/alarm-clock';
+	import FileClock from '@lucide/svelte/icons/file-clock';
+	import FileX from '@lucide/svelte/icons/file-x';
+	import ListChecks from '@lucide/svelte/icons/list-checks';
+	import TriangleExclamationPoint from '@lucide/svelte/icons/triangle-exclamation-point';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
@@ -50,11 +58,20 @@
 		data.choices.auditStatus.find((c) => c.value === value)?.label ?? value;
 	const controlStatus = (value: string) =>
 		data.choices.controlStatus.find((c) => c.value === value)?.label ?? value;
+
+	/** A tile's colour by its kind of news, shown only while there is something to see. */
+	type Tone = 'critical' | 'high' | 'medium' | 'info';
+	const TONES: Record<Tone, { edge: string; chip: string }> = {
+		critical: { edge: 'border-l-critical-fg', chip: 'bg-critical-bg text-critical-fg' },
+		high: { edge: 'border-l-high-fg', chip: 'bg-high-bg text-high-fg' },
+		medium: { edge: 'border-l-medium-fg', chip: 'bg-medium-bg text-medium-fg' },
+		info: { edge: 'border-l-primary', chip: 'bg-primary-subtle text-primary-hover' }
+	};
 </script>
 
 <div class="flex flex-col gap-6">
-	<section aria-labelledby="welcome-heading" class="card p-6">
-		<h2 id="welcome-heading" class="text-base font-semibold text-text">
+	<section aria-labelledby="welcome-heading">
+		<h2 id="welcome-heading" class="text-xl font-semibold text-text">
 			{m.dashboard_welcome({ name: data.user.first_name || data.user.email })}
 		</h2>
 		<p class="mt-1 text-sm text-text-muted">
@@ -79,16 +96,44 @@
 				{@render tile(
 					m.dashboard_overdue_controls(),
 					o.controls.overdue.count,
-					'/applied-controls?overdue=true'
+					'/applied-controls?overdue=true',
+					'critical',
+					AlarmClock
 				)}
-				{@render tile(m.dashboard_high_risks(), o.risks.high.count, '/risk-scenarios?high=true')}
-				{@render tile(m.dashboard_expired_evidence(), o.evidences.expired, '/evidences?expired=true')}
-				{@render tile(m.dashboard_expiring_evidence(), o.evidences.expiring_30d, '/evidences?expiring=true')}
-				{@render tile(m.dashboard_my_assignments(), o.assignments.mine.count, '/my-assignments')}
+				{@render tile(
+					m.dashboard_high_risks(),
+					o.risks.high.count,
+					'/risk-scenarios?high=true',
+					'high',
+					TriangleExclamationPoint
+				)}
+				{@render tile(
+					m.dashboard_expired_evidence(),
+					o.evidences.expired,
+					'/evidences?expired=true',
+					'critical',
+					FileX
+				)}
+				{@render tile(
+					m.dashboard_expiring_evidence(),
+					o.evidences.expiring_30d,
+					'/evidences?expiring=true',
+					'medium',
+					FileClock
+				)}
+				{@render tile(
+					m.dashboard_my_assignments(),
+					o.assignments.mine.count,
+					'/my-assignments',
+					'info',
+					ListChecks
+				)}
 				{@render tile(
 					m.dashboard_upcoming_controls(),
 					o.controls.upcoming.count,
-					'/applied-controls?upcoming=true'
+					'/applied-controls?upcoming=true',
+					'medium',
+					CalendarClock
 				)}
 			</ul>
 		</section>
@@ -282,11 +327,33 @@
 	{/if}
 </div>
 
-{#snippet tile(label: string, count: number, href: string)}
+{#snippet tile(label: string, count: number, href: string, tone: Tone, Icon: Component)}
+	<!-- The colour is a hint; the label and the number say it all (NFR-A11Y-02). -->
 	<li>
-		<a class="card flex h-full flex-col gap-1 p-4 hover:border-primary" {href}>
-			<span class="text-sm font-medium text-text-muted">{label}</span>
-			<span class="font-heading text-2xl font-semibold text-text tabular-nums">{count}</span>
+		<a
+			class={[
+				'card group flex h-full items-start gap-3 border-l-4 p-4 transition-colors hover:border-primary',
+				count ? TONES[tone].edge : 'border-l-border'
+			]}
+			{href}
+		>
+			<span
+				aria-hidden="true"
+				class={[
+					'flex size-9 shrink-0 items-center justify-center rounded-md',
+					count ? TONES[tone].chip : 'bg-page text-text-muted'
+				]}
+			>
+				<Icon class="size-4.5" />
+			</span>
+			<span class="flex min-w-0 flex-1 flex-col gap-1">
+				<span class="text-sm font-medium text-text-muted">{label}</span>
+				<span class="font-heading text-2xl font-semibold text-text tabular-nums">{count}</span>
+			</span>
+			<ChevronRight
+				aria-hidden="true"
+				class="size-4 self-center text-text-muted transition-transform group-hover:translate-x-0.5"
+			/>
 		</a>
 	</li>
 {/snippet}

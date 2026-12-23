@@ -4,7 +4,7 @@
 	let { data } = $props();
 </script>
 
-<section class="card max-w-2xl p-6">
+<section class="card max-w-4xl p-6">
 	{#key data.urlModel + data.form.id}
 		<ModelForm
 			urlModel={data.urlModel}

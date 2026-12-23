@@ -159,6 +159,16 @@
 	"deactivate": "Deactivate",
 	"activate": "Activate",
 	"detail_fields": "Details",
+	"detail_empty_fields": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} empty field",
+				"countPlural=*": "{count} empty fields"
+			}
+		}
+	],
 	"settings_title": "Settings",
 	"settings_general": "General",
 	"settings_feature_flags": "Feature flags",
@@ -311,6 +321,7 @@
 	"ca_unlock": "Unlock",
 	"ca_results_title": "Results",
 	"ca_groups_title": "Implementation groups",
+	"ca_groups_change": "Change",
 	"ca_groups_hint": "Only requirements in the selected groups count. Changing the selection keeps every answer.",
 	"ca_sections_title": "Sections",
 	"ca_requirements_title": "Requirements",

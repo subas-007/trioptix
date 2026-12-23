@@ -11,6 +11,7 @@
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
 	import ConfirmModal from '#lib/components/Modals/ConfirmModal.svelte';
 	import ResultBadge from '#lib/components/ResultBadge.svelte';
+	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import Checkbox from '#lib/components/fields/Checkbox.svelte';
 	import type { AuditSection } from '#lib/utils/tree.ts';
 
@@ -25,6 +26,8 @@
 	let forceForm = $state<HTMLFormElement | null>(null);
 	let forceError = $state<string | null>(null);
 	let savingGroups = $state(false);
+	/** The groups are a setting: one line until the user chooses to change them (UI review). */
+	let groupsOpen = $state(false);
 	// svelte-ignore state_referenced_locally
 	let chosenGroups = $state<string[]>(
 		(data.obj.selected_implementation_groups as string[] | null) ?? data.groups.map((g) => g.ref_id)
@@ -38,6 +41,11 @@
 	const actionError = $derived(form && 'actionError' in form ? String(form.actionError) : null);
 	const resultError = $derived(form && 'resultError' in form ? String(form.resultError) : null);
 	const INDENT = ['', 'pl-8', 'pl-12', 'pl-16'];
+	const savedGroups = $derived(
+		((data.obj.selected_implementation_groups as string[] | null) ?? data.groups.map((g) => g.ref_id))
+			.map((id) => data.groups.find((g) => g.ref_id === id)?.name ?? id)
+			.join(', ')
+	);
 
 	$effect(() => {
 		if (form && 'doneBlocked' in form) {
@@ -125,13 +133,26 @@
 		</section>
 
 		{#if data.groups.length}
-			<section aria-labelledby="groups-heading" class="card p-6">
-				<h2 id="groups-heading" class="text-base font-semibold text-text">{m.ca_groups_title()}</h2>
-				<p class="mt-1 mb-4 text-sm text-text-muted">{m.ca_groups_hint()}</p>
+			<section aria-labelledby="groups-heading" class="card">
+				<div class="flex flex-wrap items-center gap-3 px-4 py-3">
+					<h2 id="groups-heading" class="text-base font-semibold text-text">{m.ca_groups_title()}</h2>
+					<span class="flex-1 text-sm text-text-muted">{savedGroups || m.none()}</span>
+					<button
+						type="button"
+						class="btn-secondary h-8"
+						aria-expanded={groupsOpen}
+						aria-controls="groups-form"
+						onclick={() => (groupsOpen = !groupsOpen)}
+					>
+						{groupsOpen ? m.close() : canChange ? m.ca_groups_change() : m.view()}
+					</button>
+				</div>
 				<form
+					id="groups-form"
+					hidden={!groupsOpen}
 					method="POST"
 					action="?/groups"
-					class="flex flex-col gap-4"
+					class="flex flex-col gap-4 border-t border-border p-4"
 					{@attach fromAction(enhance, () => () => {
 						savingGroups = true;
 						return async ({ result, update }) => {
@@ -143,6 +164,7 @@
 						};
 					})}
 				>
+					<p class="text-sm text-text-muted">{m.ca_groups_hint()}</p>
 					<fieldset disabled={!canChange} class="flex flex-wrap gap-x-6 gap-y-2">
 						<legend class="sr-only">{m.ca_groups_title()}</legend>
 						{#each data.groups as group (group.ref_id)}
@@ -246,32 +268,37 @@
 						body={m.empty_filtered()}
 					/>
 				{:else}
-					{#each shown as section (section.node.id)}
-						<h3
-							id="section-{section.node.id}"
-							class="scroll-mt-4 bg-page px-4 py-3 text-sm font-semibold text-text"
-						>
-							{section.node.ref_id}
-							{section.node.name}
-						</h3>
-						<div class="relative overflow-x-auto">
-							<table class="w-full text-left text-sm">
-								<thead class="border-b border-border bg-page text-text-muted">
-									<tr>
-										<th scope="col" class="h-10 px-4 font-medium">{m.ca_requirement()}</th>
-										<th scope="col" class="h-10 w-52 px-4 font-medium">{m.ca_result()}</th>
-										<th scope="col" class="h-10 px-4 font-medium">{m.f_status()}</th>
-										<th scope="col" class="h-10 px-4 font-medium">{m.metric_score()}</th>
-									</tr>
-								</thead>
+					<!-- One table: its column headings once, each section a group of rows under its own heading row. -->
+					<div class="relative overflow-x-auto">
+						<table class="w-full text-left text-sm">
+							<thead class="border-b border-border bg-page text-text-muted">
+								<tr>
+									<th scope="col" class="h-10 px-4 font-medium">{m.ca_requirement()}</th>
+									<th scope="col" class="h-10 w-52 px-4 font-medium">{m.ca_result()}</th>
+									<th scope="col" class="h-10 px-4 font-medium">{m.f_status()}</th>
+									<th scope="col" class="h-10 px-4 font-medium">{m.metric_score()}</th>
+								</tr>
+							</thead>
+							{#each shown as section (section.node.id)}
 								<tbody>
+									<tr class="border-b border-border bg-page/60">
+										<th
+											id="section-{section.node.id}"
+											scope="colgroup"
+											colspan="4"
+											class="h-10 scroll-mt-4 px-4 font-heading text-sm font-semibold text-text"
+										>
+											{section.node.ref_id}
+											{section.node.name}
+										</th>
+									</tr>
 									{#each section.rows as row (row.node.id)}
 										{@render requirementRow(row, row.node.assessment)}
 									{/each}
 								</tbody>
-							</table>
-						</div>
-					{/each}
+							{/each}
+						</table>
+					</div>
 				{/if}
 			</section>
 		</div>
@@ -335,7 +362,11 @@
 				{/if}
 			{/if}
 		</td>
-		<td class="h-11 px-4 text-text">{ra && row.node.assessable ? statusLabel(ra.status) : ''}</td>
+		<td class="h-11 px-4 text-text">
+			{#if ra && row.node.assessable}
+				<StatusBadge value={ra.status} label={statusLabel(ra.status)} />
+			{/if}
+		</td>
 		<td class="h-11 px-4 text-text">
 			{#if ra && row.node.assessable}{ra.is_scored && ra.score !== null ? ra.score : m.none()}{/if}
 		</td>
