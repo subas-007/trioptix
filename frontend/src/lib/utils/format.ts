@@ -144,3 +144,8 @@ export function formatBytes(value: unknown): string {
 		maximumFractionDigits: unit === 0 ? 0 : 1
 	}).format(size);
 }
+
+/** "Max Manager <max@corp.test>, Ana <ana@corp.test>" → "Max Manager, Ana": a list shows people by name. */
+export function withoutEmails(text: string): string {
+	return text.replace(/\s*<[^<>\s]+@[^<>\s]+>/g, '');
+}

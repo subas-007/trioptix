@@ -1,11 +1,16 @@
 <script lang="ts">
+	import Eye from '@lucide/svelte/icons/eye';
+	import ListFilter from '@lucide/svelte/icons/list-filter';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import Trash2 from '@lucide/svelte/icons/trash-2';
 	import { goto } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getModel, labelOf, rowCan, type ColumnDef, type UrlModel } from '#lib/utils/crud.ts';
-	import { formatValue, valueAt } from '#lib/utils/format.ts';
+	import { formatValue, valueAt, withoutEmails } from '#lib/utils/format.ts';
 	import type { RiskLevel } from '#lib/utils/risk.ts';
 	import RiskLevelChip from './RiskLevelChip.svelte';
+	import StatusBadge from './StatusBadge.svelte';
 	import type { ApiObject, Choice, Page } from '#lib/types.ts';
 	import EmptyState from './EmptyState.svelte';
 	import ErrorBanner from './ErrorBanner.svelte';
@@ -50,6 +55,14 @@
 		def.filters.filter((f) => params.get(f.field) && !ignoredFilters.includes(f.field))
 	);
 	const loading = $derived(navigating.to?.url.pathname === page.url.pathname);
+	/** The first filters stay in the toolbar; the rest open under "More filters" (UI review). */
+	const SHOWN_FILTERS = 2;
+	const mainFilters = $derived(def.filters.slice(0, SHOWN_FILTERS));
+	const moreFilters = $derived(def.filters.slice(SHOWN_FILTERS));
+	const moreActive = $derived(moreFilters.filter((f) => params.get(f.field)).length);
+	let moreOpen = $state(false);
+	// Open while one of its filters is set, so what narrows the list is never hidden.
+	const showMore = $derived(moreOpen || moreActive > 0);
 
 	let search = $state(page.url.searchParams.get('search') ?? '');
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -100,6 +113,39 @@
 		return def.openAt ? def.openAt(row) : `/${urlModel}/${row.id}`;
 	}
 
+	/** In a list a person is their name; the email stays on the detail page. */
+	function cellText(col: ColumnDef, row: ApiObject): string {
+		const text = formatValue(col, valueAt(row, col.field), choices);
+		return col.kind === 'fk' || col.kind === 'm2m' ? withoutEmails(text) : text;
+	}
+
+	/** `status`, or a status worked out from it (`effective_status`). */
+	const isStatus = (col: ColumnDef) => /(^|_)status$/.test(col.field) && col.kind === 'choice';
+
+	/**
+	 * Free text wraps (and keeps room for a few words); names wrap between words; short
+	 * values (dates, numbers, choices) stay on one line.
+	 */
+	function cellWidth(col: ColumnDef, i: number): string {
+		if (i === 0) return 'whitespace-nowrap';
+		if (!col.kind || col.kind === 'text') return 'min-w-44';
+		if (col.kind === 'm2m' || col.kind === 'fk') return 'min-w-32';
+		return 'whitespace-nowrap';
+	}
+
+	/** The warning word, unless the badge already says it ("Expired (expired)"). */
+	function dangerSuffix(col: ColumnDef, row: ApiObject): string {
+		const label = col.danger?.label() ?? '';
+		return isStatus(col) && cellText(col, row).toLowerCase() === label.toLowerCase() ? '' : label;
+	}
+
+	/** A click anywhere on a row opens it; links and buttons in the row keep their own action. */
+	function openRow(event: MouseEvent, row: ApiObject) {
+		const target = event.target as HTMLElement;
+		if (target.closest('a, button, input, select, label') || window.getSelection()?.toString()) return;
+		void goto(rowHref(row));
+	}
+
 	/** A column whose `danger` flag is set on this row (e.g. an overdue ETA). */
 	function flagged(col: ColumnDef, row: ApiObject): boolean {
 		return Boolean(col.danger && row[col.danger.field]);
@@ -124,7 +170,7 @@
 				/>
 			</div>
 		{/if}
-		{#each def.filters as filter (filter.field)}
+		{#snippet filterSelect(filter: (typeof def.filters)[number])}
 			<div>
 				<label class="sr-only" for="filter-{filter.field}">{m.filter_by({ name: filter.label() })}</label>
 				<select
@@ -144,7 +190,25 @@
 					{/if}
 				</select>
 			</div>
+		{/snippet}
+		{#each mainFilters as filter (filter.field)}
+			{@render filterSelect(filter)}
 		{/each}
+		{#if moreFilters.length}
+			<button
+				type="button"
+				class="btn-secondary"
+				aria-expanded={showMore}
+				aria-controls="list-more-filters"
+				onclick={() => (moreOpen = !showMore)}
+			>
+				<ListFilter aria-hidden="true" class="size-4" />
+				{m.more_filters()}
+				{#if moreActive}
+					<span class="rounded-full bg-primary px-1.5 text-xs text-on-primary">{moreActive}</span>
+				{/if}
+			</button>
+		{/if}
 		<div class="ml-auto flex items-center gap-2">
 			{#if rows?.count}
 				<a class="btn-secondary" href={exportHref} download>{m.export_csv()}</a>
@@ -155,6 +219,13 @@
 				</button>
 			{/if}
 		</div>
+		{#if moreFilters.length && showMore}
+			<div id="list-more-filters" class="flex w-full flex-wrap items-end gap-3">
+				{#each moreFilters as filter (filter.field)}
+					{@render filterSelect(filter)}
+				{/each}
+			</div>
+		{/if}
 		{#if activeFilters.length}
 			<ul class="flex w-full flex-wrap items-center gap-2" aria-label={m.active_filters()}>
 				{#each activeFilters as f (f.field)}
@@ -218,7 +289,7 @@
 						{#each def.columns as col (col.field)}
 							<th
 								scope="col"
-								class="h-10 px-4 font-medium"
+								class="h-10 px-4 font-medium whitespace-nowrap"
 								aria-sort={col.sort ? sortState(col.sort) : undefined}
 							>
 								{#if col.sort}
@@ -242,59 +313,85 @@
 								{/if}
 							</th>
 						{/each}
-						<th scope="col" class="h-10 px-4 text-right font-medium">
+						<th scope="col" class="sticky right-0 h-10 bg-page px-4 text-right font-medium">
 							<span class="sr-only">{m.actions()}</span>
 						</th>
 					</tr>
 				</thead>
 				<tbody>
 					{#each rows.results as row (row.id)}
-						<tr class="border-b border-border last:border-0 hover:bg-page">
+						<tr
+							class="group cursor-pointer border-b border-border last:border-0 hover:bg-page"
+							onclick={(e) => openRow(e, row)}
+						>
 							{#each def.columns as col, i (col.field)}
-								<td class="h-11 px-4 {flagged(col, row) ? 'font-medium text-danger-text' : 'text-text'}">
+								<td
+									class={[
+										'h-11 px-4',
+										cellWidth(col, i),
+										flagged(col, row) && !isStatus(col) ? 'font-medium text-danger-text' : 'text-text'
+									]}
+								>
 									{#if i === 0}
-										<a class="link font-medium" href={rowHref(row)}>
-											{formatValue(col, valueAt(row, col.field), choices)}
-										</a>
+										<a class="link font-medium" href={rowHref(row)}>{cellText(col, row)}</a>
 									{:else if col.kind === 'risk'}
 										<RiskLevelChip level={valueAt(row, col.field) as RiskLevel | null} />
+									{:else if isStatus(col) && valueAt(row, col.field)}
+										<StatusBadge value={valueAt(row, col.field)} label={cellText(col, row)} />
 									{:else}
-										{formatValue(col, valueAt(row, col.field), choices)}
+										{cellText(col, row)}
 									{/if}
-									{#if flagged(col, row)}
-										<span class="ml-1">({col.danger?.label()})</span>
+									{#if flagged(col, row) && dangerSuffix(col, row)}
+										<span class="ml-1 font-medium text-danger-text">({dangerSuffix(col, row)})</span>
 									{/if}
 								</td>
 							{/each}
-							<td class="h-11 px-4">
-								<div class="flex justify-end gap-1">
-									<a
-										class="btn-ghost h-8"
-										href={rowHref(row)}
-										aria-label="{def.openAt ? m.asg_open() : m.view()} {labelOf(def, row)}"
-									>
-										{def.openAt ? m.asg_open() : m.view()}
-									</a>
-									{#if rowCan(def, row, 'change', permissions)}
+							<!-- Pinned to the right edge, so a wide table never scrolls its actions away. -->
+							<td
+								class="sticky right-0 h-11 bg-surface px-4 shadow-[-8px_0_8px_-8px_rgb(12_26_58/0.12)] group-hover:bg-page"
+							>
+								<!-- Icons, each named by its action and the row, with the action as its tooltip. -->
+								<div class="flex justify-end gap-0.5">
+									{#if def.openAt}
 										<a
 											class="btn-ghost h-8"
+											href={rowHref(row)}
+											aria-label="{m.asg_open()} {labelOf(def, row)}"
+										>
+											{m.asg_open()}
+										</a>
+									{:else}
+										<a
+											class="btn-ghost size-8 px-0"
+											href={rowHref(row)}
+											title={m.view()}
+											aria-label="{m.view()} {labelOf(def, row)}"
+										>
+											<Eye aria-hidden="true" class="size-4" />
+										</a>
+									{/if}
+									{#if rowCan(def, row, 'change', permissions)}
+										<a
+											class="btn-ghost size-8 px-0"
 											href="/{urlModel}/{row.id}/edit"
+											title={m.edit()}
 											aria-label="{m.edit()} {labelOf(def, row)}"
 										>
-											{m.edit()}
+											<Pencil aria-hidden="true" class="size-4" />
 										</a>
 									{/if}
 									{#if rowCan(def, row, 'delete', permissions)}
 										<button
 											type="button"
-											class="btn-ghost h-8 text-danger-text hover:text-danger-text"
+											class="btn-ghost size-8 px-0 hover:bg-critical-bg hover:text-danger-text"
+											title={m.action_delete()}
 											aria-label="{m.action_delete()} {labelOf(def, row)}"
 											onclick={() => {
 												deleting = { id: row.id, name: labelOf(def, row) };
 												deleteOpen = true;
 											}}
 										>
-											{m.action_delete()}
+											<Trash2 aria-hidden="true" class="size-4" />
 										</button>
 									{/if}
 								</div>

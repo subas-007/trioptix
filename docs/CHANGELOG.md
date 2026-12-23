@@ -15,6 +15,18 @@ The product owner found the menu cluttered and the look plain. The review (sign-
 - The colours follow the logo (blue `#0B5BD3`, navy text `#0C1A3A`). The page background is a shade darker, so cards stand out, and cards have a faint shadow.
 - The top bar no longer repeats the page title as a one-step breadcrumb.
 
+**Step 2 — lists** (the shared list, so every list page)
+- Status columns show a coloured label with the status text: green when done or healthy, blue when under way, amber when waiting or weakened, red for a problem, grey when not started or retired (`src/lib/utils/status.ts`, `StatusBadge`). An expired evidence no longer reads "Expired (expired)".
+- People are shown by name; their email stays on the detail page.
+- Row actions are icons (view, edit, delete), each keeping its full name ("Edit AC-1") and a tooltip. Delete turns red only on hover. The actions column stays pinned to the right edge of wide tables.
+- A click anywhere on a row opens it; the first column stays the keyboard link.
+- The toolbar keeps search and the first two filters. The others open under *More filters*, which counts the ones set and stays open while any is set.
+- Short values (dates, numbers, choices) stay on one line; free text keeps room for a few words.
+
+**Decision:** the review proposed moving Edit and Delete into a "⋯" menu. They are icon buttons instead: one click as before, and the same accessible names, so keyboard and screen-reader use is unchanged.
+
+**Checks for steps 1–2:** svelte-check, eslint, prettier, 150 unit tests; UAT on a fresh stack 131 passed, 2 skipped (the manual cases); E2E flows 12 passed.
+
 ## Product name follows the logo — 2026-12-23
 
 **Done**
