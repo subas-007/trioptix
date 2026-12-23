@@ -19,6 +19,7 @@
 	import LoadingSkeleton from './LoadingSkeleton.svelte';
 	import DeleteConfirmModal from './Modals/DeleteConfirmModal.svelte';
 	import { drawers, openDrawer, toggleDrawer } from '#lib/utils/drawers.svelte.ts';
+	import { applySchema, type FormSchema } from '#lib/utils/formSchema.ts';
 
 	/** The generic list (Spec §11.2): server search, filters, sort and pagination through the URL. */
 	let {
@@ -32,7 +33,8 @@
 		exportHref,
 		ignoredFilters = [],
 		addId = 'create-drawer',
-		creator
+		creator,
+		schema = null
 	}: {
 		urlModel: UrlModel;
 		rows: Page<ApiObject> | null;
@@ -49,10 +51,12 @@
 		addId?: string;
 		/** The drawer itself, between the toolbar and the rows, so it pushes the rows down. */
 		creator?: Snippet;
+		/** The module's form definition (release 2): column labels follow renamed fields. */
+		schema?: FormSchema | null;
 	} = $props();
 	const addOpen = $derived(drawers.active === addId);
 
-	const def = $derived(getModel(urlModel)!);
+	const def = $derived(applySchema(getModel(urlModel)!, schema));
 	const params = $derived(page.url.searchParams);
 	const limit = $derived(Number(params.get('limit') ?? 50) || 50);
 	/** Page sizes offered (UAT-UI-06); a size set in the URL is kept in the list. */

@@ -24,6 +24,7 @@
 		loadError={data.loadError}
 		choices={data.choices}
 		filterOptions={data.filterOptions}
+		schema={data.schema}
 		permissions={data.user.permissions}
 		canAdd={data.canAdd}
 		ignoredFilters={data.ignoredFilters}
@@ -41,6 +42,7 @@
 							action="?/create"
 							choices={data.choices}
 							permissionOptions={data.permissionOptions}
+							schema={data.schema}
 							sticky
 							oncancel={close}
 							onsaved={(msg) => {

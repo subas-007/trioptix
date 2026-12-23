@@ -22,6 +22,7 @@ from core.views import (
     PerimeterViewSet,
 )
 from core.vulnerability_views import VulnerabilityViewSet
+from customization.views import FormSchemaListView, FormSchemaView
 from global_settings.views import FeatureFlagsView, GlobalSettingsView
 from iam.auth_views import ChangePasswordView, CurrentUserView, FirstRunView, LoginView, LogoutView
 from iam.views import (
@@ -91,6 +92,8 @@ urlpatterns = [
     path("analytics/overview/", AnalyticsOverviewView.as_view(), name="analytics-overview"),
     path("settings/clock/", ClockView.as_view(), name="settings-clock"),
     path("settings/demo-data/", DemoDataView.as_view(), name="settings-demo-data"),
+    path("form-schemas/", FormSchemaListView.as_view(), name="form-schemas"),
+    path("form-schemas/<str:module>/", FormSchemaView.as_view(), name="form-schema"),
     path("schema/", SpectacularAPIView.as_view(permission_classes=[AllowAny]), name="schema"),
     *choice_patterns,
     path(

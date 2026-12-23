@@ -165,6 +165,15 @@ MATRIX: dict[str, dict[str, str]] = {
         AUDITEE: "V",
     },
     "logentry": {ADMINISTRATOR: "V"},  # django-auditlog, GET /api/audit-log/ admin only
+    # Release 2: every form reads its definition; only administrators customise (request 2).
+    "formschema": {
+        ADMINISTRATOR: "VC",
+        DOMAIN_MANAGER: "V",
+        ANALYST: "V",
+        APPROVER: "V",
+        READER: "V",
+        AUDITEE: "V",
+    },
 }
 # Custom (non-CRUD) permissions per role. They exist once the owning model ships.
 CUSTOM: dict[str, tuple[str, ...]] = {

@@ -118,6 +118,17 @@ export function formatValue(col: ColumnDef, value: unknown, choices: Record<stri
 				)
 				.join(', ');
 		}
+		case 'option': {
+			const list = Array.isArray(value)
+				? value
+				: value === null || value === undefined || value === ''
+					? []
+					: [value];
+			if (!list.length) return m.none();
+			return list
+				.map((v) => col.options?.find((o) => String(o.value) === String(v))?.label ?? String(v))
+				.join(', ');
+		}
 		case 'risk':
 			return value && typeof value === 'object' && 'name' in value
 				? String((value as { name: unknown }).name)

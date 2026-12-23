@@ -14,6 +14,7 @@
 			choices={data.choices}
 			refs={data.refs}
 			permissionOptions={data.permissionOptions}
+			schema={data.schema}
 			oncancel={() => history.back()}
 		/>
 	{/key}

@@ -3,6 +3,7 @@
  * Labels are functions so they follow the active locale.
  */
 import { m } from '#lib/paraglide/messages.js';
+import type { Choice } from '#lib/types.ts';
 
 export type FieldKind =
 	| 'text'
@@ -16,7 +17,10 @@ export type FieldKind =
 	| 'number'
 	| 'date'
 	| 'codenames'
-	| 'references';
+	| 'references'
+	/** A list of fixed options (a custom multi-select field). */
+	| 'multiselect'
+	| 'url';
 
 export interface FieldDef {
 	name: string;
@@ -50,6 +54,14 @@ export interface FieldDef {
 	showIf?: { field: string; equals: string };
 	/** fk: fields of the same name filled in from the chosen row while still empty (FR-CTL-02). */
 	fills?: string[];
+	/** Release 2 form schema: an example in the empty input. */
+	placeholder?: string;
+	/** select / multiselect with fixed options (custom fields) instead of a `choices` endpoint. */
+	options?: Choice[];
+	/** Pattern and bounds: length for text, value for numbers, count for lists. */
+	rule?: { regex?: string; min?: number; max?: number; message?: string };
+	/** A custom field of the module's form: its id and type. */
+	custom?: { id: string; type: string };
 }
 
 export type ColumnKind =
@@ -71,7 +83,9 @@ export type ColumnKind =
 	/** Vulnerability references with their CVE / KEV flags. */
 	| 'references'
 	/** A labelled risk level chip (`risk_levels.<stage>`); `field` is a dotted path. */
-	| 'risk';
+	| 'risk'
+	/** Values labelled through `options` (custom select / multi-select fields). */
+	| 'option';
 
 export interface ColumnDef {
 	field: string;
@@ -82,6 +96,8 @@ export interface ColumnDef {
 	choices?: string;
 	/** A boolean field of the row; when true the cell shows as a warning, with its label as text. */
 	danger?: { field: string; label: () => string };
+	/** `option` columns: the labels of the values. */
+	options?: Choice[];
 }
 
 /** A table of related objects on a detail page (Spec §11.2 DetailView). */
@@ -153,6 +169,8 @@ export interface ModelDef {
 	 * with an "Open" action, and has no Add, Edit, Delete or detail page of its own.
 	 */
 	openAt?: (row: Record<string, unknown>) => string;
+	/** Set once a form definition is applied (formSchema.applySchema): `<module>:<version>`. */
+	schemaVersion?: string;
 }
 
 const created: ColumnDef = {

@@ -7,6 +7,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getModel, labelOf, type ColumnDef, type UrlModel } from '#lib/utils/crud.ts';
 	import { formatValue, valueAt } from '#lib/utils/format.ts';
+	import { applySchema, type FormSchema } from '#lib/utils/formSchema.ts';
 	import type { RiskLevel } from '#lib/utils/risk.ts';
 	import RiskLevelChip from './RiskLevelChip.svelte';
 	import StatusBadge from './StatusBadge.svelte';
@@ -23,18 +24,21 @@
 		obj,
 		choices = {},
 		actions,
-		children
+		children,
+		schema = null
 	}: {
 		urlModel: UrlModel;
 		obj: ApiObject;
 		choices?: Record<string, Choice[]>;
+		/** The module's form definition (release 2): new labels and the custom fields' values. */
+		schema?: FormSchema | null;
 		/** Extra buttons beside Edit/Delete (e.g. deactivate). */
 		actions?: Snippet;
 		/** Related tables below the fields. */
 		children?: Snippet;
 	} = $props();
 
-	const def = $derived(getModel(urlModel)!);
+	const def = $derived(applySchema(getModel(urlModel)!, schema));
 	const name = $derived(labelOf(def, obj));
 	let deleteOpen = $state(false);
 

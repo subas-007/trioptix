@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { HTMLTextareaAttributes } from 'svelte/elements';
 	import FieldShell from './FieldShell.svelte';
 
 	let {
@@ -7,7 +8,8 @@
 		value = $bindable(''),
 		errors,
 		hint,
-		required = false
+		required = false,
+		...rest
 	}: {
 		name: string;
 		label: string;
@@ -15,7 +17,7 @@
 		errors?: string[] | null;
 		hint?: string;
 		required?: boolean;
-	} = $props();
+	} & Omit<HTMLTextareaAttributes, 'value'> = $props();
 	// Unique per instance: a dialog field never shares an id with the page form behind it (D-17).
 	const uid = $props.id();
 	const id = $derived(`f-${name}-${uid}`);
@@ -31,6 +33,7 @@
 			bind:value
 			aria-required={required || undefined}
 			aria-invalid={invalid || undefined}
-			aria-describedby={describedBy}></textarea>
+			aria-describedby={describedBy}
+			{...rest}></textarea>
 	{/snippet}
 </FieldShell>

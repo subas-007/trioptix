@@ -120,7 +120,13 @@ export const NAV: NavGroup[] = [
 			{ href: '/users', label: () => m.nav_users(), model: 'user', also: 'view_usergroup' },
 			{ href: '/user-groups', label: () => m.nav_user_groups(), model: 'usergroup' },
 			{ href: '/role-assignments', label: () => m.nav_role_assignments(), model: 'roleassignment' },
-			{ href: '/roles', label: () => m.nav_roles(), model: 'role' }
+			{ href: '/roles', label: () => m.nav_roles(), model: 'role' },
+			{
+				href: '/form-customizer',
+				label: () => m.nav_form_customizer(),
+				model: 'formschema',
+				also: 'change_formschema'
+			}
 		]
 	}
 ];

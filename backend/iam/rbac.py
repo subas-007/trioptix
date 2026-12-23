@@ -44,6 +44,7 @@ ROOT_ONLY_GLOBAL_PERMS = frozenset(
         "add_filteringlabel",
         "view_globalsettings",
         "view_featureflags",
+        "view_formschema",
     }
 )
 

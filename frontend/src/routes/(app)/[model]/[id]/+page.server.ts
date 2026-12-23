@@ -1,7 +1,14 @@
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { m } from '#lib/paraglide/messages.js';
 import { api, readJson, splitErrors } from '#lib/server/backend.ts';
-import { deleteAction, domainTrail, getJson, loadChoices, modelOr404 } from '#lib/server/crud.ts';
+import {
+	deleteAction,
+	domainTrail,
+	effectiveModel,
+	getJson,
+	loadChoices,
+	modelOr404
+} from '#lib/server/crud.ts';
 import { uploadAction } from '#lib/server/evidence.ts';
 import { labelOf } from '#lib/utils/crud.ts';
 import type { ApiErrors, ApiObject, Choice, Page, Ref } from '#lib/types.ts';
@@ -10,7 +17,7 @@ import type { Actions, PageServerLoad } from './$types';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const load: PageServerLoad = async (event) => {
-	const def = modelOr404(event.params.model);
+	const { def, schema } = await effectiveModel(event, event.params.model);
 	if (!UUID.test(event.params.id)) error(404, m.error_404_title());
 	const [obj, choices] = await Promise.all([
 		getJson<ApiObject>(event, `/${def.endpoint}/${event.params.id}/`),
@@ -57,6 +64,7 @@ export const load: PageServerLoad = async (event) => {
 	}
 	return {
 		urlModel: def.urlModel,
+		schema,
 		obj,
 		choices,
 		related,

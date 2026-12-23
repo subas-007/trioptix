@@ -91,7 +91,39 @@ class ScopedRelatedField(serializers.PrimaryKeyRelatedField):
 
 
 class BaseModelSerializer(serializers.ModelSerializer):
+    """Also applies the module's form definition (release 2): `custom_fields` and built-in rules."""
+
     serializer_related_field = ScopedRelatedField
+
+    def _form_module(self) -> str | None:
+        from customization.engine import module_for_model
+
+        model: Any = self.Meta.model
+        return module_for_model(f"{model._meta.app_label}.{model.__name__}")
+
+    def get_field_names(self, declared_fields: Any, info: Any) -> Any:
+        names = super().get_field_names(declared_fields, info)
+        if self._form_module() and "custom_fields" not in names:
+            return [*names, "custom_fields"]
+        return names
+
+    def to_internal_value(self, data: Any) -> Any:
+        attrs = super().to_internal_value(data)
+        module = self._form_module()
+        if module:
+            from customization.engine import validate_record
+
+            attrs = validate_record(self, module, attrs, data)
+        return attrs
+
+    def to_representation(self, instance: Any) -> Any:
+        data = super().to_representation(instance)
+        module = self._form_module()
+        if module and "custom_fields" in data:
+            from customization.engine import represent
+
+            data["custom_fields"] = represent(module, data["custom_fields"], self.context.get("request"))
+        return data
 
     def build_relational_field(self, field_name: str, relation_info: Any) -> Any:
         field_class, kwargs = super().build_relational_field(field_name, relation_info)

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { HTMLInputAttributes } from 'svelte/elements';
 	import FieldShell from './FieldShell.svelte';
 
 	let {
@@ -9,7 +10,8 @@
 		hint,
 		required = false,
 		min,
-		max
+		max,
+		...rest
 	}: {
 		name: string;
 		label: string;
@@ -19,7 +21,7 @@
 		required?: boolean;
 		min?: number;
 		max?: number;
-	} = $props();
+	} & Omit<HTMLInputAttributes, 'value' | 'type' | 'min' | 'max'> = $props();
 	// Unique per instance: a dialog field never shares an id with the page form behind it (D-17).
 	const uid = $props.id();
 	const id = $derived(`f-${name}-${uid}`);
@@ -31,7 +33,7 @@
 			{id}
 			{name}
 			type="number"
-			inputmode="numeric"
+			inputmode="decimal"
 			class="input"
 			{min}
 			{max}
@@ -39,6 +41,7 @@
 			aria-required={required || undefined}
 			aria-invalid={invalid || undefined}
 			aria-describedby={describedBy}
+			{...rest}
 		/>
 	{/snippet}
 </FieldShell>

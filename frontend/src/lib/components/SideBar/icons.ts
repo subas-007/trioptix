@@ -9,6 +9,7 @@ import Crosshair from '@lucide/svelte/icons/crosshair';
 import FileCheck from '@lucide/svelte/icons/file-check';
 import FolderTree from '@lucide/svelte/icons/folder-tree';
 import Gauge from '@lucide/svelte/icons/gauge';
+import FormInput from '@lucide/svelte/icons/text-cursor-input';
 import Grid3x3 from '@lucide/svelte/icons/grid-3x3';
 import KeyRound from '@lucide/svelte/icons/key-round';
 import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
@@ -45,5 +46,6 @@ export const NAV_ICONS: Record<string, Component> = {
 	'/user-groups': Users,
 	'/role-assignments': UserCheck,
 	'/roles': KeyRound,
+	'/form-customizer': FormInput,
 	'/help': CircleQuestionMark
 };

@@ -68,7 +68,7 @@
 </script>
 
 {#key data.obj.id}
-	<DetailView urlModel="risk-assessments" obj={data.obj} choices={data.choices}>
+	<DetailView urlModel="risk-assessments" obj={data.obj} choices={data.choices} schema={data.schema}>
 		{#snippet actions()}
 			<a class="btn-secondary" href="/fe-api/risk-assessments/{data.obj.id}/export/csv/" download>
 				{m.export_csv()}
@@ -151,6 +151,7 @@
 							action="?/create"
 							choices={data.choices}
 							refs={{ [String(data.obj.id)]: String(data.obj.name) }}
+							schema={data.scenarioSchema}
 							sticky
 							oncancel={close}
 							onsaved={(msg) => {

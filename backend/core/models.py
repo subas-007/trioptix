@@ -12,11 +12,11 @@ from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models.functions import Lower
 
-from core.base_models import AbstractBaseModel, FolderMixin, NameDescriptionMixin
+from core.base_models import AbstractBaseModel, CustomFieldsMixin, FolderMixin, NameDescriptionMixin
 from library.models import ReferenceControl
 
 
-class Perimeter(AbstractBaseModel, FolderMixin, NameDescriptionMixin):
+class Perimeter(AbstractBaseModel, FolderMixin, NameDescriptionMixin, CustomFieldsMixin):
     """Scope grouping inside a domain. No access-control effect."""
 
     REF_ID_PREFIX: ClassVar[str] = "PER"
@@ -54,7 +54,7 @@ class FilteringLabel(AbstractBaseModel, FolderMixin):
         return self.label
 
 
-class ComplianceAssessment(AbstractBaseModel, FolderMixin, NameDescriptionMixin):
+class ComplianceAssessment(AbstractBaseModel, FolderMixin, NameDescriptionMixin, CustomFieldsMixin):
     """An audit of one perimeter against one framework (Spec §6.5). UI label: "Audit"."""
 
     REF_ID_PREFIX: ClassVar[str] = "CA"
@@ -162,7 +162,7 @@ class RequirementAssessment(AbstractBaseModel, FolderMixin):
         return str(self.requirement)
 
 
-class AppliedControl(AbstractBaseModel, FolderMixin, NameDescriptionMixin):
+class AppliedControl(AbstractBaseModel, FolderMixin, NameDescriptionMixin, CustomFieldsMixin):
     """A control the organisation runs or plans (Spec §6.6). Linked from requirements and risks."""
 
     REF_ID_PREFIX: ClassVar[str] = "AC"
@@ -258,7 +258,7 @@ def attachment_name(instance: Any, filename: str) -> str:
     return uuid.uuid4().hex
 
 
-class Evidence(AbstractBaseModel, FolderMixin, NameDescriptionMixin):
+class Evidence(AbstractBaseModel, FolderMixin, NameDescriptionMixin, CustomFieldsMixin):
     """Proof that a control or requirement is met (Spec §6.6). Files live in its revisions."""
 
     REF_ID_PREFIX: ClassVar[str] = "EVD"
@@ -364,7 +364,7 @@ class RequirementAssignmentEvent(models.Model):
         return f"{self.assignment_id} → {self.event_type}"
 
 
-class Asset(AbstractBaseModel, FolderMixin, NameDescriptionMixin):
+class Asset(AbstractBaseModel, FolderMixin, NameDescriptionMixin, CustomFieldsMixin):
     """Something of value: primary (business) or supporting (what it runs on) — Spec §6.7, FR-AST-01…05."""
 
     REF_ID_PREFIX: ClassVar[str] = "AST"
@@ -400,7 +400,7 @@ class Asset(AbstractBaseModel, FolderMixin, NameDescriptionMixin):
         ]
 
 
-class Vulnerability(AbstractBaseModel, FolderMixin, NameDescriptionMixin):
+class Vulnerability(AbstractBaseModel, FolderMixin, NameDescriptionMixin, CustomFieldsMixin):
     """A weakness affecting assets (Spec §6.7, FR-RSK-07)."""
 
     REF_ID_PREFIX: ClassVar[str] = "VUL"
@@ -439,7 +439,7 @@ class Vulnerability(AbstractBaseModel, FolderMixin, NameDescriptionMixin):
         ]
 
 
-class RiskAssessment(AbstractBaseModel, FolderMixin, NameDescriptionMixin):
+class RiskAssessment(AbstractBaseModel, FolderMixin, NameDescriptionMixin, CustomFieldsMixin):
     """Risk analysis of one perimeter on one risk matrix (Spec §6.7, FR-RSK-01)."""
 
     REF_ID_PREFIX: ClassVar[str] = "RA"
@@ -476,7 +476,7 @@ class RiskAssessment(AbstractBaseModel, FolderMixin, NameDescriptionMixin):
         ]
 
 
-class RiskScenario(AbstractBaseModel, FolderMixin, NameDescriptionMixin):
+class RiskScenario(AbstractBaseModel, FolderMixin, NameDescriptionMixin, CustomFieldsMixin):
     """One risk: what could happen to which assets, and its levels before and after controls."""
 
     IAM_SCOPE_FIELD: ClassVar[str] = "risk_assessment"
