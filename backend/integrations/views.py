@@ -154,6 +154,10 @@ class ConnectionSerializer(serializers.ModelSerializer):
         required=False,
     )
     secrets_set = serializers.SerializerMethodField()
+    # Not the model's URLField validator: it refuses single-label hosts ("scanner", "backend"),
+    # which a self-hosted install calls. validate_base_url checks the scheme; the address guard
+    # in client.py decides which hosts may be reached.
+    base_url = serializers.CharField(max_length=2048)
 
     class Meta:
         model = Connection

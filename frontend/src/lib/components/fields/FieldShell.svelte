@@ -69,7 +69,7 @@
 				<span
 					id="{id}-hint"
 					role="tooltip"
-					class="invisible absolute bottom-full left-0 z-30 mb-1 w-64 rounded-md border border-border bg-surface p-2 text-xs text-text opacity-0 shadow-lg transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+					class="invisible absolute bottom-full left-0 z-30 mb-1 w-64 rounded-md border border-border bg-surface p-2 text-xs text-text opacity-0 shadow-raised transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
 				>
 					{#if guide}<span class="block font-medium">{guide.badge}</span>{/if}
 					{#if hint}<span class="block">{hint}</span>{/if}

@@ -78,7 +78,7 @@
 			{#if obj.permissions?.delete}
 				<button
 					type="button"
-					class="btn-ghost text-danger-text hover:bg-critical-bg hover:text-danger-text"
+					class="btn-ghost text-danger-text hover:bg-danger-bg hover:text-danger-text"
 					onclick={() => (deleteOpen = true)}
 				>
 					<Trash2 aria-hidden="true" class="size-4" />{m.action_delete()}

@@ -162,7 +162,7 @@
 			<DropdownMenu.Content
 				align="end"
 				sideOffset={4}
-				class="z-50 w-44 rounded-lg border border-border bg-surface p-1 text-sm text-text shadow-lg"
+				class="z-50 w-44 rounded-lg border border-border bg-surface p-1 text-sm text-text shadow-raised"
 			>
 				<DropdownMenu.RadioGroup value={activeTheme} onValueChange={chooseTheme}>
 					<DropdownMenu.GroupHeading class="px-3 py-1 text-xs font-semibold text-text-muted">
@@ -198,7 +198,7 @@
 			<DropdownMenu.Content
 				align="end"
 				sideOffset={4}
-				class="z-50 w-64 rounded-lg border border-border bg-surface p-1 text-sm text-text shadow-lg"
+				class="z-50 w-64 rounded-lg border border-border bg-surface p-1 text-sm text-text shadow-raised"
 			>
 				<div class="px-3 py-2">
 					<p class="font-medium">{`${user.first_name} ${user.last_name}`.trim() || user.email}</p>

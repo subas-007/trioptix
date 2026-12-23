@@ -453,6 +453,7 @@ def seed(*, reset_first: bool = False) -> dict[str, int]:
         if name.startswith("Misconfigured"):
             scenario.vulnerabilities.set([vulnerability])
     risk.recompute(assessment.risk_scenarios.all())
+    _risk_history([corp, cloud], today)
     return summary()
 
 
@@ -627,6 +628,37 @@ def _count(label: str, folders: list[Folder]) -> int:
     return int(apps.get_model(label).objects.filter(folder__in=folders).count())
 
 
+HISTORY_DAYS = 365
+
+
+def _risk_history(folders: list[Folder], today: Any) -> None:
+    """A synthetic year of risk counts ending at today's (release 2, request 7), so the trend chart
+    has a shape on a fresh install: more scenarios unrated and more of them high further back, in
+    steps, as a programme that is being worked would show. Today itself is always counted live."""
+    from core.executive import risk_counts
+    from core.models import RiskSnapshot
+
+    now = risk_counts(RiskScenario.objects.filter(risk_assessment__folder__in=folders))
+    rows = []
+    for days_back in range(1, HISTORY_DAYS + 1):
+        day = today - datetime.timedelta(days=days_back)
+        for folder, (n, rated, high) in now.items():
+            older = days_back // 120  # a scenario added every four months
+            scenarios = max(1, n - older)
+            unrated = min(scenarios, (n - rated) + days_back // 150)
+            extra_high = days_back // 60 + (1 if days_back % 30 < 7 else 0)
+            rows.append(
+                RiskSnapshot(
+                    date=day,
+                    folder_id=folder,
+                    scenarios=scenarios,
+                    rated=scenarios - unrated,
+                    high=min(scenarios - unrated, high + extra_high),
+                )
+            )
+    RiskSnapshot.objects.bulk_create(rows, ignore_conflicts=True)
+
+
 def summary() -> dict[str, int]:
     folders = _demo_folders()
     return {
@@ -644,4 +676,11 @@ def summary() -> dict[str, int]:
         "vendor_findings": _count("vendors.VendorFinding", folders),
         "risk_assessments": RiskAssessment.objects.filter(folder__in=folders).count(),
         "risk_scenarios": RiskScenario.objects.filter(folder__in=folders).count(),
+        "risk_snapshot_days": _count_days(folders),
     }
+
+
+def _count_days(folders: list[Folder]) -> int:
+    from core.models import RiskSnapshot
+
+    return RiskSnapshot.objects.filter(folder__in=folders).values("date").distinct().count()

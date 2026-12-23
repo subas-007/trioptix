@@ -1058,5 +1058,78 @@
 	"tour_skip": "Skip tour",
 	"tour_restart": "Restart product tour",
 	"tour_help_title": "Product tour",
-	"tour_help_body": "The short guided tour of the main areas, as shown on your first sign-in."
+	"tour_help_body": "The short guided tour of the main areas, as shown on your first sign-in.",
+	"exec_title": "Executive overview",
+	"exec_hint": "Trends and distributions across what you can see. Hover for details, click a legend item to hide that series, or switch a chart to its table.",
+	"exec_range_label": "Trend range",
+	"exec_range_30": "30 days",
+	"exec_range_90": "90 days",
+	"exec_range_180": "6 months",
+	"exec_range_365": "12 months",
+	"exec_show_table": "Table",
+	"exec_show_chart": "Chart",
+	"exec_date": "Date",
+	"exec_age": "Age",
+	"exec_sev_critical": "Critical",
+	"exec_sev_high": "High",
+	"exec_sev_medium": "Medium",
+	"exec_sev_low": "Low",
+	"exec_trend_title": "Risk trend",
+	"exec_trend_body": "Risk scenarios over the last {range}: high risks (above tolerance), other rated risks, and those not rated yet.",
+	"exec_trend_high": "High risks",
+	"exec_trend_other": "Other rated",
+	"exec_trend_unrated": "Not rated",
+	"exec_trend_empty": "No risk scenarios yet. Add a risk assessment to start the trend.",
+	"exec_trend_alt": "Risk trend over the last {range}: {high} high risks out of {total} scenarios today.",
+	"exec_aging_title": "Vulnerability aging",
+	"exec_aging_body": "Open vulnerabilities by days since detection, stacked by severity.",
+	"exec_aging_empty": "No open vulnerabilities.",
+	"exec_aging_alt": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Vulnerability aging: {count} open vulnerability, by age and severity.",
+				"countPlural=*": "Vulnerability aging: {count} open vulnerabilities, by age and severity."
+			}
+		}
+	],
+	"exec_aging_link": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "View the vulnerability",
+				"countPlural=*": "View all {count} open vulnerabilities"
+			}
+		}
+	],
+	"exec_age_0_30": "0–30 days",
+	"exec_age_31_60": "31–60 days",
+	"exec_age_61_90": "61–90 days",
+	"exec_age_over_90": "Over 90 days",
+	"exec_patch_title": "Patch compliance",
+	"exec_patch_body": "Patches that apply: deployed, past their due date, or still to deploy.",
+	"exec_patch_deployed": "Deployed",
+	"exec_patch_overdue": "Overdue",
+	"exec_patch_pending": "Pending",
+	"exec_patch_compliance": "Compliance",
+	"exec_patch_empty": "No patches tracked yet.",
+	"exec_patch_alt": "Patch compliance {percent}: {deployed} of {total} deployed, {overdue} overdue.",
+	"exec_patch_link": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "View the patch",
+				"countPlural=*": "View all {count} patches"
+			}
+		}
+	],
+	"exec_tier_title": "Third parties by tier",
+	"exec_tier_body": "Active and onboarding vendors by criticality tier.",
+	"exec_tier_empty": "No vendors yet.",
+	"exec_tier_alt": "{count} vendors: {critical} critical, {high} high.",
+	"exec_tier_link": "Open the third-party overview",
+	"exec_vendors": "Vendors"
 }

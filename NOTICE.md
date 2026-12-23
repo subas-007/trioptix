@@ -34,6 +34,20 @@ check them with a licence scanner before a commercial release.
 | Lucide icons | ISC |
 | Inter, Space Grotesk (via Fontsource) | SIL Open Font License 1.1 |
 | Paraglide JS (inlang) | see its package licence |
+| httpx, httpcore | BSD-3-Clause |
+| cryptography | Apache-2.0 or BSD-3-Clause |
+| driver.js (product tour) | MIT |
+| Apache ECharts (dashboard charts) | Apache-2.0 |
+| ZRender (ECharts' renderer) | BSD-3-Clause |
+| tslib (ECharts dependency) | 0BSD |
+
+Apache ECharts' own notice, reproduced as its licence asks:
+
+> Apache ECharts
+> Copyright 2017-2026 The Apache Software Foundation
+>
+> This product includes software developed at
+> The Apache Software Foundation (https://www.apache.org/).
 
 ## Project licence
 

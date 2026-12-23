@@ -222,7 +222,7 @@
 				{#if residualHigh}
 					<p
 						role="status"
-						class="mt-4 rounded-md border border-high-fg/30 bg-high-bg px-4 py-3 text-sm text-high-fg"
+						class="mt-4 rounded-md border border-warning-fg/30 bg-warning-bg px-4 py-3 text-sm text-warning-fg"
 					>
 						{m.rs_residual_warning()}
 					</p>

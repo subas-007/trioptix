@@ -561,3 +561,28 @@ class RiskScenario(AbstractBaseModel, FolderMixin, NameDescriptionMixin, CustomF
         if update_fields is not None:
             kwargs["update_fields"] = {*update_fields, "inherent_level", "current_level", "residual_level"}
         super().save(*args, **kwargs)
+
+
+class RiskSnapshot(models.Model):
+    """One day's risk counts in one domain (release 2, request 7), so the dashboard can draw a trend.
+
+    Not a register: no API of its own, no permissions. A row is written for each domain the first
+    time analytics is asked for on a day (core.analytics.record_snapshots); the executive view sums
+    the rows of the domains where the caller may view risk scenarios. Deleting a domain deletes its
+    history.
+    """
+
+    date = models.DateField()
+    folder = models.ForeignKey("iam.Folder", on_delete=models.CASCADE, related_name="+")
+    scenarios = models.PositiveIntegerField(default=0)
+    rated = models.PositiveIntegerField(default=0)
+    high = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering: ClassVar = ["date"]
+        constraints: ClassVar = [
+            models.UniqueConstraint("date", "folder", name="core_risksnapshot_unique_day_folder")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.date} {self.folder_id}"

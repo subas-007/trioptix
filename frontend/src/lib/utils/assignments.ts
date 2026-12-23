@@ -59,10 +59,10 @@ export function actionLabel(action: TransitionAction): string {
 /** Status colour pairs from the same set as results (docs/12); the label is always shown. */
 export const STATUS_TONE: Record<AssignmentStatus, string> = {
 	draft: 'bg-page text-text-muted',
-	in_progress: 'bg-primary-subtle text-primary-hover',
-	submitted: 'bg-medium-bg text-medium-fg',
-	changes_requested: 'bg-critical-bg text-critical-fg',
-	closed: 'bg-low-bg text-low-fg'
+	in_progress: 'bg-info-bg text-info-fg',
+	submitted: 'bg-warning-bg text-warning-fg',
+	changes_requested: 'bg-danger-bg text-danger-fg',
+	closed: 'bg-success-bg text-success-fg'
 };
 
 /** An assignee may submit (and edit its requirements) only in these states (LG-04). */

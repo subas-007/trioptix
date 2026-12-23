@@ -138,6 +138,11 @@ def test_validation(admin_client, corp):
     assert bad.status_code == 400 and "mapping" in bad.json()
     creds = _create(admin_client, corp, base_url="https://u:p@api.scanner.example/")
     assert creds.status_code == 400 and "base_url" in creds.json()
+    assert _create(admin_client, corp, base_url="ftp://files.example/").status_code == 400
+    # A single-label internal host is a valid URL (the address guard decides if it may be called).
+    assert (
+        _create(admin_client, corp, name="Internal", base_url="http://scanner:8080/api/").status_code == 201
+    )
     oauth = _create(admin_client, corp, auth_type="oauth2")
     assert oauth.status_code == 400 and "auth_config" in oauth.json()
     poll = _create(admin_client, corp, polling_minutes=2)

@@ -73,7 +73,7 @@ test('Third parties: vendor, review workflow and KPIs', async ({ page }) => {
 	await drawer.getByLabel('Criticality tier').selectOption({ label: 'Critical' });
 	await drawer.getByRole('button', { name: 'Save' }).click();
 	await expect(drawer).toBeHidden();
-	await expect(page.getByRole('link', { name: vendor, exact: true })).toBeVisible();
+	await expect(page.getByRole('cell', { name: vendor, exact: true })).toBeVisible();
 
 	// A review: approval needs the evidence reviewed.
 	await page.goto('/vendor-reviews');
@@ -87,7 +87,7 @@ test('Third parties: vendor, review workflow and KPIs', async ({ page }) => {
 	await drawer.getByLabel('Status').selectOption({ label: 'Under review' });
 	await drawer.getByRole('button', { name: 'Save' }).click();
 	await expect(drawer).toBeHidden();
-	await page.getByRole('link', { name: `Review ${w.run}`, exact: true }).click();
+	await page.getByRole('link', { name: `View Review ${w.run}`, exact: true }).click();
 	await page.getByRole('link', { name: 'Edit', exact: true }).click();
 	await page.getByLabel('Status').selectOption({ label: 'Approved' });
 	await page.getByRole('button', { name: 'Save' }).click();
@@ -115,7 +115,7 @@ test.describe('product tour', () => {
 		await expect(tour).toContainText('Welcome to Trioptix');
 		await tour.getByRole('button', { name: 'Next' }).click();
 		await expect(tour).toContainText('Navigation');
-		await tour.getByRole('button', { name: 'Skip tour' }).click();
+		await tour.getByText('Skip tour', { exact: true }).click();
 		await expect(tour).toBeHidden();
 
 		// Done is kept on the account, not only in this browser.
@@ -130,4 +130,29 @@ test.describe('product tour', () => {
 		await page.keyboard.press('Escape');
 		await expect(tour).toBeHidden();
 	});
+});
+
+test('Executive overview: four charts, a range filter and a table view', async ({ page }) => {
+	await signInAdmin(page);
+	await page.goto('/analytics');
+	const section = page.locator('[data-tour="dashboard-charts"]');
+	await expect(section.getByRole('heading', { name: 'Executive overview' })).toBeVisible();
+	for (const title of ['Risk trend', 'Vulnerability aging', 'Patch compliance', 'Third parties by tier'])
+		await expect(section.getByRole('heading', { name: title })).toBeVisible();
+
+	await section.getByRole('link', { name: '12 months' }).click();
+	await expect(page).toHaveURL(/range=365/);
+	await expect(section.getByRole('link', { name: '12 months' })).toHaveAttribute('aria-current', 'true');
+
+	// Each chart that has data draws an SVG and can show its numbers as a table instead.
+	const trend = section.locator('section[aria-labelledby="exec-trend-title"]');
+	const toTable = trend.getByRole('button', { name: 'Table' });
+	if (await toTable.count()) {
+		await expect(trend.locator('[role="img"] svg')).toBeVisible();
+		await toTable.click();
+		await expect(trend.getByRole('columnheader', { name: 'High risks' })).toBeVisible();
+		await expect(trend.getByRole('button', { name: 'Chart' })).toHaveAttribute('aria-pressed', 'true');
+	} else {
+		await expect(trend).toContainText('No risk scenarios yet');
+	}
 });

@@ -404,7 +404,7 @@
 									{#if rowCan(def, row, 'delete', permissions)}
 										<button
 											type="button"
-											class="btn-ghost size-8 px-0 hover:bg-critical-bg hover:text-danger-text"
+											class="btn-ghost size-8 px-0 hover:bg-danger-bg hover:text-danger-text"
 											title={m.action_delete()}
 											aria-label="{m.action_delete()} {labelOf(def, row)}"
 											onclick={() => {

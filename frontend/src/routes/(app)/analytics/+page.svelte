@@ -13,6 +13,7 @@
 	import AuditMetrics from '#lib/components/AuditMetrics.svelte';
 	import CountBars, { type CountBar } from '#lib/components/CountBars.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import ExecutiveOverview from '#lib/components/charts/ExecutiveOverview.svelte';
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
 	import RiskHeatmap from '#lib/components/RiskHeatmap.svelte';
 	import RiskLevelChip from '#lib/components/RiskLevelChip.svelte';
@@ -28,6 +29,11 @@
 	let { data } = $props();
 	const canAddUser = $derived(holdsAnywhere(data.user.permissions, 'add_user'));
 	const o = $derived(data.overview);
+	function rangeHref(range: number): string {
+		const url = new URL(page.url.href);
+		url.searchParams.set('range', String(range));
+		return `${url.pathname}${url.search}`;
+	}
 
 	function bars(
 		counts: Record<string, number>,
@@ -59,13 +65,15 @@
 	const controlStatus = (value: string) =>
 		data.choices.controlStatus.find((c) => c.value === value)?.label ?? value;
 
-	/** A tile's colour by its kind of news, shown only while there is something to see. */
-	type Tone = 'critical' | 'high' | 'medium' | 'info';
+	/** A tile's colour by its kind of news, shown only while there is something to see. These are
+	 * status colours (overdue, expiring, waiting): the severity scale stays for risk (release 2). */
+	type Tone = 'danger' | 'warning' | 'info' | 'risk';
 	const TONES: Record<Tone, { edge: string; chip: string }> = {
-		critical: { edge: 'border-l-critical-fg', chip: 'bg-critical-bg text-critical-fg' },
-		high: { edge: 'border-l-high-fg', chip: 'bg-high-bg text-high-fg' },
-		medium: { edge: 'border-l-medium-fg', chip: 'bg-medium-bg text-medium-fg' },
-		info: { edge: 'border-l-primary', chip: 'bg-primary-subtle text-primary-hover' }
+		danger: { edge: 'border-l-danger-fg', chip: 'bg-danger-bg text-danger-fg' },
+		warning: { edge: 'border-l-warning-fg', chip: 'bg-warning-bg text-warning-fg' },
+		info: { edge: 'border-l-info-fg', chip: 'bg-info-bg text-info-fg' },
+		// the one risk tile: the severity scale's "high"
+		risk: { edge: 'border-l-high-fg', chip: 'bg-high-bg text-high-fg' }
 	};
 </script>
 
@@ -97,28 +105,28 @@
 					m.dashboard_overdue_controls(),
 					o.controls.overdue.count,
 					'/applied-controls?overdue=true',
-					'critical',
+					'danger',
 					AlarmClock
 				)}
 				{@render tile(
 					m.dashboard_high_risks(),
 					o.risks.high.count,
 					'/risk-scenarios?high=true',
-					'high',
+					'risk',
 					TriangleExclamationPoint
 				)}
 				{@render tile(
 					m.dashboard_expired_evidence(),
 					o.evidences.expired,
 					'/evidences?expired=true',
-					'critical',
+					'danger',
 					FileX
 				)}
 				{@render tile(
 					m.dashboard_expiring_evidence(),
 					o.evidences.expiring_30d,
 					'/evidences?expiring=true',
-					'medium',
+					'warning',
 					FileClock
 				)}
 				{@render tile(
@@ -132,11 +140,15 @@
 					m.dashboard_upcoming_controls(),
 					o.controls.upcoming.count,
 					'/applied-controls?upcoming=true',
-					'medium',
+					'warning',
 					CalendarClock
 				)}
 			</ul>
 		</section>
+
+		{#if data.executive}
+			<ExecutiveOverview data={data.executive} range={data.range} hrefFor={rangeHref} />
+		{/if}
 
 		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
 			<section aria-labelledby="requirements-heading" class="card">

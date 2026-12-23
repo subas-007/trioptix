@@ -202,7 +202,7 @@
 					role="listbox"
 					aria-label={label}
 					aria-multiselectable={multiple || undefined}
-					class="absolute z-40 mt-1 max-h-60 w-full overflow-auto rounded-md border border-border bg-surface py-1 text-sm shadow-lg"
+					class="absolute z-40 mt-1 max-h-60 w-full overflow-auto rounded-md border border-border bg-surface py-1 text-sm shadow-raised"
 				>
 					{#if loading}
 						<li class="px-3 py-2 text-text-muted" role="presentation">{m.loading()}</li>

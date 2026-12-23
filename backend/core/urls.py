@@ -4,7 +4,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny
 from rest_framework.routers import DefaultRouter
 
-from core.analytics_views import AnalyticsOverviewView, ClockView, DemoDataView
+from core.analytics_views import AnalyticsOverviewView, ClockView, DemoDataView, ExecutiveOverviewView
 from core.asset_views import AssetViewSet, ObjectiveScaleView
 from core.assignment_views import RequirementAssignmentViewSet
 from core.compliance_views import ComplianceAssessmentViewSet, RequirementAssessmentViewSet
@@ -104,6 +104,7 @@ urlpatterns = [
     path("settings/feature-flags/", FeatureFlagsView.as_view(), name="settings-feature-flags"),
     path("audit-log/", AuditLogView.as_view(), name="audit-log"),
     path("analytics/overview/", AnalyticsOverviewView.as_view(), name="analytics-overview"),
+    path("analytics/executive/", ExecutiveOverviewView.as_view(), name="analytics-executive"),
     path("settings/clock/", ClockView.as_view(), name="settings-clock"),
     path("settings/demo-data/", DemoDataView.as_view(), name="settings-demo-data"),
     path("third-party/overview/", ThirdPartyOverviewView.as_view(), name="third-party-overview"),
