@@ -10,3 +10,10 @@ condition = "AND"
 paths = ['''^frontend/uat/01-auth\.spec\.ts$''']
 regexTarget = "match"
 regexes = ['''x-Wrong-123456''']
+
+[[allowlists]]
+description = "integrations hub tests: a made-up bearer token for a fake scanner endpoint"
+condition = "AND"
+paths = ['''^backend/integrations/tests/test_hub\.py$''']
+regexTarget = "match"
+regexes = ['''tok-abcdefghijkl-1234''']
