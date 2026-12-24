@@ -13,8 +13,35 @@ source is offered to network users).
 | Demo security baseline (framework, reference controls, threats, 5×5 risk matrix) | `backend/library/demo/demo-security-baseline.yaml` | Synthetic, written for this project. No standard's text is reproduced. |
 | Demo data (`seed_demo`) | `backend/core/demo.py` | Synthetic organisations, people (`@demo.local`), files and risks. |
 
-No copyrighted framework (ISO, CIS, CSA CCM, PCI DSS, …) is bundled. A library added later must
-record its `copyright` and `provider`, and its licence must allow redistribution, before it ships.
+### Framework libraries (release 3)
+
+Built by `tools/libraries/build.py` from the publishers' own files. Each YAML file records its
+`provider`, its `copyright` line, the source URL and the SHA-256 of the file it was built from.
+Only text that may be redistributed is bundled:
+
+| Library | File in `backend/library/bundled/` | Source | Status |
+|---|---|---|---|
+| NIST Cybersecurity Framework 2.0 | `nist-csf-2.0.yaml` | NIST CSF 2.0 Reference Tool export | U.S. Government work, public domain in the U.S. (17 U.S.C. 105) |
+| NIST SP 800-53 Rev. 5 (with the LOW, MODERATE, HIGH and PRIVACY baselines) | `nist-sp-800-53-r5.yaml` | NIST OSCAL content, catalog and baseline profiles | as above |
+| NIST SP 800-37 Rev. 2 (RMF tasks) | `nist-sp-800-37-r2.yaml` | NIST publication (PDF) | as above |
+| NIST SP 800-61 Rev. 3 (incident response) | `nist-sp-800-61-r3.yaml` | NIST publication (PDF) | as above |
+| CMMC 2.0 Levels 1–3 | `cmmc-2.0.yaml` | FAR 52.204-21, 32 CFR 170.14 (eCFR) and NIST SP 800-171 Rev. 2 | as above |
+| HIPAA Security Rule | `hipaa-security-rule.yaml` | 45 CFR Part 164 Subpart C (eCFR) | U.S. federal regulation, public domain. The eCFR is not an official legal edition of the CFR |
+| GDPR (EU) 2016/679 | `eu-gdpr.yaml` | EUR-Lex | © European Union. Reused under Commission Decision 2011/833/EU; only the Official Journal text is authentic |
+| NIS2 Directive (EU) 2022/2555 | `eu-nis2.yaml` | EUR-Lex | as above |
+| DORA Regulation (EU) 2022/2554 | `eu-dora.yaml` | EUR-Lex | as above |
+
+No endorsement by NIST, the U.S. Department of Defense, HHS or the European Union is implied.
+
+**Not bundled:** copyrighted standards (ISO/IEC 27001 and 27701, SOC 2 / AICPA Trust Services
+Criteria, CIS Controls, CSA CCM, PCI DSS, COBIT, HITRUST CSF, NERC CIP). Trioptix ships, for each, a
+spreadsheet template with the numbering only (identifiers and their nesting, no titles and no
+requirement text); an organisation fills in the text from its own licensed copy and imports it.
+FAIR analysis uses only the method's general concepts (loss event frequency, threat event frequency,
+vulnerability, loss magnitude); no FAIR Institute or Open Group material is reproduced.
+
+A library added later must record its `copyright` and `provider`, and its licence must allow
+redistribution, before it ships.
 
 ## Third-party components
 
@@ -40,6 +67,12 @@ check them with a licence scanner before a commercial release.
 | Apache ECharts (dashboard charts) | Apache-2.0 |
 | ZRender (ECharts' renderer) | BSD-3-Clause |
 | tslib (ECharts dependency) | 0BSD |
+| openpyxl (library spreadsheets) | MIT |
+| et-xmlfile (openpyxl dependency) | MIT |
+| defusedxml (safe XML parsing of uploaded spreadsheets) | PSF-2.0 |
+
+Used only to build the bundled libraries, not distributed: pdfplumber and pdfminer.six (MIT), pypdf
+(BSD-3-Clause), Beautiful Soup (MIT).
 
 Apache ECharts' own notice, reproduced as its licence asks:
 

@@ -61,6 +61,7 @@ export interface ChartTokens {
 	grid: string;
 	surface: string;
 	series1: string;
+	series2: string;
 	riskHigh: string;
 	sev: Record<SeverityName, string>;
 	success: string;
@@ -81,6 +82,7 @@ export function readTokens(el: Element): ChartTokens {
 		grid: v('--color-border'),
 		surface: v('--color-surface'),
 		series1: v('--chart-series-1'),
+		series2: v('--chart-series-2'),
 		riskHigh: v('--chart-risk-high'),
 		sev: {
 			critical: v('--chart-sev-critical'),
@@ -97,7 +99,7 @@ export function readTokens(el: Element): ChartTokens {
 }
 
 /** What every chart shares: type, recessive axes and grid, the tooltip as a raised surface. */
-function base(t: ChartTokens): EChartsOption {
+export function base(t: ChartTokens): EChartsOption {
 	return {
 		animation: t.animate,
 		animationDuration: 400,
@@ -124,7 +126,7 @@ function base(t: ChartTokens): EChartsOption {
 	};
 }
 
-function axisStyle(t: ChartTokens) {
+export function axisStyle(t: ChartTokens) {
 	return {
 		axisLine: { lineStyle: { color: t.grid } },
 		axisTick: { show: false },

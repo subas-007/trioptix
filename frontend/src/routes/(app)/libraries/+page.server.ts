@@ -17,6 +17,16 @@ export interface StoredLibrary {
 	builtin: boolean;
 }
 
+/** A structure-only workbook for a framework whose text cannot be bundled (Spec §2.5). */
+export interface LibraryTemplate {
+	key: string;
+	title: string;
+	edition: string;
+	provider: string;
+	requirements: number;
+	note: string;
+}
+
 const UUID = /^[0-9a-f-]{36}$/i;
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -36,9 +46,11 @@ function idFrom(data: FormData): string | null {
 
 export const load: PageServerLoad = async (event) => {
 	const user = event.locals.user!;
-	const [stored, loaded] = await Promise.all([
+	const canUpload = holdsAnywhere(user.permissions, 'add_storedlibrary');
+	const [stored, loaded, templates] = await Promise.all([
 		api(event, '/stored-libraries/?limit=500&ordering=name'),
-		api(event, '/loaded-libraries/?limit=500')
+		api(event, '/loaded-libraries/?limit=500'),
+		canUpload ? api(event, '/stored-libraries/templates/') : null
 	]);
 	const storedPage = stored.ok ? await readJson<Page<StoredLibrary>>(stored) : null;
 	const loadedPage = loaded.ok ? await readJson<Page<{ id: string; urn: string }>>(loaded) : null;
@@ -48,9 +60,10 @@ export const load: PageServerLoad = async (event) => {
 		libraries: storedPage?.results ?? [],
 		// Unloading targets the loaded library, which shares the stored one's URN.
 		loadedIds: Object.fromEntries((loadedPage?.results ?? []).map((l) => [l.urn, l.id])),
+		templates: templates?.ok ? ((await readJson<LibraryTemplate[]>(templates)) ?? []) : [],
 		loadError: stored.ok && loaded.ok ? null : m.load_failed(),
 		can: {
-			upload: holdsAnywhere(user.permissions, 'add_storedlibrary'),
+			upload: canUpload,
 			load: holdsAnywhere(user.permissions, 'add_loadedlibrary'),
 			unload: holdsAnywhere(user.permissions, 'delete_loadedlibrary'),
 			remove: holdsAnywhere(user.permissions, 'delete_storedlibrary')

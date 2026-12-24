@@ -31,6 +31,8 @@ from library.models import (
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 SCHEMA_PATH = Path(__file__).parent / "schema" / "library.schema.json"
 DEMO_DIR = Path(__file__).parent / "demo"
+# Built from the publishers' files by tools/libraries/build.py; see NOTICE.md for each licence.
+BUNDLED_DIR = Path(__file__).parent / "bundled"
 REFERENTIAL_MODELS: tuple[type[Any], ...] = (Framework, RequirementNode, ReferenceControl, Threat, RiskMatrix)
 _META_FIELDS = (
     "locale",
@@ -199,11 +201,22 @@ def store(raw: bytes, *, builtin: bool = False) -> StoredLibrary:
     )
 
 
+def bundled_files() -> list[Path]:
+    """The synthetic demo library, then the frameworks whose licence allows redistribution (§2.5)."""
+    return sorted(DEMO_DIR.glob("*.yaml")) + sorted(BUNDLED_DIR.glob("*.yaml"))
+
+
 def register_bundled() -> list[StoredLibrary]:
     """The libraries shipped with the product are known to every instance, as builtin (FR-LIB-11)."""
     stored = []
-    for path in sorted(DEMO_DIR.glob("*.yaml")):
+    for path in bundled_files():
         raw = path.read_bytes()
+        text = raw.decode("utf-8-sig")
+        # Runs after every migrate: skip the parse (seconds for SP 800-53) when nothing changed.
+        if StoredLibrary.objects.filter(
+            hash_checksum=hashlib.sha256(text.encode("utf-8")).hexdigest()
+        ).exists():
+            continue
         doc, _ = parse(raw)
         if not StoredLibrary.objects.filter(urn=doc["urn"], version__gte=doc["version"]).exists():
             stored.append(store(raw, builtin=True))

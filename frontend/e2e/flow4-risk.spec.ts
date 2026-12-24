@@ -67,10 +67,34 @@ test('a rated scenario shows in its heatmap cell', async ({ page }) => {
 	await page.keyboard.press('Control+s');
 	await expect(page.getByText('Changes saved.')).toBeVisible();
 
+	// Release 3: a FAIR analysis beside the rating, with its own form; a wrong range is caught in place.
+	const fair = page.getByRole('region', { name: 'Quantitative analysis (FAIR)' });
+	await expect(fair.getByText('No quantitative analysis yet.')).toBeVisible();
+	await fair.getByRole('button', { name: 'Add estimates' }).click();
+	const lef = fair.getByRole('group', { name: 'Loss events a year', exact: true });
+	await lef.getByLabel('Minimum').fill('2');
+	await lef.getByLabel('Most likely').fill('1');
+	await lef.getByLabel('Maximum').fill('3');
+	const perEvent = fair.getByRole('group', { name: 'Loss per event', exact: true });
+	await perEvent.getByLabel('Minimum').fill('10000');
+	await perEvent.getByLabel('Most likely').fill('50000');
+	await perEvent.getByLabel('Maximum').fill('200000');
+	await fair.getByRole('button', { name: 'Run analysis' }).click();
+	await expect(lef.getByText(/The minimum cannot be above the most likely value/)).toBeVisible();
+	await lef.getByLabel('Minimum').fill('0.5');
+	await fair.getByRole('button', { name: 'Run analysis' }).click();
+	await expect(page.getByText('Analysis updated.')).toBeVisible();
+	await expect(fair.getByText('Expected annual loss')).toBeVisible();
+	await expect(fair.getByRole('img', { name: /Loss exceedance curve/ })).toBeVisible();
+	await fair.getByRole('button', { name: 'Table' }).click();
+	await expect(fair.getByRole('columnheader', { name: 'Annual loss' })).toBeVisible();
+
 	// The assessment's heatmap counts it in its cell; the cell filters the list.
 	await page.getByRole('link', { name: assessment }).first().click();
 	const cell = page.getByRole('button', { name: /^1 High: probability Likely, impact Major/ });
 	await expect(cell).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Quantified risk (FAIR)' })).toBeVisible();
+	await expect(page.getByText('1 of 1 scenarios have a quantitative analysis.')).toBeVisible();
 	await cell.click();
 	await expect(cell).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.getByRole('list', { name: 'Active filters' })).toContainText('probability Likely');

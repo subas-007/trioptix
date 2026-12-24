@@ -6,6 +6,7 @@
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
+	import FairAnalysis from '#lib/components/FairAnalysis.svelte';
 	import RiskLevelChip from '#lib/components/RiskLevelChip.svelte';
 	import AutocompleteSelect from '#lib/components/fields/AutocompleteSelect.svelte';
 	import DateField from '#lib/components/fields/DateField.svelte';
@@ -348,6 +349,13 @@
 			{/snippet}
 		</InlineDrawer>
 	{/if}
+	<FairAnalysis
+		scenarioId={String(data.scenario.id)}
+		analysis={data.fair}
+		currency={data.currency}
+		data={data.fairForm}
+		canChange={canChange && !data.assessment.is_locked}
+	/>
 </div>
 
 <DeleteConfirmModal

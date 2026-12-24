@@ -49,6 +49,7 @@ EXPECTED = {
     "risk_assessments": 1,
     "risk_scenarios": 8,
     "risk_snapshot_days": 365,
+    "fair_scenarios": 3,
 }
 
 

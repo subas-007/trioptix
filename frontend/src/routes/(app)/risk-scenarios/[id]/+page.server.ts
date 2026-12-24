@@ -6,6 +6,16 @@ import { api, readJson, splitErrors } from '#lib/server/backend.ts';
 import { deleteAction, getJson, loadChoices } from '#lib/server/crud.ts';
 import { gapAction, gapForm } from '#lib/server/gap.ts';
 import { getModel } from '#lib/utils/crud.ts';
+import {
+	fairPayload,
+	fairSchema,
+	fairValues,
+	readableError,
+	type FairAnalysis,
+	type FairForm,
+	type FairMessage,
+	type FairSummary
+} from '#lib/utils/fair.ts';
 import type { MatrixDefinition } from '#lib/components/RiskMatrixGrid.svelte';
 import type { ApiErrors, ApiObject, Choice, Ref } from '#lib/types.ts';
 import { scenarioPayload, scenarioSchema, type ScenarioForm } from './schema.ts';
@@ -27,7 +37,7 @@ export const load: PageServerLoad = async (event) => {
 	if (!UUID.test(event.params.id)) error(404, m.error_404_title());
 	const scenario = await getJson<ApiObject>(event, `/risk-scenarios/${event.params.id}/`);
 	const assessment = scenario.risk_assessment as Ref;
-	const [assessmentObj, matrixRes, choices, extra, priorities] = await Promise.all([
+	const [assessmentObj, matrixRes, choices, extra, priorities, fairSummary] = await Promise.all([
 		getJson<ApiObject>(event, `/risk-assessments/${assessment.id}/`),
 		api(event, `/risk-assessments/${assessment.id}/matrix/`),
 		loadChoices(event, def),
@@ -39,8 +49,13 @@ export const load: PageServerLoad = async (event) => {
 		),
 		api(event, '/applied-controls/priority/').then(async (r) =>
 			r.ok ? ((await readJson<Choice[]>(r)) ?? []) : []
+		),
+		// for the workspace currency, before this scenario has an analysis of its own
+		api(event, `/risk-assessments/${assessment.id}/fair-summary/`).then(async (r) =>
+			r.ok ? await readJson<FairSummary>(r) : null
 		)
 	]);
+	const fair = (scenario.fair as FairAnalysis | null | undefined) ?? null;
 	const matrix = matrixRes.ok ? await readJson<{ definition: MatrixDefinition }>(matrixRes) : null;
 	const refs: Record<string, string> = {};
 	const linked = {} as Record<(typeof REFS)[number], string[]>;
@@ -75,6 +90,12 @@ export const load: PageServerLoad = async (event) => {
 		refs,
 		form: await superValidate(values, zod4(scenarioSchema), { errors: false }),
 		gapForm: await gapForm(),
+		fair,
+		currency: fair?.currency ?? fairSummary?.currency ?? '',
+		fairForm: await superValidate<FairForm, FairMessage>(fairValues(fair), zod4(fairSchema), {
+			id: 'fair',
+			errors: false
+		}),
 		title,
 		crumbs: [
 			{ label: m.model_riskassessment_plural(), href: '/risk-assessments' },
@@ -89,6 +110,25 @@ const FIELDS = new Set<string>(Object.keys(scenarioSchema.shape));
 export const actions: Actions = {
 	delete: (event) => deleteAction(event, def),
 	gap: (event) => gapAction(event, `/risk-scenarios/${event.params.id}/create-applied-control/`),
+	fair: async (event) => {
+		const form = await superValidate<FairForm, FairMessage>(event.request, zod4(fairSchema), { id: 'fair' });
+		if (!form.valid) return fail(400, { fairForm: form });
+		const res = await api(event, `/risk-scenarios/${event.params.id}/fair/`, {
+			method: 'PUT',
+			json: fairPayload(form.data)
+		});
+		if (res.ok) {
+			const saved = await readJson<ApiObject>(res);
+			const fair = (saved?.fair as FairAnalysis | null | undefined) ?? null;
+			return message(form, { type: 'success', text: m.fair_saved(), fair });
+		}
+		const body = await readJson<ApiErrors & { errors?: string[] }>(res);
+		const listed = Array.isArray(body?.errors) ? body.errors.map(readableError) : [];
+		const { formErrors } = splitErrors(body);
+		const text =
+			[...listed, ...formErrors].join(' ') || (res.status === 403 ? m.error_403_body() : m.non_field_error());
+		return message(form, { type: 'error', text }, { status: (res.status >= 500 ? 502 : res.status) as 400 });
+	},
 	save: async (event) => {
 		const form = await superValidate(event.request, zod4(scenarioSchema));
 		if (!form.valid) return fail(400, { form });

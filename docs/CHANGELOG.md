@@ -1,6 +1,45 @@
 # Changelog
 
-## Release 2 — 2026-12-23
+## Release 3 — 2026-12-24
+
+The product owner asked for every relevant cybersecurity framework and library: NIST CSF 2.0, RMF (SP 800-37) and SP 800-53, SP 800-61, COBIT, FAIR, ISO/IEC 27001 and 27701, SOC 2, GDPR, CIS Controls v8.1, CSA CCM, PCI DSS 4.0.1, the HIPAA Security Rule, HITRUST CSF, FISMA, CMMC, NERC CIP, NIS2 and DORA. Answers given at the start: for copyrighted frameworks, an **import kit** (no copyrighted text bundled; a spreadsheet importer and structure-only templates); for FAIR, a **quantitative analysis** built on the method's general concepts. Built on branch `release-3`, cut from `release-2`.
+
+**Decision (supersedes SRS line 37, "ship only the synthetic demo library"):** frameworks whose text may be redistributed are now bundled, each with its `provider` and `copyright` (Spec §2.5). U.S. Government works are in the public domain in the U.S.; EU law on EUR-Lex is reused under Commission Decision 2011/833/EU. See `NOTICE.md`.
+
+**1 — Bundled libraries** (`backend/library/bundled/`, built by `tools/libraries/build.py` from the publishers' files; the URL and SHA-256 of each source are in the file)
+
+| Library | Requirements (assessable) | Implementation groups (default) |
+|---|---|---|
+| NIST CSF 2.0 | 106 subcategories | — |
+| NIST SP 800-53 Rev. 5 | 1014 controls and enhancements | low, moderate, high, privacy, none (moderate) |
+| CMMC 2.0 | 149 practices | Level 1 (15), Level 2 (110), Level 3 (24) (Level 2) |
+| NIST SP 800-37 Rev. 2 (RMF) | 47 tasks | organization, system |
+| NIST SP 800-61 Rev. 3 | 106 CSF subcategories for incident response | high, medium, low priority (high and medium) |
+| HIPAA Security Rule | 48 standards and implementation specifications | — |
+| GDPR | 40 articles | — |
+| NIS2 | 14 articles and Art. 21(2) points | — |
+| DORA | 23 articles | — |
+
+- **800-53:** a control in no baseline gets the group `none`, because a requirement without groups is always selected. Withdrawn controls are left out. Assignment parameters read `[Assignment: organization-defined …]`.
+- **FISMA** is covered by 800-53 with its baselines and by the RMF tasks (800-37); it has no requirement text of its own.
+- **CMMC:** Level 1 is the 15 FAR 52.204-21 requirements, Level 2 the 110 SP 800-171 Rev. 2 requirements, Level 3 the 24 SP 800-172 requirements listed in 32 CFR 170.14.
+- **HIPAA:** "Required" specifications are mandatory and "Addressable" ones recommended, with a note on 164.306(d)(3). A standard without specifications is assessed itself.
+- **GDPR, NIS2, DORA:** articles that put obligations on the organisation are assessable; definitions, scope and articles addressed to authorities are reference only (GDPR Articles 1–4, 23 and 40–43; DORA Article 15, addressed to the ESAs).
+- Bundled files are registered on `migrate` and re-registered only when their content changes.
+
+**2 — Import kit for licensed frameworks**
+- The Libraries upload accepts an Excel workbook (`.xlsx`) as well as YAML. Sheets: Library (fields; `ref_id`, `name`, `provider` and `copyright` are required), Requirements (one row per heading or requirement), Groups (optional) and Read me. Every problem is listed with its sheet and row. The workbook is read with openpyxl in read-only mode with defusedxml; it is capped at 20,000 rows, 20,000 characters per cell and 60 MB unpacked.
+- Templates with the numbering only, no titles or text: ISO/IEC 27001:2022 (clauses 4–10 and the 93 Annex A controls), ISO/IEC 27701 (blank: its numbering depends on the edition), SOC 2 Trust Services Criteria (61, tagged by category), CIS Controls v8.1 (153 safeguards, IG1–IG3), CSA CCM v4 (197), PCI DSS v4.0.1 (1–12 and A1–A3), COBIT 2019 (40 objectives), HITRUST CSF (control categories 00–13), NERC CIP (CIP-002 to CIP-014), and a blank one.
+
+**3 — FAIR quantitative risk analysis**
+- On a risk scenario, "Quantitative analysis (FAIR)": for the current and, optionally, the residual risk, give minimum, most likely and maximum for the loss event frequency (or threat event frequency × vulnerability), the loss per event and, optionally, the share of events with a secondary loss and its size. Money is in the workspace currency.
+- The API simulates 10,000 years (PERT-distributed ranges, Poisson-distributed events; above 50 events a year the annual loss uses the normal approximation). It returns the expected annual loss, P10/P50/P90/P95/P99, the chance of a year with a loss, and a 26-point loss exceedance curve. The seed is derived from the scenario and its inputs, so the same estimates always give the same numbers.
+- The page shows the expected annual loss, the 1-in-10 and 1-in-20-year losses and the chance of a loss, each with the residual value under it, and the loss exceedance curve (current solid in the first chart colour, residual dashed in the second, orange; the light orange is under 3:1 on white, so the chart has a legend and a table view). The qualitative rating is unchanged.
+- The risk assessment shows the sum of the expected annual losses now and after treatment, when any scenario is quantified.
+- Demo data quantifies three scenarios with **made-up figures**, for illustration only.
+
+**Also:** long requirement descriptions are folded to three lines with "Show more".
+
 
 The product owner asked for seven changes. Answers given at the start: build minimal registers where a module was missing; the integration hub does configuration, a live test and a manual import (the polling interval is stored, nothing runs on a schedule); build all seven in order on branch `release-2` without stopping, test after each, and record the decisions here.
 

@@ -18,6 +18,7 @@ const T: ChartTokens = {
 	grid: '#ddd',
 	surface: '#fff',
 	series1: 'blue',
+	series2: 'orange',
 	riskHigh: 'red',
 	sev: { critical: 'c', high: 'h', medium: 'm', low: 'l' },
 	success: 'green',

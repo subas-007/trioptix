@@ -546,6 +546,9 @@ class RiskScenario(AbstractBaseModel, FolderMixin, NameDescriptionMixin, CustomF
     owner = models.ManyToManyField("iam.User", blank=True, related_name="+")
     target_treatment_date = models.DateField(null=True, blank=True)
     qualifications = models.JSONField(default=list, blank=True)
+    # Release 3: quantitative (FAIR-style) analysis: per stage, the estimates and the simulated
+    # annual loss. Written only through risk-scenarios/{id}/fair/ (core.fair).
+    fair = models.JSONField(null=True, blank=True, editable=False)
 
     class Meta:
         ordering: ClassVar = ["created_at"]

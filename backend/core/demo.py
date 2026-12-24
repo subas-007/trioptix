@@ -453,8 +453,55 @@ def seed(*, reset_first: bool = False) -> dict[str, int]:
         if name.startswith("Misconfigured"):
             scenario.vulnerabilities.set([vulnerability])
     risk.recompute(assessment.risk_scenarios.all())
+    _fair(assessment)
     _risk_history([corp, cloud], today)
     return summary()
+
+
+def _est(low: float, likely: float, high: float) -> dict[str, float]:
+    return {"min": low, "likely": likely, "max": high}
+
+
+# Release 3: illustrative FAIR estimates (made-up demo figures, in the workspace currency).
+FAIR_ESTIMATES = {
+    "Ransomware encrypts the database": {
+        "current": {
+            "tef": _est(1, 3, 8),
+            "vulnerability": _est(5, 15, 30),
+            "primary_loss": _est(50_000, 250_000, 1_500_000),
+            "secondary_probability": _est(20, 40, 60),
+            "secondary_loss": _est(20_000, 150_000, 800_000),
+        },
+        "residual": {
+            "tef": _est(1, 3, 8),
+            "vulnerability": _est(1, 4, 10),
+            "primary_loss": _est(30_000, 120_000, 600_000),
+            "secondary_probability": _est(10, 25, 40),
+            "secondary_loss": _est(10_000, 80_000, 400_000),
+        },
+    },
+    "Stolen admin credentials": {
+        "current": {"lef": _est(0.1, 0.4, 1.5), "primary_loss": _est(10_000, 80_000, 500_000)},
+        "residual": {"lef": _est(0.02, 0.1, 0.4), "primary_loss": _est(10_000, 60_000, 300_000)},
+    },
+    "Phishing of payroll staff": {
+        "current": {
+            "tef": _est(20, 50, 120),
+            "vulnerability": _est(1, 3, 6),
+            "primary_loss": _est(2_000, 15_000, 90_000),
+        },
+    },
+}
+
+
+def _fair(assessment: RiskAssessment) -> None:
+    from core import fair
+    from global_settings.models import GlobalSettings
+
+    currency = str(GlobalSettings.load().value.get("currency") or "")
+    for scenario in assessment.risk_scenarios.filter(name__in=FAIR_ESTIMATES):
+        scenario.fair = fair.analyse(scenario.pk, FAIR_ESTIMATES[scenario.name], currency)
+        scenario.save(update_fields=["fair"])
 
 
 # Release 2 (request 4): findings of different ages for the aging chart, patches, indicators.
@@ -677,6 +724,7 @@ def summary() -> dict[str, int]:
         "risk_assessments": RiskAssessment.objects.filter(folder__in=folders).count(),
         "risk_scenarios": RiskScenario.objects.filter(folder__in=folders).count(),
         "risk_snapshot_days": _count_days(folders),
+        "fair_scenarios": RiskScenario.objects.filter(folder__in=folders, fair__isnull=False).count(),
     }
 
 

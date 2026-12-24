@@ -5,7 +5,14 @@ libraries, audits with assignments and evidence, applied controls, assets, risk 
 heatmaps, vulnerabilities, patches and threat intelligence, third-party governance (vendors, reviews,
 findings), an API integration hub, customisable forms, and a dashboard with an executive overview.
 
-**Status:** Phases 1–3 are on `main`; release 2 (seven product-owner requests) is on `release-2`.
+**Frameworks:** NIST CSF 2.0, SP 800-53 Rev. 5 (with its baselines, for FISMA), SP 800-37 (RMF),
+SP 800-61, CMMC 2.0, the HIPAA Security Rule, GDPR, NIS2 and DORA are bundled. Copyrighted standards
+(ISO/IEC 27001 and 27701, SOC 2, CIS Controls, CSA CCM, PCI DSS, COBIT, HITRUST, NERC CIP) come as
+spreadsheet templates to fill from your licensed copy and upload. Risk scenarios can also be
+quantified with a FAIR analysis (expected annual loss and a loss exceedance curve).
+
+**Status:** Phases 1–3 are on `main`; release 2 (seven product-owner requests) is on `release-2`,
+and release 3 (frameworks, import kit, FAIR) on `release-3`.
 See [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 The engineering documents are in [`docs/`](docs/00-INDEX.md) and the API reference in
 [`docs/api.md`](docs/api.md).

@@ -15,6 +15,7 @@
 	import RiskLevelChip from '#lib/components/RiskLevelChip.svelte';
 	import { isDrawable } from '#lib/components/RiskMatrixGrid.svelte';
 	import { getModel } from '#lib/utils/crud.ts';
+	import { formatMoney } from '#lib/utils/fair.ts';
 	import { formatValue } from '#lib/utils/format.ts';
 	import type { RiskLevel } from '#lib/utils/risk.ts';
 	import type { ApiObject } from '#lib/types.ts';
@@ -136,6 +137,33 @@
 				<p class="border-t border-border px-4 py-3 text-sm text-text-muted">{m.ra_heatmap_note()}</p>
 			{/if}
 		</section>
+
+		{#if data.fair && data.fair.quantified > 0}
+			<section aria-labelledby="fair-heading" class="card">
+				<h2 id="fair-heading" class="border-b border-border px-4 py-3 text-base font-semibold text-text">
+					{m.fair_summary_title()}
+				</h2>
+				<div class="p-4">
+					<p class="mb-4 text-sm text-text-muted">
+						{m.fair_summary_body({ quantified: data.fair.quantified, scenarios: data.fair.scenarios })}
+					</p>
+					<dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<div>
+							<dt class="text-sm font-medium text-text-muted">{m.fair_summary_current()}</dt>
+							<dd class="font-heading text-2xl font-semibold text-text tabular-nums">
+								{formatMoney(data.fair.current_ale, data.fair.currency)}
+							</dd>
+						</div>
+						<div>
+							<dt class="text-sm font-medium text-text-muted">{m.fair_summary_residual()}</dt>
+							<dd class="font-heading text-2xl font-semibold text-text tabular-nums">
+								{formatMoney(data.fair.residual_ale, data.fair.currency)}
+							</dd>
+						</div>
+					</dl>
+				</div>
+			</section>
+		{/if}
 
 		<section aria-labelledby="scenarios-heading" class="card min-w-0">
 			<h2 id="scenarios-heading" class="border-b border-border px-4 py-3 text-base font-semibold text-text">

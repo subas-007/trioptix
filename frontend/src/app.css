@@ -69,10 +69,13 @@
    checked with the data-viz palette validator in each scheme (docs/CHANGELOG.md):
    - severity: one red hue, ordinal, darker = worse on light, brighter = worse on dark; risk only;
    - series-1: the first categorical slot (blue); risk-high: severity "high", for the risk trend;
+   - series-2: the second slot (orange), for a second series beside series-1 (FAIR residual); under
+     3:1 on the light surface, so its chart has a legend, a dashed line and a table view;
    - success / warning / neutral: the states of a patch; the light amber is under 3:1, so every
      chart that uses it also labels its values and has a table view. */
 :root {
 	--chart-series-1: #257de0;
+	--chart-series-2: #f47230;
 	--chart-risk-high: #c62828;
 	--chart-sev-critical: #8b1a1a;
 	--chart-sev-high: #c62828;
@@ -111,6 +114,7 @@
 	--shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
 	--shadow-raised: 0 8px 24px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.04);
 	--chart-series-1: #338ced;
+	--chart-series-2: #e76624;
 	--chart-risk-high: #f26b63;
 	--chart-sev-critical: #fca5a5;
 	--chart-sev-high: #f26b63;
@@ -148,6 +152,7 @@
 		--shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
 		--shadow-raised: 0 8px 24px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.04);
 		--chart-series-1: #338ced;
+		--chart-series-2: #e76624;
 		--chart-risk-high: #f26b63;
 		--chart-sev-critical: #fca5a5;
 		--chart-sev-high: #f26b63;
