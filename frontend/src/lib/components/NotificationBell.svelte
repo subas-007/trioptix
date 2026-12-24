@@ -85,30 +85,35 @@
 			sideOffset={4}
 			class="z-50 w-80 rounded-lg border border-border bg-surface p-1 text-sm text-text shadow-raised"
 		>
-			<DropdownMenu.GroupHeading class="px-3 py-1 text-xs font-semibold text-text-muted">
-				{m.nt_title()}
-			</DropdownMenu.GroupHeading>
-			{#if loading && notes.length === 0}
-				<p class="px-3 py-2 text-text-muted">{m.loading()}</p>
-			{:else if notes.length === 0}
-				<p class="px-3 py-2 text-text-muted">{m.nt_empty_title()}</p>
-			{:else}
-				{#each notes as note (note.id)}
-					<DropdownMenu.Item class="menu-item items-start gap-2" onSelect={() => void open(note)}>
-						<span
-							aria-hidden="true"
-							class={['mt-1.5 size-2 shrink-0 rounded-full', note.read_at ? 'bg-transparent' : 'bg-primary']}
-						></span>
-						<span class="flex min-w-0 flex-col">
-							<span class={['truncate', note.read_at ? 'text-text-muted' : 'font-medium']}>
-								{#if !note.read_at}<span class="sr-only">{m.nt_unread()}:</span>{/if}
-								{note.title}
+			<DropdownMenu.Group>
+				<DropdownMenu.GroupHeading class="px-3 py-1 text-xs font-semibold text-text-muted">
+					{m.nt_title()}
+				</DropdownMenu.GroupHeading>
+				{#if loading && notes.length === 0}
+					<p class="px-3 py-2 text-text-muted">{m.loading()}</p>
+				{:else if notes.length === 0}
+					<p class="px-3 py-2 text-text-muted">{m.nt_empty_title()}</p>
+				{:else}
+					{#each notes as note (note.id)}
+						<DropdownMenu.Item class="menu-item items-start gap-2" onSelect={() => void open(note)}>
+							<span
+								aria-hidden="true"
+								class={[
+									'mt-1.5 size-2 shrink-0 rounded-full',
+									note.read_at ? 'bg-transparent' : 'bg-primary'
+								]}
+							></span>
+							<span class="flex min-w-0 flex-col">
+								<span class={['truncate', note.read_at ? 'text-text-muted' : 'font-medium']}>
+									{#if !note.read_at}<span class="sr-only">{m.nt_unread()}:</span>{/if}
+									{note.title}
+								</span>
+								<span class="text-xs text-text-muted">{formatDate(note.created_at)}</span>
 							</span>
-							<span class="text-xs text-text-muted">{formatDate(note.created_at)}</span>
-						</span>
-					</DropdownMenu.Item>
-				{/each}
-			{/if}
+						</DropdownMenu.Item>
+					{/each}
+				{/if}
+			</DropdownMenu.Group>
 			<DropdownMenu.Separator class="my-1 h-px bg-border" />
 			{#if unread}
 				<DropdownMenu.Item class="menu-item" onSelect={() => void markAll()}>
