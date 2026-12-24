@@ -20,7 +20,7 @@ includes them.
 | SC-07 | Honest dashboard | `test_analytics`, `test_seed_analytics.py` (pinned per persona); UAT-RPT-01…03 | Pass |
 | SC-08 | File security | Evidence upload/download tests (polyglot, SVG, HTML, oversize, 404, headers); UAT-EVD-03/04/06/07 | Pass |
 | SC-09 | API contract | `spectacular --validate --fail-on-warn` in CI: green | Pass |
-| SC-10 | Coverage ≥ 85 % on `iam/`, `core/`; ≥ 75 % overall | COVERAGE | Pass |
+| SC-10 | Coverage ≥ 85 % on `iam/`, `core/`; ≥ 75 % overall | pytest --cov, 2026-12-24 (613 tests): `core/` 97.8 %, `iam/` 93.4 %, overall 95 % (7211 statements, 377 missed) | Pass |
 | SC-11 | Accessibility | axe suite light + dark: 0 violations on 20 screens; keyboard-only flows (UAT-A11Y-01). Screen reader: §2 | Pass (automated) |
 | SC-12 | Responsive 360 / 768 / 1280 | UAT-A11Y-04: no overflow at 360, 768 and 1280 px; sidebar in a drawer below 1024 px | Pass |
 | SC-13 | Security hygiene | pip-audit and pnpm audit: 0 findings; gitleaks clean (all 50+ commits); DEBUG off in images; startup refuses a missing secret key. CI green on PR #3 and #4 | Pass |
