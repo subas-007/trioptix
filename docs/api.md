@@ -210,6 +210,24 @@ of the raw body with the webhook's secret. Verify it before trusting the body. A
 success; anything else, or no answer within `INTEGRATIONS_TIMEOUT_SECONDS`, is retried up to
 `WEBHOOK_ATTEMPTS` in all (default 4), waiting `WEBHOOK_RETRY_SECONDS` (30) and doubling each
 time. Redirects are not followed, and the address guard of the integration hub applies.
+
+## 3e. Resources (R2-2: password reset, invitations, teams)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Password reset | `/api/iam/password-reset/` | Public. `GET` → `{"available"}` (true only when outgoing email is set up). `POST {"email"}` → `202` whatever the address, and emails a link to an active account. More than `PASSWORD_RESET_MAX_REQUESTS` (5) per client and address per hour → `429` |
+| Reset confirm | `/api/iam/password-reset/confirm/` | Public. `POST {"uid", "token", "new_password"}` → `204`. The link is Django's signed token: valid for `PASSWORD_RESET_TIMEOUT` (one hour) and void once the password changes, so it works once. Every session and personal access token of the account is revoked. Invalid or used → `400 {"token": [...]}` |
+| Invitations | `/api/iam/invitations/` | `POST {"email", "user_group"}` → `201 {"invitation", "accept_url", "emailed"}`; `accept_url` is shown once (only a SHA-256 of its token is stored). The invitation lives in the group's folder: administrators invite into any group, domain managers into their own domain's groups. An email with an account, or with a pending invitation to the same group → `400`. `state` is `pending`, `accepted` or `expired` (after `INVITATION_DAYS`, 7). `POST /<id>/resend/` gives a new link and a new expiry; the old link stops working. `DELETE` revokes. No edits |
+| Accept | `/api/iam/invitation/preview/`, `/api/iam/invitation/accept/` | Public; the token is always in the body, never the URL, so request logs never hold it. `preview {"token"}` → `{"email", "group", "expires_at"}` or `404`. `accept {"token", "password", "first_name"?, "last_name"?}` creates the account, adds it to the group and returns `201 {"token", "expiry"}` (signed in) |
+| Teams | `/api/teams/` | `name` (unique per folder, case ignored), `description`, `folder`, `members[]`. Administrators and domain managers manage them; analysts, approvers and readers see them |
+
+**What a team does.** `RequirementAssignment.teams[]` and `AppliedControl.owner_teams[]`. An
+assignment needs at least one of `assignees[]` or `teams[]`. Every member of an assigned team is an
+assignee: they see and edit what the assignment covers (in the same states as a direct assignee),
+may submit it, find it in `GET /requirement-assignments/mine/`, and are notified. Leaving the team
+ends that access. Members of a team that owns an overdue control get the daily digest (once, even
+when they also own it directly). Membership grants nothing else.
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.

@@ -59,6 +59,7 @@ test('an invitation creates the account; a reset link sets a new password once',
 	}
 	await page.goto('/login');
 	await page.getByRole('link', { name: 'Forgot your password?' }).click();
+	await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
 	await page.getByLabel('Email').fill(email);
 	await page.getByRole('button', { name: 'Send link' }).click();
 	await expect(page.getByRole('status').filter({ hasText: 'a link is on its way' })).toBeVisible();

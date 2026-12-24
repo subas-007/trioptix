@@ -1,5 +1,39 @@
 # Changelog
 
+## R2-2 IAM: password reset, invitations, teams — 2026-12-24
+
+Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-2. Branch `r2-platform`. API: [api.md](api.md) §3e.
+
+**Done**
+- **Password reset by email:** "Forgot your password?" on sign-in, shown only where email is set up.
+  The request answers the same for every address and is throttled (5 an hour per client and
+  address). The emailed link works once, for one hour; saving signs the account out everywhere.
+- **Invitations** (Settings → Invitations, also under Administration): an administrator, or a
+  domain manager for their own domain's groups, invites an email into a group. The link is shown
+  once, and emailed when mail is set up (otherwise it is copied and sent by hand). It expires
+  after 7 days; "New link" replaces it; "Revoke" removes it. The invitee chooses a name and a
+  password and is signed in, already in the group.
+- **Teams** (Administration → Teams): named sets of people in a domain. A team can be an
+  assignment's assignee (every member works on it, is notified, and sees only that) and an
+  applied control's owner (members get the overdue digest).
+
+**Decisions**
+- An email that already has an account cannot be invited: the inviter adds the person to the group
+  instead (no account takeover through an invitation).
+- Invitation tokens never appear in an API URL (preview and accept take them in the body); only a
+  SHA-256 is stored. The page link `/invite/<token>` stays same-origin (`Referrer-Policy`).
+- Teams own applied controls only, not evidence, assets or risk scenarios yet.
+
+**Checks**
+- backend: 646 tests passed (15 new); ruff, mypy, `makemigrations --check`, OpenAPI `--fail-on-warn`
+  clean.
+- frontend: svelte-check 0/0, eslint clean, 197 unit tests passed.
+- role matrix now includes teams; with the access oracle, 147 passed.
+- browser (UAT stack with Mailpit): UAT 131 passed, 2 skipped. E2E 18 passed, 2 failed: flow11 filled
+  the sign-in email field while the page was still changing (test race, fixed: it waits for the
+  page); flow4 (FAIR, unchanged) timed out once. Both re-run: 2 of 2 passed, the reset email read
+  from Mailpit.
+
 ## R2-1 Platform: worker, email, notifications, webhooks — 2026-12-24
 
 Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-1. Branch `r2-platform`.

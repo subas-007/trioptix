@@ -248,6 +248,20 @@ def _vulnerability_case(world: dict[str, Any], scope: str) -> dict[str, Any]:
     }
 
 
+def _team_case(world: dict[str, Any], scope: str) -> dict[str, Any]:
+    """R2-2: teams follow user groups."""
+    from iam.models import Team
+
+    folder = world["corp"] if scope == "in" else world["other"]
+    obj = Team.objects.create(name=f"T-{scope}", folder=folder)
+    return {
+        "detail": f"/api/teams/{obj.pk}/",
+        "patch": {"description": "x"},
+        "list": "/api/teams/",
+        "create": {"name": f"New-{scope}", "folder": str(folder.pk)},
+    }
+
+
 CASES = {
     "perimeter": _perimeter_case,
     "usergroup": _group_case,
@@ -261,6 +275,7 @@ CASES = {
     "riskassessment": _risk_assessment_case,
     "riskscenario": _risk_scenario_case,
     "vulnerability": _vulnerability_case,
+    "team": _team_case,
 }
 
 
