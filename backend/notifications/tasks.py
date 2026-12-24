@@ -170,13 +170,20 @@ def send_overdue_digest(today: datetime.date | None = None) -> int:
     from core.models import AppliedControl
     from notifications.events import emit
 
-    controls = list(AppliedControl.objects.filter(overdue_q(today)).prefetch_related("owner").order_by("eta"))
+    controls = list(
+        AppliedControl.objects.filter(overdue_q(today))
+        .prefetch_related("owner", "owner_teams__members")
+        .order_by("eta")
+    )
     per_owner: dict[Any, list[Any]] = defaultdict(list)
     owners: dict[Any, Any] = {}
     for ctl in controls:
-        for user in ctl.owner.all():
-            per_owner[user.pk].append(ctl)
-            owners[user.pk] = user
+        # R2-2: an owning team's members are owners too; each control is listed once per person.
+        people = {u.pk: u for u in ctl.owner.all()}
+        people.update({u.pk: u for team in ctl.owner_teams.all() for u in team.members.all()})
+        for pk, user in people.items():
+            per_owner[pk].append(ctl)
+            owners[pk] = user
     for pk, mine in per_owner.items():
         lines = "\n".join(f"- {c.ref_id or ''} {c.name} (ETA {c.eta})".replace("  ", " ") for c in mine)
         emit(

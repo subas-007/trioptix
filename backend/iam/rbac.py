@@ -199,17 +199,21 @@ ASSIGNMENT_VISIBLE_STATUSES = ("in_progress", "submitted", "changes_requested", 
 ASSIGNMENT_EDITABLE_STATUSES = ("in_progress", "changes_requested")
 
 
-def _assignment_filter(model: type[models.Model], user: Any, statuses: Iterable[str]) -> dict[str, Any]:
+def _assignment_filter(model: type[models.Model], user: Any, statuses: Iterable[str]) -> Q:
+    """One filter() argument, so the assignee, the team and the status meet on the same assignment
+    row. R2-2: a member of an assigned team counts as an assignee."""
     path = ASSIGNMENT_SCOPE_PATHS[model._meta.model_name or ""]
     prefix = path[: -len("assignees")]
-    return {f"{path}__id": user.pk, f"{prefix}status__in": list(statuses)}
+    return (Q(**{f"{path}__id": user.pk}) | Q(**{f"{prefix}teams__members__id": user.pk})) & Q(
+        **{f"{prefix}status__in": list(statuses)}
+    )
 
 
 def assignment_view_q(user: Any, model: type[models.Model]) -> Q | None:
     """View granted through assignments, or None when the model has no assignment scope."""
     if model._meta.model_name not in ASSIGNMENT_SCOPE_PATHS or not _is_active_user(user):
         return None
-    ids = model.objects.filter(**_assignment_filter(model, user, ASSIGNMENT_VISIBLE_STATUSES))  # type: ignore[attr-defined]
+    ids = model.objects.filter(_assignment_filter(model, user, ASSIGNMENT_VISIBLE_STATUSES))  # type: ignore[attr-defined]
     return Q(pk__in=ids.values("pk"))
 
 
@@ -218,7 +222,7 @@ def assignee_editable(user: Any, model: type[models.Model]) -> QuerySet[Any]:
     if model._meta.model_name not in ASSIGNMENT_SCOPE_PATHS or not _is_active_user(user):
         return model.objects.none()  # type: ignore[attr-defined,no-any-return]
     return model.objects.filter(  # type: ignore[attr-defined,no-any-return]
-        **_assignment_filter(model, user, ASSIGNMENT_EDITABLE_STATUSES)
+        _assignment_filter(model, user, ASSIGNMENT_EDITABLE_STATUSES)
     ).distinct()
 
 

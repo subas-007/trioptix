@@ -189,6 +189,10 @@ MATRIX: dict[str, dict[str, str]] = {
     "connection": {ADMINISTRATOR: "VACD"},
     # R2-1: webhooks hold a signing secret and see every event; administrators only.
     "webhook": {ADMINISTRATOR: "VACD"},
+    # R2-2: teams follow user groups (managers keep their own domain's); an invitation lives in the
+    # group's folder, so a domain manager invites into their own domain's groups only.
+    "team": {ADMINISTRATOR: "VACD", DOMAIN_MANAGER: "VACD", ANALYST: "V", APPROVER: "V", READER: "V"},
+    "invitation": {ADMINISTRATOR: "VACD", DOMAIN_MANAGER: "VAD"},
 }
 # Custom (non-CRUD) permissions per role. They exist once the owning model ships.
 CUSTOM: dict[str, tuple[str, ...]] = {

@@ -25,12 +25,20 @@ from core.vulnerability_views import VulnerabilityViewSet
 from customization.views import FormSchemaListView, FormSchemaView
 from global_settings.views import FeatureFlagsView, GlobalSettingsView
 from iam.auth_views import ChangePasswordView, CurrentUserView, FirstRunView, LoginView, LogoutView
+from iam.onboarding import (
+    InvitationAcceptView,
+    InvitationPreviewView,
+    InvitationViewSet,
+    PasswordResetConfirmView,
+    PasswordResetView,
+)
 from iam.views import (
     FolderViewSet,
     PermissionViewSet,
     PersonalAccessTokenViewSet,
     RoleAssignmentViewSet,
     RoleViewSet,
+    TeamViewSet,
     UserGroupViewSet,
     UserViewSet,
 )
@@ -75,6 +83,8 @@ router.register("risk-scenarios", RiskScenarioViewSet, basename="risk-scenarios"
 router.register("evidence-revisions", EvidenceRevisionViewSet, basename="evidence-revisions")
 router.register("users", UserViewSet, basename="users")
 router.register("user-groups", UserGroupViewSet, basename="user-groups")
+router.register("teams", TeamViewSet, basename="teams")
+router.register("iam/invitations", InvitationViewSet, basename="invitations")
 router.register("roles", RoleViewSet, basename="roles")
 router.register("role-assignments", RoleAssignmentViewSet, basename="role-assignments")
 router.register("permissions", PermissionViewSet, basename="permissions")
@@ -103,6 +113,10 @@ urlpatterns = [
     path("iam/current-user/", CurrentUserView.as_view(), name="current-user"),
     path("iam/change-password/", ChangePasswordView.as_view(), name="change-password"),
     path("iam/first-run/", FirstRunView.as_view(), name="first-run"),
+    path("iam/password-reset/", PasswordResetView.as_view(), name="password-reset"),
+    path("iam/password-reset/confirm/", PasswordResetConfirmView.as_view(), name="password-reset-confirm"),
+    path("iam/invitation/preview/", InvitationPreviewView.as_view(), name="invitation-preview"),
+    path("iam/invitation/accept/", InvitationAcceptView.as_view(), name="invitation-accept"),
     path("settings/global/", GlobalSettingsView.as_view(), name="settings-global"),
     path("settings/feature-flags/", FeatureFlagsView.as_view(), name="settings-feature-flags"),
     path("audit-log/", AuditLogView.as_view(), name="audit-log"),

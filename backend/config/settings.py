@@ -138,6 +138,11 @@ KNOX_TOKEN_MODEL = "knox.AuthToken"
 PAT_MAX_DAYS = 365
 LOGIN_MAX_FAILURES = 5
 LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60
+# R2-2: password reset links (single-use, one hour) and invitations (seven days).
+PASSWORD_RESET_TIMEOUT = 60 * 60
+PASSWORD_RESET_MAX_REQUESTS = 5
+PASSWORD_RESET_WINDOW_SECONDS = 60 * 60
+INVITATION_DAYS = 7
 
 _RENDERERS: list[str] = ["rest_framework.renderers.JSONRenderer"]
 if DEBUG:

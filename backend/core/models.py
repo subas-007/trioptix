@@ -10,6 +10,7 @@ from django.conf import settings
 from django.core.files.storage import FileSystemStorage, Storage
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
+from django.db.models import Q
 from django.db.models.functions import Lower
 
 from core.base_models import AbstractBaseModel, CustomFieldsMixin, FolderMixin, NameDescriptionMixin
@@ -220,6 +221,8 @@ class AppliedControl(AbstractBaseModel, FolderMixin, NameDescriptionMixin, Custo
     cost = models.JSONField(null=True, blank=True)
     progress_field = models.PositiveSmallIntegerField(default=0)
     owner = models.ManyToManyField("iam.User", blank=True, related_name="+")
+    # R2-2: a team may own a control; its members then receive the overdue digest.
+    owner_teams = models.ManyToManyField("iam.Team", blank=True, related_name="+")
     filtering_labels = models.ManyToManyField("core.FilteringLabel", blank=True, related_name="+")
     observation = models.TextField(blank=True, default="")
     evidences = models.ManyToManyField("core.Evidence", blank=True, related_name="applied_controls")
@@ -330,7 +333,9 @@ class RequirementAssignment(AbstractBaseModel, FolderMixin):
     compliance_assessment = models.ForeignKey(
         ComplianceAssessment, on_delete=models.CASCADE, related_name="requirement_assignments"
     )
-    assignees = models.ManyToManyField("iam.User", related_name="requirement_assignments")
+    assignees = models.ManyToManyField("iam.User", blank=True, related_name="requirement_assignments")
+    # R2-2: every member of these teams is an assignee too (effective assignees).
+    teams = models.ManyToManyField("iam.Team", blank=True, related_name="requirement_assignments")
     requirement_assessments = models.ManyToManyField(RequirementAssessment, related_name="assignments")
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
 
@@ -343,6 +348,23 @@ class RequirementAssignment(AbstractBaseModel, FolderMixin):
     def __str__(self) -> str:
         when = f" · {self.created_at:%Y-%m-%d}" if self.created_at else ""
         return f"{self.compliance_assessment}{when}"
+
+    @staticmethod
+    def assigned_to(user: Any) -> Q:
+        """Assignments where `user` is an assignee, directly or through a team (R2-2). A subquery,
+        so counts and annotations on the outer query see each assignment once."""
+        ids = RequirementAssignment.objects.filter(Q(assignees=user) | Q(teams__members=user)).values("pk")
+        return Q(pk__in=ids)
+
+    def effective_assignees(self) -> models.QuerySet[Any]:
+        from iam.models import User
+
+        return User.objects.filter(
+            Q(requirement_assignments=self) | Q(teams__requirement_assignments=self)
+        ).distinct()
+
+    def is_assignee(self, user: Any) -> bool:
+        return self.effective_assignees().filter(pk=user.pk).exists()
 
 
 class RequirementAssignmentEvent(models.Model):

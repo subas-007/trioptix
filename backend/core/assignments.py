@@ -120,7 +120,7 @@ def transition(
         target = target_of(action, locked.status)
         notes = (notes or "").strip()
         if action == "start":
-            if not locked.assignees.exists():
+            if not locked.effective_assignees().exists():
                 raise ValidationError({"assignees": [ASSIGNEES_REQUIRED]})
             if not locked.requirement_assessments.exists():
                 raise ValidationError({"requirement_assessments": [REQUIREMENTS_REQUIRED]})
@@ -185,7 +185,7 @@ def announce(assignment: RequirementAssignment, action: str, actor: User, notes:
     count = assignment.requirement_assessments.count()
     who = f"{actor.first_name} {actor.last_name}".strip() or actor.email
     if audience == "assignees":
-        users = [u for u in assignment.assignees.all() if u.pk != actor.pk]
+        users = [u for u in assignment.effective_assignees() if u.pk != actor.pk]
         link = "/my-assignments"
     else:
         users = [u for u in reviewers_of(assignment) if u.pk != actor.pk]

@@ -275,3 +275,45 @@ class PersonalAccessToken(AbstractBaseModel):
 
     def __str__(self) -> str:
         return self.name
+
+
+class Team(AbstractBaseModel, FolderMixin, NameDescriptionMixin):
+    """A named set of users, used as assignee or owner (R2-2). Membership grants nothing by itself:
+    a member sees what is assigned to the team, as an assignee would (ADR-0004)."""
+
+    members: models.ManyToManyField[User, Any] = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name="teams"
+    )
+
+    class Meta:
+        ordering: ClassVar = ["name"]
+        constraints: ClassVar = [models.UniqueConstraint(fields=["folder", "name"], name="iam_team_unique")]
+
+
+class Invitation(AbstractBaseModel, FolderMixin):
+    """An email invited into a group (R2-2). The folder is the group's, so who may invite follows
+    who manages the group. The token is shown once; only its SHA-256 is kept."""
+
+    email = models.EmailField(max_length=254)
+    user_group = models.ForeignKey(UserGroup, on_delete=models.CASCADE, related_name="invitations")
+    invited_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    token_digest = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    accepted_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        ordering: ClassVar = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.email} → {self.user_group}"
+
+    @property
+    def state(self) -> str:
+        if self.accepted_at:
+            return "accepted"
+        return "expired" if self.expires_at <= timezone.now() else "pending"
