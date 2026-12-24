@@ -32,6 +32,8 @@ Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`.
 - frontend: svelte-check 0/0, eslint and prettier clean, 225 unit tests passed (4 new:
   `handleFetch` sets the address, replaces one already there, drops a forged one when the address
   is unknown, leaves other hosts alone).
+- browser (fresh UAT stack at 1a9fdc2): UAT 131 passed, 2 skipped; E2E 27 of 27 passed (new: a
+  user turns off one kind of email and keeps the rest).
 
 ## Release 1 accepted — 2026-12-24
 
