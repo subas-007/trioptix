@@ -90,5 +90,6 @@ Apache ECharts' own notice, reproduced as its licence asks:
 
 ## Project licence
 
-The licence of Trioptix itself is chosen by its owner and is not yet set: until a `LICENSE` file
-is added, all rights are reserved. Tracked in `docs/11-Risks-and-Open-Questions.md`.
+Trioptix itself is licensed under the Apache License, Version 2.0 (`LICENSE`), chosen by its owner
+on 2026-12-24 (OQ-24 in `docs/11-Risks-and-Open-Questions.md`). The components above keep their
+own licences.
