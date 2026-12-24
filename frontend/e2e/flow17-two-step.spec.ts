@@ -60,7 +60,7 @@ test('two-step sign-in with an app code and a recovery code', async ({ page }) =
 		await page.goto('/settings/security');
 		await page.getByRole('button', { name: 'Set up' }).click();
 		const secret = (await page.locator('code.select-all').textContent())!.trim();
-		await page.getByLabel('Code', { exact: true }).fill(totp(secret));
+		await page.getByRole('textbox', { name: 'Code', exact: true }).fill(totp(secret));
 		await page.getByRole('button', { name: 'Turn on' }).click();
 		await expect(page.getByRole('heading', { name: 'Two-step sign-in is on' })).toBeVisible();
 		const codes = await page
@@ -73,10 +73,10 @@ test('two-step sign-in with an app code and a recovery code', async ({ page }) =
 		// The password alone is no longer enough; a wrong code is refused, the next step's code works.
 		await password(page, email);
 		await page.waitForURL(/\/login\/two-factor$/);
-		await page.getByLabel('Code', { exact: true }).fill('000000');
+		await page.getByRole('textbox', { name: 'Code', exact: true }).fill('000000');
 		await page.getByRole('button', { name: 'Verify' }).click();
 		await expect(page.getByText(/code is not/)).toBeVisible();
-		await page.getByLabel('Code', { exact: true }).fill(totp(secret, 1));
+		await page.getByRole('textbox', { name: 'Code', exact: true }).fill(totp(secret, 1));
 		await page.getByRole('button', { name: 'Verify' }).click();
 		await page.waitForURL((url) => !url.pathname.startsWith('/login'));
 
@@ -84,7 +84,7 @@ test('two-step sign-in with an app code and a recovery code', async ({ page }) =
 		await password(page, email);
 		await page.waitForURL(/\/login\/two-factor$/);
 		await page.getByRole('button', { name: 'Use a recovery code' }).click();
-		await page.getByLabel('Recovery code').fill(codes[0]!);
+		await page.getByRole('textbox', { name: 'Recovery code', exact: true }).fill(codes[0]!);
 		await page.getByRole('button', { name: 'Verify' }).click();
 		await page.waitForURL((url) => !url.pathname.startsWith('/login'));
 		await page.goto('/settings/security');
@@ -106,7 +106,7 @@ test('with the policy on, a new account sets up two-step sign-in when it signs i
 		await password(page, email);
 		await page.waitForURL(/\/login\/enroll$/);
 		const secret = (await page.locator('code.select-all').textContent())!.trim();
-		await page.getByLabel('Code', { exact: true }).fill(totp(secret));
+		await page.getByRole('textbox', { name: 'Code', exact: true }).fill(totp(secret));
 		await page.getByRole('button', { name: 'Turn on' }).click();
 		await expect(page.getByRole('group', { name: 'Recovery codes' }).getByRole('listitem')).toHaveCount(10);
 		await page.getByRole('link', { name: 'Continue' }).click();

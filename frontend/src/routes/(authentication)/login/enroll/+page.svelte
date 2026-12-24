@@ -18,6 +18,8 @@
 	<p class="mt-1 mb-6 text-sm text-text-muted">{m.tf_enroll_done()}</p>
 	<RecoveryCodes codes={form.codes} />
 	<a class="btn-primary mt-6 w-full" href={form.next}>{m.tf_continue()}</a>
+{:else if data.signedIn}
+	<a class="btn-primary mt-6 w-full" href="/">{m.tf_continue()}</a>
 {:else if !data.app || (form && 'expired' in form && form.expired)}
 	<p class="mt-1 mb-6 text-sm text-text-muted">{m.tf_expired()}</p>
 	<a class="btn-primary w-full" href="/login">{m.back_to_sign_in()}</a>

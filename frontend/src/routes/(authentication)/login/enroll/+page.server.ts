@@ -1,5 +1,5 @@
 /** R3-1: two-factor sign-in is required and this account has none: set up an app first. */
-import { fail, redirect } from '@sveltejs/kit';
+import { fail } from '@sveltejs/kit';
 import { m } from '#lib/paraglide/messages.js';
 import { backend, readJson, setTokenCookie } from '#lib/server/backend.ts';
 import { clearChallenge, readChallenge } from '#lib/server/twoFactor.ts';
@@ -12,10 +12,12 @@ interface Authenticator {
 }
 
 export const load: PageServerLoad = async ({ cookies, locals, fetch }) => {
-	if (locals.user) redirect(303, '/');
+	// Right after the code is confirmed the person is signed in and the codes must still show:
+	// no redirect here (the page offers Continue).
+	if (locals.user) return { app: null, next: '/', signedIn: true };
 	const challenge = readChallenge(cookies, 'enroll');
 	// No redirect: right after the code is confirmed the challenge is gone and the codes show.
-	if (!challenge) return { app: null, next: '/' };
+	if (!challenge) return { app: null, next: '/', signedIn: false };
 	const res = await backend(
 		null,
 		'/iam/login/enroll/',
@@ -25,14 +27,15 @@ export const load: PageServerLoad = async ({ cookies, locals, fetch }) => {
 	const app = res?.ok ? await readJson<Authenticator>(res) : null;
 	if (!app) {
 		clearChallenge(cookies);
-		return { app: null, next: '/' };
+		return { app: null, next: '/', signedIn: false };
 	}
 	return {
 		app: {
 			secret: app.secret,
 			qr: `data:image/svg+xml;base64,${Buffer.from(app.qr_svg).toString('base64')}`
 		},
-		next: challenge.next
+		next: challenge.next,
+		signedIn: false
 	};
 };
 
