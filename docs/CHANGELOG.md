@@ -1,5 +1,48 @@
 # Changelog
 
+## R2-5 Libraries: updates, mapping sets, inferred results — 2026-12-24
+
+Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-5. Branch `r2-platform`. API: [api.md](api.md) §3h.
+
+**Done**
+- **Library updates**: when a newer version of a loaded library is uploaded, Libraries offers
+  **Update** instead of Load. A preview lists the requirements added, changed and removed, the
+  other objects that change, and per audit how many requirements are new, archived and kept. It
+  also lists anything that blocks the update. Applying it gives the same outcome as the preview.
+  Every result is kept:
+  - new requirements start as not assessed;
+  - removed ones are archived with their results (out of scope, read-only);
+  - a later version that brings a requirement back restores its assessment.
+- **Mapping sets**: libraries may carry `requirement_mapping_sets` between two frameworks
+  (equal, superset, subset, intersect, not related). Library → Mapping sets lists them.
+- **Inferred results**: on an audit, **Infer results** takes not-assessed results from another
+  audit, of the same framework or of one linked by a mapping set (either direction). You see a
+  preview first. Inferred results are marked *Inferred* in the audit and on the requirement page.
+  A result set by hand is never overwritten, and setting one by hand removes the mark.
+
+**Decisions**
+- Removed objects still in use are kept unpublished, not deleted. That covers a reference control
+  of an applied control, a threat of a scenario, an incident or an indicator, and a requirement
+  with assessments. A risk matrix in use cannot change its grid through an update (blocker).
+- Saving a requirement's page counts as setting its result by hand, so it removes the inferred
+  mark.
+- Requirements whose questions compute the result are not inferred: their answers decide.
+- Partial cover with only non-compliant sources infers nothing (a partial overlap does not prove
+  the target fails).
+
+**Not done**
+- No mapping-set files are bundled yet: published mappings between frameworks need their licences
+  checked (Spec §2.5). A library can carry its own.
+
+**Checks**
+- backend: 765 tests passed (15 new for R2-5: update keeps results and preview equals outcome,
+  unpublished objects in use, refusals and blockers, mapping-set rule checks, inference rules,
+  forward and reverse, manual results kept, rights and locks); ruff, mypy,
+  `makemigrations --check` and OpenAPI `--fail-on-warn` all clean.
+- frontend: svelte-check 0/0, eslint clean, 211 unit tests passed.
+- browser (UAT stack): UAT 131 passed, 2 skipped. E2E 24 of 24 passed, including the new flow14
+  (update v1 → v2 from the preview, results kept; infer into another audit, marked) and flow4.
+
 ## R2-4 Compliance: questions, reviews, exports, campaigns — 2026-12-24
 
 Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-4. Branch `r2-platform`. API: [api.md](api.md) §3g.
