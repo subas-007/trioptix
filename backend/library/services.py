@@ -226,6 +226,16 @@ def register_bundled() -> list[StoredLibrary]:
 # --- import (IMPORT_OK) ----------------------------------------------------------------------
 
 
+def _questions(data: dict[str, Any]) -> list[dict[str, Any]] | None:
+    """R2-4: a requirement's questions, checked like an audit's own (core.questions)."""
+    from core.questions import QuestionError, validate_questions
+
+    try:
+        return validate_questions(data.get("questions")) or None
+    except QuestionError as exc:
+        raise LibraryError([f"{data.get('urn')}: {m}" for m in exc.messages]) from exc
+
+
 def _common(data: dict[str, Any]) -> dict[str, Any]:
     return {f: data.get(f, {} if f == "translations" else "") for f in _COMMON}
 
@@ -365,6 +375,7 @@ def _import_framework(
                 weight=d.get("weight", 1),
                 importance=d.get("importance", RequirementNode.Importance.UNDEFINED),
                 typical_evidence=d.get("typical_evidence", ""),
+                questions=_questions(d),
                 **_common(d),
                 **owned,
             )

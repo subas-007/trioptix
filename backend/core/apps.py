@@ -11,7 +11,9 @@ class CoreConfig(AppConfig):
         from core.models import (
             AppliedControl,
             Asset,
+            Campaign,
             ComplianceAssessment,
+            ComplianceAssessmentReview,
             Evidence,
             EvidenceRevision,
             FilteringLabel,
@@ -27,6 +29,8 @@ class CoreConfig(AppConfig):
         auditlog.register(FilteringLabel)
         auditlog.register(ComplianceAssessment, m2m_fields={"authors", "reviewers", "filtering_labels"})
         auditlog.register(RequirementAssessment, m2m_fields={"applied_controls", "evidences"})
+        auditlog.register(Campaign, m2m_fields={"perimeters"})
+        auditlog.register(ComplianceAssessmentReview)
         auditlog.register(
             AppliedControl, m2m_fields={"owner", "owner_teams", "filtering_labels", "evidences"}
         )

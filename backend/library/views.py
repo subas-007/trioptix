@@ -145,6 +145,7 @@ class RequirementNodeSerializer(TranslatedSerializer):
             "weight",
             "importance",
             "typical_evidence",
+            "questions",
             "reference_controls",
             "threats",
         )

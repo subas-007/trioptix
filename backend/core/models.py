@@ -95,6 +95,10 @@ class ComplianceAssessment(AbstractBaseModel, FolderMixin, NameDescriptionMixin,
     )
     show_documentation_score = models.BooleanField(default=False)
     filtering_labels = models.ManyToManyField("core.FilteringLabel", blank=True, related_name="+")
+    # R2-4: the campaign that created it, if any (one framework over several perimeters).
+    campaign = models.ForeignKey(
+        "core.Campaign", null=True, blank=True, on_delete=models.SET_NULL, related_name="audits"
+    )
 
     class Meta:
         verbose_name = "audit"
@@ -145,6 +149,8 @@ class RequirementAssessment(AbstractBaseModel, FolderMixin):
     review_observation = models.TextField(blank=True, default="")
     review_state = models.CharField(max_length=20, choices=ReviewState.choices, blank=True, default="")
     answers = models.JSONField(null=True, blank=True)
+    # R2-4: questions added to this requirement in this audit, after the library's (core.questions).
+    local_questions = models.JSONField(null=True, blank=True)
     # FR-CTL-06: one control may serve many requirements (and risk scenarios).
     applied_controls = models.ManyToManyField(
         "core.AppliedControl", blank=True, related_name="requirement_assessments"
@@ -161,6 +167,68 @@ class RequirementAssessment(AbstractBaseModel, FolderMixin):
 
     def __str__(self) -> str:
         return str(self.requirement)
+
+
+class Campaign(AbstractBaseModel, FolderMixin, NameDescriptionMixin):
+    """R2-4: one framework audited over several perimeters, with shared dates (one audit each)."""
+
+    class Status(models.TextChoices):
+        PLANNED = "planned", "Planned"
+        IN_PROGRESS = "in_progress", "In progress"
+        DONE = "done", "Done"
+        DEPRECATED = "deprecated", "Deprecated"
+
+    framework = models.ForeignKey("library.Framework", on_delete=models.PROTECT, related_name="campaigns")
+    perimeters = models.ManyToManyField(Perimeter, related_name="campaigns")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PLANNED)
+    eta = models.DateField(null=True, blank=True)
+    due_date = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering: ClassVar = ["-created_at"]
+        constraints: ClassVar = [
+            models.UniqueConstraint(Lower("name"), "folder", name="core_campaign_unique_name"),
+        ]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class ComplianceAssessmentReview(AbstractBaseModel, FolderMixin):
+    """R2-4 (Spec §6.9): one reviewer's verdict on an audit. Editing the audit deprecates it."""
+
+    IAM_SCOPE_FIELD: ClassVar[str] = "compliance_assessment"
+
+    class State(models.TextChoices):
+        CREATED = "created", "Created"
+        SUBMITTED = "submitted", "Waiting for review"
+        VALIDATED = "validated", "Validated"
+        CHANGES_REQUESTED = "changes_requested", "Changes requested"
+        DEPRECATED = "deprecated", "Out of date"
+
+    LIVE: ClassVar[tuple[str, ...]] = ("created", "submitted", "validated", "changes_requested")
+
+    compliance_assessment = models.ForeignKey(
+        ComplianceAssessment, on_delete=models.CASCADE, related_name="reviews"
+    )
+    reviewer = models.ForeignKey("iam.User", on_delete=models.CASCADE, related_name="+")
+    state = models.CharField(max_length=20, choices=State.choices, default=State.CREATED)
+    observation = models.TextField(blank=True, default="")
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering: ClassVar = ["-created_at"]
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                "compliance_assessment",
+                "reviewer",
+                condition=~Q(state="deprecated"),
+                name="core_review_one_live_per_reviewer",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.compliance_assessment} — {self.reviewer}"
 
 
 class AppliedControl(AbstractBaseModel, FolderMixin, NameDescriptionMixin, CustomFieldsMixin):

@@ -87,6 +87,22 @@ MATRIX: dict[str, dict[str, str]] = {
         APPROVER: "V",
         READER: "V",
     },
+    # R2-4: campaigns create audits, so they follow audits; reviews are read by all,
+    # decided by their own reviewer.
+    "campaign": {
+        ADMINISTRATOR: "VACD",
+        DOMAIN_MANAGER: "VACD",
+        ANALYST: "VACD",
+        APPROVER: "V",
+        READER: "V",
+    },
+    "complianceassessmentreview": {
+        ADMINISTRATOR: "V",
+        DOMAIN_MANAGER: "V",
+        ANALYST: "V",
+        APPROVER: "V",
+        READER: "V",
+    },
     "requirementassessment": {
         ADMINISTRATOR: "VC",
         DOMAIN_MANAGER: "VC",

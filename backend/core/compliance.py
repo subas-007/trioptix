@@ -235,6 +235,7 @@ def audit_csv_rows(
 
     `section` names the top-level section the requirement sits in, so the file can be grouped.
     """
+    from core.questions import describe
     from library.models import RequirementNode
 
     nodes = {n.urn: n for n in RequirementNode.objects.filter(framework_id=audit.framework_id)}
@@ -268,6 +269,8 @@ def audit_csv_rows(
                 "review_state": ra.review_state,
                 "review_observation": ra.review_observation,
                 "updated_at": ra.updated_at.isoformat(),
+                # R2-4: XLSX and PDF only (the CSV keeps its R1 columns).
+                "answers": describe((node.questions or []) + (ra.local_questions or []), ra.answers),
             }
         )
     return rows

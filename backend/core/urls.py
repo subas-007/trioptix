@@ -7,9 +7,11 @@ from rest_framework.routers import DefaultRouter
 from core.analytics_views import AnalyticsOverviewView, ClockView, DemoDataView, ExecutiveOverviewView
 from core.asset_views import AssetViewSet, ObjectiveScaleView
 from core.assignment_views import RequirementAssignmentViewSet
+from core.campaigns import CampaignViewSet
 from core.compliance_views import ComplianceAssessmentViewSet, RequirementAssessmentViewSet
 from core.control_views import AppliedControlViewSet
 from core.evidence_views import EvidenceRevisionViewSet, EvidenceViewSet
+from core.reviews import ComplianceAssessmentReviewViewSet
 from core.risk_views import RiskAssessmentViewSet, RiskScenarioViewSet
 from core.views import (
     CHOICE_FIELDS,
@@ -92,6 +94,12 @@ router.register("security-exceptions", SecurityExceptionViewSet, basename="secur
 router.register("incidents", IncidentViewSet, basename="incidents")
 router.register("findings-assessments", FindingsAssessmentViewSet, basename="findings-assessments")
 router.register("findings", FindingViewSet, basename="findings")
+router.register("campaigns", CampaignViewSet, basename="campaigns")
+router.register(
+    "compliance-assessment-reviews",
+    ComplianceAssessmentReviewViewSet,
+    basename="compliance-assessment-reviews",
+)
 router.register("evidence-revisions", EvidenceRevisionViewSet, basename="evidence-revisions")
 router.register("users", UserViewSet, basename="users")
 router.register("user-groups", UserGroupViewSet, basename="user-groups")

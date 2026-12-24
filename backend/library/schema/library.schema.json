@@ -385,6 +385,35 @@
         "typical_evidence": {
           "type": "string"
         },
+        "questions": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "text", "type"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,64}$"},
+              "text": {"type": "string", "minLength": 1},
+              "type": {"enum": ["single", "multiple", "text"]},
+              "choices": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["id", "label"],
+                  "properties": {
+                    "id": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,64}$"},
+                    "label": {"type": "string", "minLength": 1},
+                    "result": {"enum": ["compliant", "partially_compliant", "non_compliant", "not_applicable"]},
+                    "score": {"type": "integer"}
+                  }
+                }
+              }
+            }
+          }
+        },
         "reference_controls": {
           "type": "array",
           "items": {

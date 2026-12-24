@@ -20,7 +20,9 @@ from core.api import BaseModelSerializer, BaseModelViewSet, ScopedRelatedField, 
 from core.models import (
     AppliedControl,
     Asset,
+    Campaign,
     ComplianceAssessment,
+    ComplianceAssessmentReview,
     Evidence,
     FilteringLabel,
     Perimeter,
@@ -270,6 +272,9 @@ CHOICE_FIELDS: dict[str, tuple[Any, str]] = {
     "findings-assessments/status": (FindingsAssessment, "status"),
     "findings/severity": (Finding, "severity"),
     "findings/status": (Finding, "status"),
+    # R2-4
+    "campaigns/status": (Campaign, "status"),
+    "compliance-assessment-reviews/state": (ComplianceAssessmentReview, "state"),
 }
 
 

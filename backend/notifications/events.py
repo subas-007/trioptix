@@ -24,6 +24,8 @@ EVENTS: dict[str, str] = {
     "evidence.expired": "Evidence expired",
     "controls.overdue": "Applied controls overdue (daily)",
     "risk_acceptance.submitted": "Risk acceptance submitted",
+    "audit.review_requested": "Audit ready for review",
+    "audit.review_decided": "Audit review decided",
     "risk_acceptance.accepted": "Risk acceptance accepted",
     "risk_acceptance.rejected": "Risk acceptance rejected",
 }

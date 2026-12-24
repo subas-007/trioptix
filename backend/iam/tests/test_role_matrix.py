@@ -317,6 +317,31 @@ def _acceptance_case(world: dict[str, Any], scope: str) -> dict[str, Any]:
     }
 
 
+def _campaign_case(world: dict[str, Any], scope: str) -> dict[str, Any]:
+    """R2-4: a campaign creates one audit per perimeter, so it follows audits."""
+    from core.models import Campaign
+    from library.models import Framework
+
+    folder = world["corp"] if scope == "in" else world["other"]
+    framework = Framework.objects.create(
+        name=f"CF-{scope}", folder=Folder.get_root_folder(), urn=f"urn:t:risk:framework:c-{scope}"
+    )
+    perimeter = Perimeter.objects.create(name=f"CP-{scope}", folder=folder)
+    obj = Campaign.objects.create(name=f"CA-{scope}", folder=folder, framework=framework)
+    obj.perimeters.set([perimeter])
+    return {
+        "detail": f"/api/campaigns/{obj.pk}/",
+        "patch": {"description": "x"},
+        "list": "/api/campaigns/",
+        "create": {
+            "name": f"New-{scope}",
+            "folder": str(folder.pk),
+            "framework": str(framework.pk),
+            "perimeters": [str(perimeter.pk)],
+        },
+    }
+
+
 CASES = {
     "perimeter": _perimeter_case,
     "usergroup": _group_case,
@@ -336,6 +361,7 @@ CASES = {
     "incident": _domain_case("governance.Incident", "incidents"),
     "findingsassessment": _domain_case("governance.FindingsAssessment", "findings-assessments"),
     "finding": _finding_case,
+    "campaign": _campaign_case,
 }
 
 
