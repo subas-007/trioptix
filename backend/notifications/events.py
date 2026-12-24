@@ -29,6 +29,8 @@ EVENTS: dict[str, str] = {
     "risk_acceptance.accepted": "Risk acceptance accepted",
     "risk_acceptance.rejected": "Risk acceptance rejected",
     "evidence.request_uploaded": "Evidence received through a request link",
+    "questionnaire.submitted": "Questionnaire answered through a link",
+    "audit_share.opened": "Shared audit opened by an external auditor",
 }
 #: Sent only by the "Send test" button, to one webhook.
 PING = "webhook.ping"

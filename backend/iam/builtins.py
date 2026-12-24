@@ -135,6 +135,25 @@ MATRIX: dict[str, dict[str, str]] = {
         APPROVER: "V",
         READER: "V",
     },
+    # R3-2: audit shares follow audits; who may change an audit shares it (VACD), readers see them.
+    "auditshare": {
+        ADMINISTRATOR: "VACD",
+        DOMAIN_MANAGER: "VACD",
+        ANALYST: "VACD",
+        APPROVER: "V",
+        READER: "V",
+    },
+    # R3-2: quick forms and what they send follow vendor reviews (third-party work).
+    **{
+        m: {
+            ADMINISTRATOR: "VACD",
+            DOMAIN_MANAGER: "VACD",
+            ANALYST: "VACD",
+            APPROVER: "V",
+            READER: "V",
+        }
+        for m in ("questionnaire", "questionnairerequest", "questionnairefile")
+    },
     "evidencerevision": {
         ADMINISTRATOR: "VACD",
         DOMAIN_MANAGER: "VACD",

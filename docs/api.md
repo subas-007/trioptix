@@ -366,6 +366,28 @@ New accounts from single sign-on (`sso_create_users`) have no password and join
 
 Bodies are `application/scim+json`; errors use the SCIM error body.
 
+## 3l. Links for people without an account (R3-2: quick forms, third-party portal, auditor pre-read)
+
+A link carries a random token; only its digest is stored. Links expire (1-90 days, 14 by
+default) and can be withdrawn; an unknown, expired or withdrawn token answers `404`. The token is
+sent in the request body, never in a query string. Calls through a link are limited per visitor
+and link (`SHARED_LINK_CALLS_PER_HOUR`, 300 by default).
+
+| Resource | Path | Notes |
+|---|---|---|
+| Questionnaires | `/api/questionnaires/` | CRUD; `name`, `folder`, `description` (for the team only), `intro`, `questions` (the R2-4 question shape, checked the same way). `ref_id` `QF-…` |
+| Sent questionnaires | `/api/questionnaire-requests/` | List (`?questionnaire=`, `?vendor_review=`), GET. POST `{questionnaire, vendor_review?, recipient_name?, recipient_email?, note?, days?}` answers `{request, link, emailed}`; the link is shown once. The questions are copied, so later edits don't change a sent form. From a vendor review the vendor's contact email is used when none is given, and a review not started becomes *questionnaire sent* |
+| Withdraw | `/api/questionnaire-requests/<id>/revoke/` (POST) | The answers are kept |
+| Send back | `/api/questionnaire-requests/<id>/send-back/` (POST `{note}`) | Submitted answers open again for changes through the same link |
+| Attached file | `/api/questionnaire-requests/<id>/files/<file_id>/` (GET) | Download |
+| Open a form | `/api/questionnaire-link/` (POST `{token}`, no account) | Title, intro, note, questions, answers, files, `editable`, `return_note` |
+| Save or submit | `/api/questionnaire-link/save/` (POST `{token, answers, submit, submitted_by}`) | A draft can be partial. Submitting needs a name and every choice question answered, computes the result and score, makes the answers read-only, moves a vendor review to *under review* and notifies the sender and the review's reviewers (`questionnaire.submitted`) |
+| Files | `/api/questionnaire-link/upload/` (multipart `token`, `attachment`), `/remove-file/` (`{token, file}`) | At most 20 files; the upload checks of evidence files apply. Only while the form is editable |
+| Audit shares | `/api/audit-shares/` (`?compliance_assessment=`) | GET; POST `{compliance_assessment, recipient_name?, recipient_email?, note?, include_evidence, days?}` answers `{share, link, emailed}`, the link shown once. `views`, `downloads`, `opened_at`, `state` |
+| Withdraw, log | `/api/audit-shares/<id>/revoke/` (POST), `/accesses/` (GET) | Every view and download, newest first, with the visitor's address |
+| Pre-read | `/api/audit-share/` (POST `{token}`, no account) | The audit's name, framework, perimeter and dates, the metrics and results per section the audit page shows, and the requirements in scope with result, observation, applied controls and evidence. Each call is logged; the first notifies the sharer (`audit_share.opened`) |
+| Evidence file | `/api/audit-share/file/` (POST `{token, file}`) | Only with `include_evidence`, and only the latest file of an evidence on the audit's requirements; logged |
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.

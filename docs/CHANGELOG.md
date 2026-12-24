@@ -1,5 +1,45 @@
 # Changelog
 
+## R3-2 Quick forms, third-party portal, auditor pre-read — 2026-12-24
+
+Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3l](api.md).
+
+**Done**
+- **Quick forms.** Third parties → Questionnaires: a questionnaire is a reusable template (name,
+  introduction, the R2-4 question types: single choice, several choices, free text; choices can
+  carry a result and a score). From its page, send it to anyone by link. The link is shown once
+  and emailed when mail is set up. The person answering needs no account: they can save a draft,
+  attach files (at most 20, the evidence upload checks), and submit with their name. Submitting
+  computes the result and score and makes the answers read-only.
+- **Third-party portal.** From a vendor review, send a questionnaire to the vendor's contact.
+  Sending moves a review not started to *questionnaire sent*. Submitted answers move it to
+  *under review* and notify the sender and the reviewers. The sent questionnaire's page shows
+  the answers, result, score and files. It can be sent back for changes with a message (the
+  same link opens again) or withdrawn.
+- **Auditor pre-read.** From an audit, *Shared with auditors* makes a read-only link: summary
+  metrics, results per section, and the requirements in scope with result, observation, applied
+  controls and evidence. Downloading the latest evidence files is an option. Every view and
+  download is logged with the visitor's address (the *Log* on each share). The first view
+  notifies the person who shared it.
+- Links: a random token, stored as a digest, sent in the request body (never in a query string).
+  They expire after 1-90 days (14 by default) and can be withdrawn. An unknown, expired or
+  withdrawn link answers 404. Calls are limited per visitor and link.
+- Two new notification kinds: *questionnaire submitted* and *audit share opened* (with
+  in-app and email choices, R3-0).
+
+**Decided**
+- Submitting needs every choice question answered; free-text questions may stay empty.
+- The questions are copied when a questionnaire is sent, so editing the template later doesn't
+  change a form already out.
+- The pre-read shows the requirements in scope and the evidence attached to their results, and
+  nothing else of the audit (no comments, assignments or history).
+- Questionnaires sit in the Third parties menu group.
+
+**Checks**
+- backend: BACKEND_RESULT
+- frontend: FRONTEND_RESULT
+- browser: BROWSER_RESULT
+
 ## R3-1 Sign-in: two-step sign-in, single sign-on, SCIM — 2026-12-24
 
 Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3k](api.md).
@@ -38,7 +78,11 @@ dependencies cbor2, pyOpenSSL, pyasn1, tsp-client. certifi (MPL-2.0) was already
   (the Pillow ignore as before).
 - frontend: svelte-check 0/0, eslint and prettier clean, 228 unit tests passed (3 new: base64url
   both ways for WebAuthn).
-- browser: BROWSER_RESULT
+- browser: the first run found a real bug: after setting up two-step sign-in at sign-in, the
+  page reloaded and hid the recovery codes. Fixed (e9fc12f). The rerun: UAT 131 passed, 2 skipped;
+  E2E 28 of 29 passed, both two-step tests among them. The one failure was a race in the
+  notifications test (fixed in R3-2: the auditee already lands on My assignments, so the test
+  went on before the mark-as-read call had finished).
 
 ## R3-0 Hardening: visitor address, notification choices — 2026-12-24
 

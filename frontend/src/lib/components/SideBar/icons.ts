@@ -4,6 +4,7 @@ import BookCheck from '@lucide/svelte/icons/book-check';
 import BookOpen from '@lucide/svelte/icons/book-open';
 import Cable from '@lucide/svelte/icons/cable';
 import ClipboardList from '@lucide/svelte/icons/clipboard-list';
+import ClipboardPen from '@lucide/svelte/icons/clipboard-pen';
 import FileSearch from '@lucide/svelte/icons/file-search';
 import Handshake from '@lucide/svelte/icons/handshake';
 import Building from '@lucide/svelte/icons/building';
@@ -47,6 +48,7 @@ export const NAV_ICONS: Record<string, Component> = {
 	'/vendors': Building,
 	'/vendor-reviews': ClipboardList,
 	'/vendor-findings': FileSearch,
+	'/questionnaires': ClipboardPen,
 	'/applied-controls': ShieldCheck,
 	'/assets': Server,
 	'/libraries': Library,

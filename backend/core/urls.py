@@ -13,6 +13,7 @@ from core.analytics_views import (
 )
 from core.asset_views import AssetViewSet, ObjectiveScaleView
 from core.assignment_views import RequirementAssignmentViewSet
+from core.audit_shares import AuditShareFileView, AuditShareOpenView, AuditShareViewSet
 from core.calendar_views import CalendarView
 from core.campaigns import CampaignViewSet
 from core.compliance_views import ComplianceAssessmentViewSet, RequirementAssessmentViewSet
@@ -78,6 +79,14 @@ from library.views import (
     ThreatViewSet,
 )
 from notifications.views import NotificationViewSet, WebhookViewSet
+from questionnaires.views import (
+    QuestionnaireLinkView,
+    QuestionnaireRemoveFileView,
+    QuestionnaireRequestViewSet,
+    QuestionnaireSaveView,
+    QuestionnaireUploadView,
+    QuestionnaireViewSet,
+)
 from secops.views import PatchViewSet, ThreatIndicatorViewSet
 from vendors.views import (
     ThirdPartyOverviewView,
@@ -118,6 +127,9 @@ router.register(
 )
 router.register("evidence-revisions", EvidenceRevisionViewSet, basename="evidence-revisions")
 router.register("evidence-requests", EvidenceRequestViewSet, basename="evidence-requests")
+router.register("questionnaires", QuestionnaireViewSet, basename="questionnaires")
+router.register("questionnaire-requests", QuestionnaireRequestViewSet, basename="questionnaire-requests")
+router.register("audit-shares", AuditShareViewSet, basename="audit-shares")
 router.register("users", UserViewSet, basename="users")
 router.register("user-groups", UserGroupViewSet, basename="user-groups")
 router.register("teams", TeamViewSet, basename="teams")
@@ -195,6 +207,16 @@ urlpatterns = [
     path("iam/invitation/accept/", InvitationAcceptView.as_view(), name="invitation-accept"),
     path("evidence-request/preview/", EvidenceRequestPreviewView.as_view(), name="evidence-request-preview"),
     path("evidence-request/upload/", EvidenceRequestUploadView.as_view(), name="evidence-request-upload"),
+    path("questionnaire-link/", QuestionnaireLinkView.as_view(), name="questionnaire-link"),
+    path("questionnaire-link/save/", QuestionnaireSaveView.as_view(), name="questionnaire-link-save"),
+    path("questionnaire-link/upload/", QuestionnaireUploadView.as_view(), name="questionnaire-link-upload"),
+    path(
+        "questionnaire-link/remove-file/",
+        QuestionnaireRemoveFileView.as_view(),
+        name="questionnaire-link-remove",
+    ),
+    path("audit-share/", AuditShareOpenView.as_view(), name="audit-share-open"),
+    path("audit-share/file/", AuditShareFileView.as_view(), name="audit-share-file"),
     path("calendar/", CalendarView.as_view(), name="calendar"),
     path("xray/", XRayView.as_view(), name="xray"),
     path("settings/global/", GlobalSettingsView.as_view(), name="settings-global"),

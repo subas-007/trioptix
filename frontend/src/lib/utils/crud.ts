@@ -182,6 +182,8 @@ export interface ModelDef {
 	>;
 	/** Incidents: the timeline of entries and the form to add one. */
 	timeline?: boolean;
+	/** R3-2 quick forms: the questions editor, the Send panel and what was sent. */
+	questionnaire?: boolean;
 	/** Query values every list call carries and every create sends (policies: category=policy). */
 	fixed?: Record<string, string>;
 	/** Set once a form definition is applied (formSchema.applySchema): `<module>:<version>`. */
@@ -275,6 +277,7 @@ export const URL_MODELS = [
 	'vendors',
 	'vendor-reviews',
 	'vendor-findings',
+	'questionnaires',
 	'risk-assessments',
 	'risk-scenarios',
 	'risk-acceptances',
@@ -1616,6 +1619,53 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		],
 		search: true,
 		defaultOrdering: 'ref_id'
+	},
+	// R3-2: quick forms, sent by link (also from vendor reviews: the third-party portal).
+	questionnaires: {
+		urlModel: 'questionnaires',
+		endpoint: 'questionnaires',
+		model: 'questionnaire',
+		singular: () => m.model_questionnaire(),
+		plural: () => m.model_questionnaire_plural(),
+		nameField: 'name',
+		columns: [
+			refId,
+			nameCol,
+			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
+			{ field: 'requests_count', label: () => m.qf_sent_count() },
+			{ ...updated, sort: 'updated_at' }
+		],
+		detail: [
+			{ field: 'ref_id', label: () => m.f_ref_id() },
+			{ field: 'name', label: () => m.f_name() },
+			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
+			{ field: 'description', label: () => m.f_description() },
+			{ field: 'intro', label: () => m.qf_intro() },
+			created,
+			updated
+		],
+		fields: [
+			{
+				name: 'name',
+				label: () => m.f_name(),
+				kind: 'text',
+				required: true,
+				maxLength: 200,
+				placeholder: 'Supplier security questionnaire'
+			},
+			{ name: 'folder', label: () => m.f_folder(), kind: 'fk', target: 'folders', required: true },
+			{
+				name: 'description',
+				label: () => m.f_description(),
+				kind: 'textarea',
+				hint: () => m.qf_description_hint()
+			},
+			{ name: 'intro', label: () => m.qf_intro(), kind: 'textarea', hint: () => m.qf_intro_hint() }
+		],
+		filters: [domainFilter],
+		search: true,
+		defaultOrdering: 'name',
+		questionnaire: true
 	},
 	vendors: {
 		urlModel: 'vendors',

@@ -73,6 +73,24 @@ export const load: PageServerLoad = async (event) => {
 		const res = await api(event, `/evidence-requests/?evidence=${event.params.id}&limit=100`);
 		requests = res.ok ? ((await readJson<Page<ApiObject>>(res))?.results ?? []) : [];
 	}
+	// R3-2: what a questionnaire sent, or what a vendor review sent (the third-party portal).
+	const sendable = Boolean(def.questionnaire) || def.urlModel === 'vendor-reviews';
+	const canSend =
+		sendable && (event.locals.user?.permissions?.add_questionnairerequest ?? []).includes(evidenceFolder);
+	let sent: ApiObject[] = [];
+	let sentFailed = false;
+	let forms: Choice[] = [];
+	if (sendable) {
+		const param = def.questionnaire ? 'questionnaire' : 'vendor_review';
+		const res = await api(event, `/questionnaire-requests/?${param}=${event.params.id}&limit=100`);
+		sent = res.ok ? ((await readJson<Page<ApiObject>>(res))?.results ?? []) : [];
+		sentFailed = !res.ok;
+		if (!def.questionnaire && canSend) {
+			const list = await api(event, '/questionnaires/?limit=200&ordering=name');
+			const rows = list.ok ? ((await readJson<Page<ApiObject>>(list))?.results ?? []) : [];
+			forms = rows.map((r) => ({ value: String(r.id), label: String(r.name) }));
+		}
+	}
 	// Incidents: their timeline, newest first; a failure shows in that section only.
 	let timeline: ApiObject[] = [];
 	let timelineFailed = false;
@@ -87,6 +105,11 @@ export const load: PageServerLoad = async (event) => {
 	}
 	return {
 		urlModel: def.urlModel,
+		sendable,
+		canSend,
+		sent,
+		sentFailed,
+		forms,
 		timeline,
 		timelineFailed,
 		schema,
@@ -196,6 +219,43 @@ export const actions: Actions = {
 		const id = String((await event.request.formData()).get('id') ?? '');
 		if (!UUID.test(id)) return fail(400, { actionError: m.non_field_error() });
 		return post(event, `/evidence-requests/${id}/revoke/`);
+	},
+	// R3-2: the questionnaire's questions, sent whole (the API checks them).
+	questions: async (event) => {
+		let list: unknown;
+		try {
+			list = JSON.parse(String((await event.request.formData()).get('local_questions') ?? '[]'));
+		} catch {
+			return fail(400, { actionError: m.non_field_error() });
+		}
+		const res = await api(event, `/questionnaires/${event.params.id}/`, {
+			method: 'PATCH',
+			json: { questions: list }
+		});
+		if (res.ok) return { done: true };
+		const { formErrors, fieldErrors } = splitErrors(await readJson<ApiErrors>(res));
+		return fail(400, { actionError: [...formErrors, ...Object.values(fieldErrors).flat()].join(' ') });
+	},
+	// R3-2: send a questionnaire by link, from the questionnaire or from a vendor review.
+	sendForm: async (event) => {
+		const data = await event.request.formData();
+		const fromReview = event.params.model === 'vendor-reviews';
+		const json = {
+			questionnaire: fromReview ? String(data.get('questionnaire') ?? '') : event.params.id,
+			...(fromReview ? { vendor_review: event.params.id } : {}),
+			recipient_name: String(data.get('recipient_name') ?? '').trim(),
+			recipient_email: String(data.get('recipient_email') ?? '').trim(),
+			note: String(data.get('note') ?? '').trim(),
+			days: Number(data.get('days') || 14)
+		};
+		const res = await api(event, '/questionnaire-requests/', { method: 'POST', json });
+		const body = await readJson<ApiErrors & { link?: string; emailed?: boolean }>(res);
+		if (res.ok && body?.link) return { sentLink: body.link, sentEmailed: Boolean(body.emailed) };
+		const { formErrors, fieldErrors } = splitErrors(body);
+		return fail(res.status >= 500 ? 502 : 400, {
+			sendErrors: fieldErrors,
+			sendError: formErrors.join(' ') || (Object.keys(fieldErrors).length ? '' : m.error_403_body())
+		});
 	},
 	members: async (event) => {
 		const data = await event.request.formData();

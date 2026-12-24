@@ -15,6 +15,9 @@
 	import { formatBytes, formatDate, formatValue } from '#lib/utils/format.ts';
 	import EvidenceUploadForm from '#lib/components/EvidenceUploadForm.svelte';
 	import ConfirmModal from '#lib/components/Modals/ConfirmModal.svelte';
+	import QuestionnaireQuestions from '#lib/components/questionnaires/QuestionnaireQuestions.svelte';
+	import QuestionnaireSends from '#lib/components/questionnaires/QuestionnaireSends.svelte';
+	import type { Question } from '#lib/components/QuestionAnswers.svelte';
 	import ModalFrame from '#lib/components/Modals/ModalFrame.svelte';
 	import Select from '#lib/components/fields/Select.svelte';
 	import TextArea from '#lib/components/fields/TextArea.svelte';
@@ -196,6 +199,22 @@
 
 		{#if def.timeline}
 			{@render timelineSection()}
+		{/if}
+
+		{#if def.questionnaire}
+			<QuestionnaireQuestions
+				questions={(data.obj.questions as Question[] | undefined) ?? []}
+				canChange={Boolean(data.obj.permissions?.change)}
+			/>
+		{/if}
+		{#if data.sendable}
+			<QuestionnaireSends
+				sent={data.sent}
+				failed={data.sentFailed}
+				canSend={data.canSend}
+				forms={def.questionnaire ? null : data.forms}
+				form={form as Record<string, unknown> | null}
+			/>
 		{/if}
 
 		{#each (def.related ?? []).filter((rel) => relatedRows(rel.id)) as rel (rel.id)}

@@ -144,7 +144,9 @@ export const NAV: NavGroup[] = [
 				label: () => m.model_vendorfinding_plural(),
 				model: 'vendorfinding',
 				flag: 'third_party'
-			}
+			},
+			// R3-2: quick forms (also sent from vendor reviews).
+			{ href: '/questionnaires', label: () => m.model_questionnaire_plural(), model: 'questionnaire' }
 		]
 	},
 	{

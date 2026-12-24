@@ -35,7 +35,10 @@ test('an assignment notifies the auditee in the app and by email', async ({ page
 	await bell.click();
 	const item = page.getByRole('menuitem', { name: new RegExp(`New assignment: ${name}`) });
 	await expect(item).toBeVisible();
+	// The auditee already lands on My assignments, so wait for the read itself, not the address.
+	const read = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/read/'));
 	await item.click();
+	await read;
 	await expect(page).toHaveURL(/\/my-assignments$/);
 
 	// The notifications page has it, now read (no "Mark as read" for it).
