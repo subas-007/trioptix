@@ -38,7 +38,9 @@ Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3n](api.
   roles. ruff, mypy (129 files) and OpenAPI `--fail-on-warn` clean.
 - frontend: svelte-check 0/0, eslint and prettier clean, 248 unit tests passed (1 new: the
   ticket settings a save sends).
-- browser: BROWSER_RESULT
+- browser: UAT 131 passed, 2 skipped; E2E 34 of 34 passed. That includes the new flow20: a Jira
+  connection set up and checked in the hub, and a ticket from a control. The stack's own backend
+  stands in for Jira, so the address guard refuses it, and the reason shows with no ticket created.
 
 ## R3-3 Business impact analysis, EBIOS RM — 2026-12-24
 
