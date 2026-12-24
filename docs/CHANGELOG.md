@@ -1,5 +1,16 @@
 # Changelog
 
+## Release 1 accepted — 2026-12-24
+
+- **Signed:** the product owner (subas-007) accepted release 1 on 2026-12-24
+  ([r1-signoff.md](uat/r1-signoff.md) §4). SC-18 passes on the automated UAT.
+- **Waived, not done:** the human run of the [tester pack](uat/tester-pack.md) and its
+  screen-reader session (UAT-A11Y-02). The record says so; the pack stays for a later run.
+- **OQ-11 closed:** the demo library is approved. Version 2 adds the texts the Appendix B items
+  lacked: descriptions for RC-MFA, RC-ARV and T-CRED, and typical evidence for RC-MFA, RC-ARV,
+  ACC-1 and ACC-2. Counts are unchanged (16 requirements, 10 controls, 6 threats). A stack that
+  already loaded version 1 offers it as a library update; a new stack loads version 2.
+
 ## CI: Pillow advisory without a fix — 2026-12-24
 
 - The backend dependency audit failed on the PR: Pillow 13.0.0, the newest release, has
