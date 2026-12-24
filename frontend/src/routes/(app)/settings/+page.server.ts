@@ -33,6 +33,12 @@ export const load: PageServerLoad = ({ locals }) => {
 			show: holdsAnywhere(p, 'view_filteringlabel')
 		},
 		{
+			href: '/settings/webhooks',
+			title: m.wh_title(),
+			body: m.settings_webhooks_body(),
+			show: holdsAnywhere(p, 'view_webhook')
+		},
+		{
 			href: '/audit-log',
 			title: m.nav_audit_log(),
 			body: m.settings_audit_body(),

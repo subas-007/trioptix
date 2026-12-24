@@ -187,6 +187,8 @@ MATRIX: dict[str, dict[str, str]] = {
     },
     # Release 2, request 4: API connections hold credentials; administrators only.
     "connection": {ADMINISTRATOR: "VACD"},
+    # R2-1: webhooks hold a signing secret and see every event; administrators only.
+    "webhook": {ADMINISTRATOR: "VACD"},
 }
 # Custom (non-CRUD) permissions per role. They exist once the owning model ships.
 CUSTOM: dict[str, tuple[str, ...]] = {

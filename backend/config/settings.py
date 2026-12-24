@@ -40,6 +40,8 @@ INSTALLED_APPS = [
     "secops",
     "integrations",
     "vendors",
+    "huey.contrib.djhuey",
+    "notifications",
 ]
 
 MIDDLEWARE = [
@@ -197,3 +199,41 @@ INTEGRATIONS_MAX_RESPONSE_KB = env_int("INTEGRATIONS_MAX_RESPONSE_KB", 2048)
 # --- Logging -------------------------------------------------------------------
 LOGGING = build_logging(env_str("LOG_LEVEL", "INFO").upper(), env_str("LOG_FORMAT", "plain").lower())
 DJANGO_STRUCTLOG_CELERY_ENABLED = False
+
+# --- Background jobs, email, notifications, webhooks (R2-1, Spec §10) ----------------------------
+# Huey on SQLite: a file on a volume shared by the backend (enqueues) and the worker (runs).
+JOBS_ROOT = Path(env_str("JOBS_ROOT", str(BASE_DIR / "db" / "jobs")))
+# SqliteHuey opens its file when djhuey is imported, before any AppConfig.ready().
+try:
+    JOBS_ROOT.mkdir(parents=True, exist_ok=True)
+except OSError:  # read-only image without the volume: the worker and backend mount it
+    pass
+HUEY = {
+    "huey_class": "huey.SqliteHuey",
+    "name": "trioptix",
+    "filename": str(JOBS_ROOT / "huey.sqlite3"),
+    # True runs tasks in the request (tests, a stack without the worker).
+    "immediate": env_bool("HUEY_IMMEDIATE", False),
+    "utc": True,
+    "consumer": {"workers": env_int("HUEY_WORKERS", 2), "worker_type": "thread"},
+}
+# Mail is off while EMAIL_HOST is empty; in-app notifications work either way. The env names are
+# the Spec's (§10, §15.2); Django 6.1 reads them through MAILERS (the EMAIL_* settings are deprecated).
+MAIL_ENABLED = bool(env_str("EMAIL_HOST"))
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {
+            "host": env_str("EMAIL_HOST") or "localhost",
+            "port": env_int("EMAIL_PORT", 1025),
+            "username": env_str("EMAIL_HOST_USER"),
+            "password": env_str("EMAIL_HOST_PASSWORD"),
+            "use_tls": env_bool("EMAIL_USE_TLS", False),
+            "timeout": env_int("EMAIL_TIMEOUT", 10),
+        },
+    }
+}
+DEFAULT_FROM_EMAIL = env_str("DEFAULT_FROM_EMAIL", "grc@localhost")
+# Webhook deliveries: attempts in all, and the first wait before a retry (doubled each time).
+WEBHOOK_ATTEMPTS = env_int("WEBHOOK_ATTEMPTS", 4)
+WEBHOOK_RETRY_SECONDS = env_int("WEBHOOK_RETRY_SECONDS", 30)

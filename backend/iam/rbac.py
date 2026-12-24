@@ -226,6 +226,10 @@ def can_edit_as_assignee(user: Any, obj: models.Model) -> bool:
     return assignee_editable(user, type(obj)).filter(pk=obj.pk).exists()
 
 
+#: Personal objects: visible and editable by their owner only, whatever the roles say (ADR-0008).
+OWNER_ONLY = frozenset({"personalaccesstoken", "notification"})
+
+
 def _scoped_ids(user: Any, model: type[models.Model], verb: str) -> QuerySet[Any]:
     folder_ids = allowed_folder_ids(user, _perm(verb, model))
     q = Q(**{f"{iam_folder_path(model)}__in": folder_ids})
@@ -233,7 +237,7 @@ def _scoped_ids(user: Any, model: type[models.Model], verb: str) -> QuerySet[Any
         q |= assigned
     if model is User and verb == "view" and _is_active_user(user):
         q |= Q(pk=user.pk)  # a user can always see themself (OQ-05)
-    if model._meta.model_name == "personalaccesstoken":
+    if model._meta.model_name in OWNER_ONLY:
         # owner-only, whatever the roles say (ADR-0008)
         q = Q(user_id=user.pk) if _is_active_user(user) else Q(pk__in=[])
     return model.objects.filter(q).values("pk")  # type: ignore[attr-defined,no-any-return]
@@ -254,7 +258,7 @@ def deletable_ids(user: Any, model: type[models.Model]) -> QuerySet[Any]:
 def can_on_object(user: Any, verb: str, obj: models.Model) -> bool:
     """Point-form object check. Agrees with viewable_ids/changeable_ids/deletable_ids."""
     model = type(obj)
-    if model._meta.model_name == "personalaccesstoken":
+    if model._meta.model_name in OWNER_ONLY:
         return _is_active_user(user) and obj.user_id == user.pk  # type: ignore[attr-defined]
     if model is User and verb == "view" and _is_active_user(user) and obj.pk == user.pk:
         return True

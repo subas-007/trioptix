@@ -44,6 +44,7 @@ from library.views import (
     StoredLibraryViewSet,
     ThreatViewSet,
 )
+from notifications.views import NotificationViewSet, WebhookViewSet
 from secops.views import PatchViewSet, ThreatIndicatorViewSet
 from vendors.views import (
     ThirdPartyOverviewView,
@@ -79,6 +80,8 @@ router.register("role-assignments", RoleAssignmentViewSet, basename="role-assign
 router.register("permissions", PermissionViewSet, basename="permissions")
 router.register("filtering-labels", FilteringLabelViewSet, basename="filtering-labels")
 router.register("iam/auth-tokens", PersonalAccessTokenViewSet, basename="auth-tokens")
+router.register("notifications", NotificationViewSet, basename="notifications")
+router.register("webhooks", WebhookViewSet, basename="webhooks")
 router.register("stored-libraries", StoredLibraryViewSet, basename="stored-libraries")
 router.register("loaded-libraries", LoadedLibraryViewSet, basename="loaded-libraries")
 router.register("frameworks", FrameworkViewSet, basename="frameworks")

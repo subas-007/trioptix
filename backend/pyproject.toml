@@ -23,6 +23,7 @@ dependencies = [
   "cryptography~=50.0",
   "openpyxl~=3.1",
   "defusedxml~=0.7",
+  "huey~=3.5",
 ]
 
 [dependency-groups]

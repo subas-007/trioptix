@@ -76,6 +76,7 @@ check them with a licence scanner before a commercial release.
 | openpyxl (library spreadsheets) | MIT |
 | et-xmlfile (openpyxl dependency) | MIT |
 | defusedxml (safe XML parsing of uploaded spreadsheets) | PSF-2.0 |
+| huey (background jobs: email, webhooks, daily tasks; R2-1) | MIT |
 
 Used only to build the bundled libraries, not distributed: pdfplumber and pdfminer.six (MIT), pypdf
 (BSD-3-Clause), Beautiful Soup (MIT).

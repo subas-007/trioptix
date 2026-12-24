@@ -153,9 +153,10 @@ jobs:
               -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" \
               -e "s/^DEMO_PASSWORD=.*/DEMO_PASSWORD=$(openssl rand -hex 16)/" \
               -e "s/^ADMIN_EMAIL=.*/ADMIN_EMAIL=$E2E_ADMIN_EMAIL/" \
-              -e "s/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=$E2E_ADMIN_PASSWORD/" .env.example > .env
-      - name: start the stack
-        run: docker compose up -d --build --wait
+              -e "s/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=$E2E_ADMIN_PASSWORD/" \
+              -e "s/^EMAIL_HOST=.*/EMAIL_HOST=mailpit/" .env.example > .env
+      - name: start the stack (with Mailpit, so E2E can read the emails)
+        run: docker compose --profile dev up -d --build --wait
         env:
           E2E_CLOCK_ENABLED: "True"
       - uses: pnpm/action-setup@v6.1.1

@@ -187,6 +187,29 @@ Writes on a scenario are refused with `403 {"detail": "Risk assessment is locked
 | Third-party overview | `GET /api/third-party/overview/?folder=<domain>` | `kpis` (total vendors, overdue reviews, high-risk vendors, open findings), `tiers`, `findings_by_severity`, and `alerts` (review overdue, contract expired, finding overdue, renewal within 60 days, review due within 30 days) |
 | Executive overview | `GET /api/analytics/executive/?folder=<domain>&days=30\|90\|180\|365` | `risk_trend` (`points` per day: `scenarios`, `rated`, `high`; past days from the daily snapshot, today live), `vulnerability_aging` (open vulnerabilities in age bands 0–30, 31–60, 61–90 and over 90 days, by severity), `patch_compliance` (`total`, `deployed`, `overdue`, `pending`, `compliance` %) and `vendor_tiers`. A block is `null` when the caller may not view that register anywhere. `days` defaults to 90; other values are `400` |
 
+
+## 3d. Resources (R2-1: notifications, email, webhooks)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Notifications | `/api/notifications/` | Yours only (owner-only like tokens; nobody else, administrators included, sees them). Newest first; `?unread=true`. Each has `kind`, `title`, `body`, `link` (a path in the web app), `read_at`. `POST /<id>/read/`, `POST /read-all/` → `{"updated": n}`. `GET /status/` → `{"unread", "email_configured", "email_enabled"}` |
+| Webhooks | `/api/webhooks/` | Administrators only. `events` (at least one) from `GET /events/`: `assignment.started`, `assignment.submitted`, `assignment.changes_requested`, `assignment.closed`, `evidence.expired`, `controls.overdue`. `secret` is write-only; left out on create, one is generated and returned once in the `201` response; `secret_set` shows it masked. `GET /<id>/deliveries/` lists the last 50. `POST /<id>/ping/` sends a `webhook.ping` now and returns the delivery |
+
+**When notifications are sent.** Assignment start, request changes and close → the assignees;
+submit → whoever started it and the audit's reviewers. The person who acted is never told about
+their own action. Daily at 02:00 UTC, evidence past its expiry date is stored as `expired` and its
+owners are told; at 06:00 UTC each owner of overdue applied controls gets one digest, and the
+`controls.overdue` webhook event lists them all. A user can turn email copies off
+(`PATCH /api/iam/current-user/` with `{"preferences": {"email_notifications": false}}`); in-app
+notifications are always kept. A failed email or webhook never fails the request that caused it.
+
+**A webhook delivery** is a `POST` with a JSON body
+`{"event", "title", "link", …event fields}` and the headers `X-Trioptix-Event`,
+`X-Trioptix-Delivery` (the delivery id) and `X-Trioptix-Signature: sha256=<hex>`, the HMAC-SHA256
+of the raw body with the webhook's secret. Verify it before trusting the body. Any 2xx is a
+success; anything else, or no answer within `INTEGRATIONS_TIMEOUT_SECONDS`, is retried up to
+`WEBHOOK_ATTEMPTS` in all (default 4), waiting `WEBHOOK_RETRY_SECONDS` (30) and doubling each
+time. Redirects are not followed, and the address guard of the integration hub applies.
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.
