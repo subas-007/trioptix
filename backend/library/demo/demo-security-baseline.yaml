@@ -1,6 +1,7 @@
 # Demo Security Baseline — synthetic library for Trioptix R1 (Spec Appendix B, extended per OQ-11).
-# DRAFT for product-owner review (Phase 0 task 0.4). Synthetic content, CC0 1.0. Not a real standard.
-# Appendix B objects are kept verbatim; everything else is new synthetic content in the same style.
+# Approved by the product owner 2026-12-24 (OQ-11). Synthetic content, CC0 1.0. Not a real standard.
+# Appendix B objects keep their names and references; version 2 adds the descriptions and typical
+# evidence they lacked. Everything else is new synthetic content in the same style.
 # Targets: 4 sections, 16 assessable requirements, 10 reference controls, 6 threats, 1 5x5 matrix.
 urn: urn:demo:risk:library:demo-security-baseline
 locale: en
@@ -8,7 +9,7 @@ ref_id: DEMO-SB
 name: Demo Security Baseline
 description: Synthetic framework for demonstrations and tests. Not a real standard.
 copyright: Synthetic content, CC0 1.0
-version: 1
+version: 2
 provider: Demo
 packager: Demo
 dependencies: []
@@ -18,13 +19,17 @@ objects:
     - urn: urn:demo:risk:reference_control:demo:mfa
       ref_id: RC-MFA
       name: Multi-factor authentication
+      description: Sign-in needs a second factor, such as an app or a key, as well as the password.
       category: technical
       csf_function: protect
+      typical_evidence: MFA enrolment report for remote and admin accounts.
     - urn: urn:demo:risk:reference_control:demo:access-review
       ref_id: RC-ARV
       name: Periodic access review
+      description: Managers confirm or remove each person's access on a fixed schedule.
       category: process
       csf_function: govern
+      typical_evidence: Signed-off review with the changes made.
     # --- added ---
     - urn: urn:demo:risk:reference_control:demo:security-policy
       ref_id: RC-POL
@@ -87,6 +92,7 @@ objects:
     - urn: urn:demo:risk:threat:demo:credential-theft
       ref_id: T-CRED
       name: Credential theft
+      description: Stolen or guessed passwords used to sign in as someone else.
     # --- added ---
     - urn: urn:demo:risk:threat:demo:phishing
       ref_id: T-PHSH
@@ -180,6 +186,7 @@ objects:
         ref_id: ACC-1
         name: Strong authentication
         description: Remote and privileged access requires multi-factor authentication.
+        typical_evidence: MFA enrolment report for remote and privileged accounts.
         importance: mandatory
         implementation_groups: [core]
         reference_controls: [urn:demo:risk:reference_control:demo:mfa]
@@ -191,6 +198,7 @@ objects:
         ref_id: ACC-2
         name: Access reviews
         description: User access rights are reviewed at least every six months.
+        typical_evidence: The last access review with sign-off and the access removed.
         importance: recommended
         implementation_groups: [advanced]
         reference_controls: [urn:demo:risk:reference_control:demo:access-review]

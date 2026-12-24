@@ -28,7 +28,7 @@ quantified with a FAIR analysis (expected annual loss and a loss exceedance curv
 **Status:** on `main`: release 1 (phases 1–3), the seven product-owner requests, release 3
 (frameworks, import kit, FAIR) and the specification's release 2, phases R2-1…R2-7
 ([plan](docs/13-R2-Plan.md)). Release 1 acceptance is recorded in
-[`docs/uat/r1-signoff.md`](docs/uat/r1-signoff.md) and waits on the owner's signature.
+[`docs/uat/r1-signoff.md`](docs/uat/r1-signoff.md): accepted by the product owner on 2026-12-24.
 See [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 The engineering documents are in [`docs/`](docs/00-INDEX.md) and the API reference in
 [`docs/api.md`](docs/api.md).
