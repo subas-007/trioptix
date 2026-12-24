@@ -28,7 +28,7 @@ test('policies, Kanban, calendar, an upload link and the zip export', async ({ p
 
 	// Policies: applied controls of category policy, on their own list.
 	await page.goto(`/policies?search=${encodeURIComponent(policy)}`);
-	await expect(page.getByRole('link', { name: policy, exact: true })).toBeVisible();
+	await expect(page.getByRole('link', { name: `View ${policy}`, exact: true })).toBeVisible();
 
 	// Kanban: a move is a normal change of status, through the API.
 	await page.goto('/kanban?category=policy');

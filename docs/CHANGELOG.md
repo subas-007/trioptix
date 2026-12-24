@@ -38,7 +38,10 @@ Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-7. Branch `r2-platform`. AP
   deprecated left out, scope, folder, modules); ruff, mypy, OpenAPI `--fail-on-warn` clean.
 - frontend: svelte-check 0/0, eslint clean, 221 unit tests passed (the French test fails when a key
   is removed: checked).
-- browser: new flow16 (report XLSX and PDF download, X-ray link opens the control, French and back).
+- browser (UAT stack, commit 6d507ed): UAT 131 passed, 2 skipped. E2E 25 of 26; the one failure
+  was flow15 looking for the policy's name as a link (it is the row's View link). With that
+  selector fixed, E2E 26 of 26 passed on the same stack, including flow15, the new flow16 (report
+  XLSX and PDF download, X-ray link opens the control, French and back) and flow3.
 
 ## R2-6 Controls & evidence: policies, Kanban, calendar, upload links, zip — 2026-12-24
 
