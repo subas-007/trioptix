@@ -49,7 +49,8 @@ Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3m](api.
   roles for EBIOS RM); ruff, mypy (126 files), OpenAPI `--fail-on-warn` clean.
 - frontend: svelte-check 0/0, eslint and prettier clean, 247 unit tests passed (17 new: the time
   point labels, and the registry checks over the eight new resources).
-- browser: BROWSER_RESULT
+- browser: UAT 131 passed, 2 skipped; E2E 33 of 33 passed. That includes the new flow19: an impact
+  analysis rated over time with its tolerable downtime and gap, and an EBIOS study taken to workshop 5.
 
 ## R3-2 Quick forms, third-party portal, auditor pre-read — 2026-12-24
 
