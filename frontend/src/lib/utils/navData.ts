@@ -78,6 +78,18 @@ export const NAV: NavGroup[] = [
 				flag: 'risk'
 			},
 			{
+				href: '/business-impact-analyses',
+				label: () => m.model_businessimpactanalysis_plural(),
+				model: 'businessimpactanalysis',
+				flag: 'risk'
+			},
+			{
+				href: '/ebios-studies',
+				label: () => m.model_ebiosstudy_plural(),
+				model: 'ebiosstudy',
+				flag: 'risk'
+			},
+			{
 				href: '/risk-acceptances',
 				label: () => m.model_riskacceptance_plural(),
 				model: 'riskacceptance',

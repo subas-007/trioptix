@@ -34,6 +34,7 @@ from core.models import (
 )
 from core.pagination import DefaultPagination
 from core.services import next_ref_id
+from ebios.models import EbiosStudy, RoTo, Stakeholder
 from governance.models import (
     Finding,
     FindingsAssessment,
@@ -45,6 +46,7 @@ from governance.models import (
 from iam import rbac
 from iam.models import Folder
 from library.models import ReferenceControl, RequirementNode
+from resilience.models import BusinessImpactAnalysis
 from secops.models import Patch, ThreatIndicator
 from vendors.models import Vendor, VendorFinding, VendorReview
 
@@ -275,6 +277,12 @@ CHOICE_FIELDS: dict[str, tuple[Any, str]] = {
     # R2-4
     "campaigns/status": (Campaign, "status"),
     "compliance-assessment-reviews/state": (ComplianceAssessmentReview, "state"),
+    # R3-3
+    "business-impact-analyses/status": (BusinessImpactAnalysis, "status"),
+    "ebios-studies/status": (EbiosStudy, "status"),
+    "ro-to/risk_origin": (RoTo, "risk_origin"),
+    "ro-to/motivation": (RoTo, "motivation"),
+    "stakeholders/category": (Stakeholder, "category"),
 }
 
 

@@ -184,6 +184,8 @@ export interface ModelDef {
 	timeline?: boolean;
 	/** R3-2 quick forms: the questions editor, the Send panel and what was sent. */
 	questionnaire?: boolean;
+	/** R3-3: a part of an EBIOS RM study; its detail page links back to the study. */
+	studyPart?: boolean;
 	/** Query values every list call carries and every create sends (policies: category=policy). */
 	fixed?: Record<string, string>;
 	/** Set once a form definition is applied (formSchema.applySchema): `<module>:<version>`. */
@@ -280,6 +282,14 @@ export const URL_MODELS = [
 	'questionnaires',
 	'risk-assessments',
 	'risk-scenarios',
+	'business-impact-analyses',
+	'asset-assessments',
+	'ebios-studies',
+	'feared-events',
+	'ro-to',
+	'stakeholders',
+	'strategic-scenarios',
+	'operational-scenarios',
 	'risk-acceptances',
 	'security-exceptions',
 	'incidents',
@@ -314,6 +324,72 @@ export const DRO_LABELS: Record<'rpo' | 'rto' | 'mtd', () => string> = {
 	rto: () => m.f_rto(),
 	mtd: () => m.f_mtd()
 };
+
+/**
+ * R3-3: an EBIOS RM study part (feared event, risk origin, stakeholder, scenario). They share the
+ * name, the study, "selected" and the justification; the study page lists and adds them.
+ */
+function studyPart(spec: {
+	urlModel: UrlModel;
+	model: string;
+	singular: () => string;
+	plural: () => string;
+	nameLabel?: () => string;
+	columns: ColumnDef[];
+	fields: FieldDef[];
+}): ModelDef {
+	const name = spec.nameLabel ?? (() => m.f_name());
+	return {
+		urlModel: spec.urlModel,
+		endpoint: spec.urlModel,
+		model: spec.model,
+		singular: spec.singular,
+		plural: spec.plural,
+		nameField: 'name',
+		columns: [
+			refId,
+			{ ...nameCol, label: name },
+			...spec.columns,
+			{ field: 'is_selected', label: () => m.eb_selected(), kind: 'bool' }
+		],
+		detail: [
+			{ field: 'ref_id', label: () => m.f_ref_id() },
+			{ field: 'name', label: name },
+			{ field: 'study', label: () => m.model_ebiosstudy(), kind: 'fk' },
+			...spec.columns,
+			{ field: 'is_selected', label: () => m.eb_selected(), kind: 'bool' },
+			{ field: 'description', label: () => m.f_description() },
+			{ field: 'justification', label: () => m.f_justification() },
+			created,
+			updated
+		],
+		fields: [
+			{ name: 'name', label: name, kind: 'text', required: true, maxLength: 200 },
+			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
+			{
+				name: 'study',
+				label: () => m.model_ebiosstudy(),
+				kind: 'fk',
+				target: 'ebios-studies',
+				required: true,
+				createOnly: true
+			},
+			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
+			...spec.fields,
+			{
+				name: 'is_selected',
+				label: () => m.eb_selected(),
+				kind: 'checkbox',
+				hint: () => m.eb_selected_hint()
+			},
+			{ name: 'justification', label: () => m.f_justification(), kind: 'textarea' }
+		],
+		filters: [{ field: 'study', label: () => m.model_ebiosstudy(), kind: 'fk', target: 'ebios-studies' }],
+		search: true,
+		defaultOrdering: 'ref_id',
+		studyPart: true
+	};
+}
 
 const appliedControls: ModelDef = {
 	urlModel: 'applied-controls',
@@ -2138,6 +2214,405 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		search: true,
 		defaultOrdering: '-created_at'
 	},
+	// R3-3 business impact analysis: the analysis page rates each asset over time.
+	'business-impact-analyses': {
+		urlModel: 'business-impact-analyses',
+		endpoint: 'business-impact-analyses',
+		model: 'businessimpactanalysis',
+		singular: () => m.model_businessimpactanalysis(),
+		plural: () => m.model_businessimpactanalysis_plural(),
+		nameField: 'name',
+		columns: [
+			refId,
+			nameCol,
+			{ field: 'perimeter', label: () => m.f_perimeter(), kind: 'fk' },
+			{
+				field: 'status',
+				label: () => m.f_status(),
+				kind: 'choice',
+				choices: 'business-impact-analyses/status',
+				sort: 'status'
+			},
+			{ field: 'assets_count', label: () => m.bia_assets_count(), sort: 'assets_count' },
+			{ field: 'due_date', label: () => m.f_due_date(), kind: 'day', sort: 'due_date' }
+		],
+		detail: [
+			{ field: 'ref_id', label: () => m.f_ref_id() },
+			{
+				field: 'status',
+				label: () => m.f_status(),
+				kind: 'choice',
+				choices: 'business-impact-analyses/status'
+			},
+			{ field: 'perimeter', label: () => m.f_perimeter(), kind: 'fk' },
+			{ field: 'risk_matrix', label: () => m.bia_impact_scale(), kind: 'fk' },
+			{ field: 'due_date', label: () => m.f_due_date(), kind: 'day' },
+			{ field: 'authors', label: () => m.f_authors(), kind: 'm2m' },
+			{ field: 'reviewers', label: () => m.f_reviewers(), kind: 'm2m' },
+			{ field: 'description', label: () => m.f_description() },
+			{ field: 'observation', label: () => m.f_observation() }
+		],
+		fields: [
+			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
+			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
+			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
+			{
+				name: 'perimeter',
+				label: () => m.f_perimeter(),
+				kind: 'fk',
+				target: 'perimeters',
+				required: true,
+				createOnly: true
+			},
+			{
+				name: 'risk_matrix',
+				label: () => m.bia_impact_scale(),
+				kind: 'fk',
+				target: 'risk-matrices',
+				required: true,
+				createOnly: true,
+				hint: () => m.bia_matrix_hint()
+			},
+			{
+				name: 'status',
+				label: () => m.f_status(),
+				kind: 'select',
+				choices: 'business-impact-analyses/status'
+			},
+			{ name: 'due_date', label: () => m.f_due_date(), kind: 'date' },
+			{ name: 'authors', label: () => m.f_authors(), kind: 'm2m', target: 'users' },
+			{ name: 'reviewers', label: () => m.f_reviewers(), kind: 'm2m', target: 'users' },
+			{ name: 'observation', label: () => m.f_observation(), kind: 'textarea', editOnly: true }
+		],
+		filters: [
+			domainFilter,
+			{ field: 'perimeter', label: () => m.f_perimeter(), kind: 'fk', target: 'perimeters' },
+			{
+				field: 'status',
+				label: () => m.f_status(),
+				kind: 'choice',
+				choices: 'business-impact-analyses/status'
+			}
+		],
+		search: true,
+		defaultOrdering: '-created_at'
+	},
+	'asset-assessments': {
+		urlModel: 'asset-assessments',
+		endpoint: 'asset-assessments',
+		model: 'assetassessment',
+		singular: () => m.model_assetassessment(),
+		plural: () => m.model_assetassessment_plural(),
+		nameField: 'asset',
+		columns: [
+			{ field: 'asset', label: () => m.model_asset(), kind: 'fk' },
+			{ field: 'bia', label: () => m.model_businessimpactanalysis(), kind: 'fk' },
+			{ field: 'dependencies', label: () => m.bia_dependencies(), kind: 'm2m' }
+		],
+		detail: [
+			{ field: 'asset', label: () => m.model_asset(), kind: 'fk' },
+			{ field: 'bia', label: () => m.model_businessimpactanalysis(), kind: 'fk' },
+			{ field: 'dependencies', label: () => m.bia_dependencies(), kind: 'm2m' },
+			{ field: 'observation', label: () => m.f_observation() },
+			created,
+			updated
+		],
+		fields: [
+			{
+				name: 'bia',
+				label: () => m.model_businessimpactanalysis(),
+				kind: 'fk',
+				target: 'business-impact-analyses',
+				required: true,
+				createOnly: true
+			},
+			{
+				name: 'asset',
+				label: () => m.model_asset(),
+				kind: 'fk',
+				target: 'assets',
+				required: true,
+				createOnly: true,
+				optionsQuery: 'type=PR',
+				hint: () => m.bia_asset_hint()
+			},
+			{
+				name: 'dependencies',
+				label: () => m.bia_dependencies(),
+				kind: 'm2m',
+				target: 'assets',
+				optionsQuery: 'type=SP',
+				hint: () => m.bia_dependencies_hint()
+			},
+			{ name: 'observation', label: () => m.f_observation(), kind: 'textarea' }
+		],
+		filters: [],
+		search: true,
+		openAt: (row) => `/business-impact-analyses/${(row.bia as { id: string }).id}`
+	},
+	// R3-3 EBIOS RM: the study page holds the five workshops; each part also has its own page.
+	'ebios-studies': {
+		urlModel: 'ebios-studies',
+		endpoint: 'ebios-studies',
+		model: 'ebiosstudy',
+		singular: () => m.model_ebiosstudy(),
+		plural: () => m.model_ebiosstudy_plural(),
+		nameField: 'name',
+		columns: [
+			refId,
+			nameCol,
+			{ field: 'perimeter', label: () => m.f_perimeter(), kind: 'fk' },
+			{
+				field: 'status',
+				label: () => m.f_status(),
+				kind: 'choice',
+				choices: 'ebios-studies/status',
+				sort: 'status'
+			},
+			{ field: 'risk_assessment', label: () => m.model_riskassessment(), kind: 'fk' },
+			{ field: 'due_date', label: () => m.f_due_date(), kind: 'day', sort: 'due_date' }
+		],
+		detail: [
+			{ field: 'ref_id', label: () => m.f_ref_id() },
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'ebios-studies/status' },
+			{ field: 'perimeter', label: () => m.f_perimeter(), kind: 'fk' },
+			{ field: 'risk_matrix', label: () => m.f_risk_matrix(), kind: 'fk' },
+			{ field: 'version', label: () => m.f_version() },
+			{ field: 'due_date', label: () => m.f_due_date(), kind: 'day' },
+			{ field: 'authors', label: () => m.f_authors(), kind: 'm2m' },
+			{ field: 'reviewers', label: () => m.f_reviewers(), kind: 'm2m' },
+			{ field: 'description', label: () => m.f_description() },
+			{ field: 'observation', label: () => m.f_observation() }
+		],
+		fields: [
+			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
+			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
+			{
+				name: 'version',
+				label: () => m.f_version(),
+				kind: 'text',
+				maxLength: 100,
+				hint: () => m.hint_version()
+			},
+			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
+			{
+				name: 'perimeter',
+				label: () => m.f_perimeter(),
+				kind: 'fk',
+				target: 'perimeters',
+				required: true,
+				createOnly: true
+			},
+			{
+				name: 'risk_matrix',
+				label: () => m.f_risk_matrix(),
+				kind: 'fk',
+				target: 'risk-matrices',
+				required: true,
+				createOnly: true,
+				hint: () => m.eb_matrix_hint()
+			},
+			{ name: 'status', label: () => m.f_status(), kind: 'select', choices: 'ebios-studies/status' },
+			{ name: 'due_date', label: () => m.f_due_date(), kind: 'date' },
+			{ name: 'authors', label: () => m.f_authors(), kind: 'm2m', target: 'users' },
+			{ name: 'reviewers', label: () => m.f_reviewers(), kind: 'm2m', target: 'users' },
+			{
+				name: 'assets',
+				label: () => m.eb_assets(),
+				kind: 'm2m',
+				target: 'assets',
+				editOnly: true,
+				hint: () => m.eb_assets_hint()
+			},
+			{
+				name: 'compliance_assessments',
+				label: () => m.eb_baseline(),
+				kind: 'm2m',
+				target: 'compliance-assessments',
+				editOnly: true,
+				hint: () => m.eb_baseline_hint()
+			},
+			{ name: 'baseline_notes', label: () => m.eb_baseline_notes(), kind: 'textarea', editOnly: true },
+			{ name: 'observation', label: () => m.f_observation(), kind: 'textarea', editOnly: true }
+		],
+		filters: [
+			domainFilter,
+			{ field: 'perimeter', label: () => m.f_perimeter(), kind: 'fk', target: 'perimeters' },
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'ebios-studies/status' }
+		],
+		search: true,
+		defaultOrdering: '-created_at'
+	},
+	'feared-events': studyPart({
+		urlModel: 'feared-events',
+		model: 'fearedevent',
+		singular: () => m.model_fearedevent(),
+		plural: () => m.model_fearedevent_plural(),
+		columns: [
+			{ field: 'assets', label: () => m.eb_business_values(), kind: 'm2m' },
+			{
+				field: 'qualifications',
+				label: () => m.rs_qualifications(),
+				kind: 'option',
+				choices: 'risk-scenarios/qualifications'
+			}
+		],
+		fields: [
+			{
+				name: 'assets',
+				label: () => m.eb_business_values(),
+				kind: 'm2m',
+				target: 'assets',
+				optionsQuery: 'type=PR'
+			},
+			{
+				name: 'qualifications',
+				label: () => m.rs_qualifications(),
+				kind: 'multiselect',
+				choices: 'risk-scenarios/qualifications'
+			}
+		]
+	}),
+	'ro-to': studyPart({
+		urlModel: 'ro-to',
+		model: 'roto',
+		singular: () => m.model_roto(),
+		plural: () => m.model_roto_plural(),
+		nameLabel: () => m.eb_target_objective(),
+		columns: [
+			{ field: 'risk_origin', label: () => m.eb_risk_origin(), kind: 'choice', choices: 'ro-to/risk_origin' },
+			{ field: 'motivation', label: () => m.eb_motivation(), kind: 'choice', choices: 'ro-to/motivation' },
+			{ field: 'resources', label: () => m.eb_resources(), kind: 'choice', choices: 'ro-to/motivation' },
+			{ field: 'activity', label: () => m.eb_activity(), kind: 'choice', choices: 'ro-to/motivation' },
+			{ field: 'pertinence', label: () => m.eb_pertinence(), kind: 'choice', choices: 'ro-to/motivation' },
+			{ field: 'feared_events', label: () => m.model_fearedevent_plural(), kind: 'm2m' }
+		],
+		fields: [
+			{
+				name: 'risk_origin',
+				label: () => m.eb_risk_origin(),
+				kind: 'select',
+				choices: 'ro-to/risk_origin',
+				required: true
+			},
+			{ name: 'motivation', label: () => m.eb_motivation(), kind: 'select', choices: 'ro-to/motivation' },
+			{ name: 'resources', label: () => m.eb_resources(), kind: 'select', choices: 'ro-to/motivation' },
+			{
+				name: 'activity',
+				label: () => m.eb_activity(),
+				kind: 'select',
+				choices: 'ro-to/motivation',
+				hint: () => m.eb_activity_hint()
+			},
+			{
+				name: 'feared_events',
+				label: () => m.model_fearedevent_plural(),
+				kind: 'm2m',
+				target: 'feared-events'
+			}
+		]
+	}),
+	stakeholders: studyPart({
+		urlModel: 'stakeholders',
+		model: 'stakeholder',
+		singular: () => m.model_stakeholder(),
+		plural: () => m.model_stakeholder_plural(),
+		columns: [
+			{ field: 'category', label: () => m.f_category(), kind: 'choice', choices: 'stakeholders/category' },
+			{ field: 'vendor', label: () => m.model_vendor(), kind: 'fk' },
+			{ field: 'dependency', label: () => m.eb_dependency(), kind: 'choice', choices: 'ro-to/motivation' },
+			{ field: 'penetration', label: () => m.eb_penetration(), kind: 'choice', choices: 'ro-to/motivation' },
+			{ field: 'maturity', label: () => m.eb_maturity(), kind: 'choice', choices: 'ro-to/motivation' },
+			{ field: 'trust', label: () => m.eb_trust(), kind: 'choice', choices: 'ro-to/motivation' },
+			{ field: 'threat_level', label: () => m.eb_threat_level() },
+			{ field: 'applied_controls', label: () => m.model_appliedcontrol_plural(), kind: 'm2m' }
+		],
+		fields: [
+			{ name: 'category', label: () => m.f_category(), kind: 'select', choices: 'stakeholders/category' },
+			{
+				name: 'vendor',
+				label: () => m.model_vendor(),
+				kind: 'fk',
+				target: 'vendors',
+				nullable: true,
+				hint: () => m.eb_vendor_hint()
+			},
+			{ name: 'dependency', label: () => m.eb_dependency(), kind: 'select', choices: 'ro-to/motivation' },
+			{ name: 'penetration', label: () => m.eb_penetration(), kind: 'select', choices: 'ro-to/motivation' },
+			{ name: 'maturity', label: () => m.eb_maturity(), kind: 'select', choices: 'ro-to/motivation' },
+			{
+				name: 'trust',
+				label: () => m.eb_trust(),
+				kind: 'select',
+				choices: 'ro-to/motivation',
+				hint: () => m.eb_threat_level_hint()
+			},
+			{
+				name: 'applied_controls',
+				label: () => m.model_appliedcontrol_plural(),
+				kind: 'm2m',
+				target: 'applied-controls'
+			}
+		]
+	}),
+	'strategic-scenarios': studyPart({
+		urlModel: 'strategic-scenarios',
+		model: 'strategicscenario',
+		singular: () => m.model_strategicscenario(),
+		plural: () => m.model_strategicscenario_plural(),
+		columns: [
+			{ field: 'ro_to', label: () => m.model_roto(), kind: 'fk' },
+			{ field: 'feared_events', label: () => m.model_fearedevent_plural(), kind: 'm2m' },
+			{ field: 'stakeholders', label: () => m.model_stakeholder_plural(), kind: 'm2m' }
+		],
+		fields: [
+			{ name: 'ro_to', label: () => m.model_roto(), kind: 'fk', target: 'ro-to', required: true },
+			{
+				name: 'feared_events',
+				label: () => m.model_fearedevent_plural(),
+				kind: 'm2m',
+				target: 'feared-events',
+				hint: () => m.eb_strategic_gravity_hint()
+			},
+			{ name: 'stakeholders', label: () => m.model_stakeholder_plural(), kind: 'm2m', target: 'stakeholders' }
+		]
+	}),
+	'operational-scenarios': studyPart({
+		urlModel: 'operational-scenarios',
+		model: 'operationalscenario',
+		singular: () => m.model_operationalscenario(),
+		plural: () => m.model_operationalscenario_plural(),
+		columns: [
+			{ field: 'strategic_scenario', label: () => m.model_strategicscenario(), kind: 'fk' },
+			{ field: 'assets', label: () => m.eb_supporting_assets(), kind: 'm2m' },
+			{ field: 'threats', label: () => m.model_threat_plural(), kind: 'm2m' },
+			{ field: 'applied_controls', label: () => m.model_appliedcontrol_plural(), kind: 'm2m' },
+			{ field: 'risk_scenario', label: () => m.model_riskscenario(), kind: 'fk' }
+		],
+		fields: [
+			{
+				name: 'strategic_scenario',
+				label: () => m.model_strategicscenario(),
+				kind: 'fk',
+				target: 'strategic-scenarios',
+				required: true
+			},
+			{
+				name: 'assets',
+				label: () => m.eb_supporting_assets(),
+				kind: 'm2m',
+				target: 'assets',
+				optionsQuery: 'type=SP'
+			},
+			{ name: 'threats', label: () => m.model_threat_plural(), kind: 'm2m', target: 'threats' },
+			{
+				name: 'applied_controls',
+				label: () => m.model_appliedcontrol_plural(),
+				kind: 'm2m',
+				target: 'applied-controls'
+			}
+		]
+	}),
 	'risk-scenarios': {
 		urlModel: 'risk-scenarios',
 		endpoint: 'risk-scenarios',

@@ -124,11 +124,17 @@ export const load: PageServerLoad = async (event) => {
 		treeError,
 		title: name,
 		// A nested domain shows where it sits: Domains › Finance › Payroll.
-		crumbs: [
-			{ label: def.plural(), href: `/${def.urlModel}` },
-			...(def.urlModel === 'folders' ? await domainTrail(event, obj.parent_folder as Ref | null) : []),
-			{ label: name }
-		]
+		crumbs: def.studyPart
+			? [
+					{ label: m.model_ebiosstudy_plural(), href: '/ebios-studies' },
+					{ label: (obj.study as Ref).str, href: `/ebios-studies/${(obj.study as Ref).id}` },
+					{ label: name }
+				]
+			: [
+					{ label: def.plural(), href: `/${def.urlModel}` },
+					...(def.urlModel === 'folders' ? await domainTrail(event, obj.parent_folder as Ref | null) : []),
+					{ label: name }
+				]
 	};
 };
 

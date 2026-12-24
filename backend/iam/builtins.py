@@ -181,6 +181,26 @@ MATRIX: dict[str, dict[str, str]] = {
         }
         for m in ("patch", "threatindicator", "vendor", "vendorreview", "vendorfinding")
     },
+    # R3-3: impact analyses and EBIOS RM studies are risk work, granted as risk assessments.
+    **{
+        m: {
+            ADMINISTRATOR: "VACD",
+            DOMAIN_MANAGER: "VACD",
+            ANALYST: "VACD",
+            APPROVER: "V",
+            READER: "V",
+        }
+        for m in (
+            "businessimpactanalysis",
+            "assetassessment",
+            "ebiosstudy",
+            "fearedevent",
+            "roto",
+            "stakeholder",
+            "strategicscenario",
+            "operationalscenario",
+        )
+    },
     "riskassessment": {
         ADMINISTRATOR: "VACD",
         DOMAIN_MANAGER: "VACD",

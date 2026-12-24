@@ -38,6 +38,14 @@ from core.views import (
 )
 from core.vulnerability_views import VulnerabilityViewSet
 from customization.views import FormSchemaListView, FormSchemaView
+from ebios.views import (
+    EbiosStudyViewSet,
+    FearedEventViewSet,
+    OperationalScenarioViewSet,
+    RoToViewSet,
+    StakeholderViewSet,
+    StrategicScenarioViewSet,
+)
 from global_settings.views import FeatureFlagsView, GlobalSettingsView
 from governance.views import (
     FindingsAssessmentViewSet,
@@ -87,6 +95,7 @@ from questionnaires.views import (
     QuestionnaireUploadView,
     QuestionnaireViewSet,
 )
+from resilience.views import AssetAssessmentViewSet, BusinessImpactAnalysisViewSet
 from secops.views import PatchViewSet, ThreatIndicatorViewSet
 from vendors.views import (
     ThirdPartyOverviewView,
@@ -128,6 +137,16 @@ router.register(
 router.register("evidence-revisions", EvidenceRevisionViewSet, basename="evidence-revisions")
 router.register("evidence-requests", EvidenceRequestViewSet, basename="evidence-requests")
 router.register("questionnaires", QuestionnaireViewSet, basename="questionnaires")
+router.register(
+    "business-impact-analyses", BusinessImpactAnalysisViewSet, basename="business-impact-analyses"
+)
+router.register("asset-assessments", AssetAssessmentViewSet, basename="asset-assessments")
+router.register("ebios-studies", EbiosStudyViewSet, basename="ebios-studies")
+router.register("feared-events", FearedEventViewSet, basename="feared-events")
+router.register("ro-to", RoToViewSet, basename="ro-to")
+router.register("stakeholders", StakeholderViewSet, basename="stakeholders")
+router.register("strategic-scenarios", StrategicScenarioViewSet, basename="strategic-scenarios")
+router.register("operational-scenarios", OperationalScenarioViewSet, basename="operational-scenarios")
 router.register("questionnaire-requests", QuestionnaireRequestViewSet, basename="questionnaire-requests")
 router.register("audit-shares", AuditShareViewSet, basename="audit-shares")
 router.register("users", UserViewSet, basename="users")

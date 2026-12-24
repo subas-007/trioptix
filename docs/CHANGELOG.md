@@ -1,5 +1,56 @@
 # Changelog
 
+## R3-3 Business impact analysis, EBIOS RM — 2026-12-24
+
+Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3m](api.md).
+
+**Done**
+- **Business impact analysis.** Risk → Business impact analyses: an analysis per perimeter,
+  on a risk matrix's impact scale. For each primary asset, the impact of an outage is rated at
+  each time point (1 h, 4 h, 1 day, 3 days, 1 week, 30 days by default; any list, in hours). The
+  maximum tolerable downtime is the last point before the impact reaches the tolerance. The
+  analysis then compares it with the asset's RTO, RPO and MTD and marks each objective that is
+  longer as a gap. The asset's supporting assets can be listed as dependencies. Ratings can't
+  fall over time, and a time point that still carries ratings can't be removed. The XLSX report
+  has a summary, the impact over time and the objectives with their gaps.
+- **EBIOS RM.** Risk → EBIOS RM studies: a study on a perimeter and a risk matrix, in the
+  method's five workshops on one page (its public structure; no guide text copied).
+  1. The assets in scope, the audits of the security baseline, and feared events on business
+     values with a severity.
+  2. Risk origins and their target objectives, with motivation, resources and activity, and
+     their pertinence (the rounded-up average).
+  3. Stakeholders, with a threat level of (dependency × penetration) ÷ (maturity × trust), an
+     optional link to the vendor register, and strategic scenarios. A strategic scenario's
+     severity is that of its worst selected feared event.
+  4. Operational scenarios through supporting assets, with threats, controls and a likelihood;
+     the risk level follows from the matrix.
+  5. *Create the risk assessment* makes one risk scenario per selected operational scenario.
+     Its current probability is the likelihood, and its impact the strategic scenario's
+     severity. It also takes the assets, threats, existing controls and the feared events'
+     qualifications, and links back. Running it again updates those scenarios and adds new ones.
+     It never deletes one.
+  Each part also has its own page, under the study. A part only links to parts of its own study.
+
+**Decided**
+- Both live in the Risk module (its feature flag) and are granted like risk assessments
+  (administrators, domain managers and analysts change them; approvers and readers view).
+- Severities and likelihoods are indexes on the study's own matrix, so they are rated on the
+  study page, not in the generic forms. The perimeter and the matrix of an analysis or a study
+  can't be changed after it is created.
+- The risk origin categories are generic (state-related, organised crime, activist, competitor,
+  insider…), and the four-step ratings are Low, Moderate, High, Very high.
+- The shared form component takes a per-field options query, so a study's forms only offer the
+  study's own feared events, risk origins, stakeholders and strategic scenarios.
+
+**Checks**
+- backend: 849 tests passed (16 new: tolerable downtime and gaps against seven hand-computed
+  cases, the checks, the XLSX report and roles for BIA; pertinence and threat level, workshop 5's
+  scenarios with the study's severity and likelihood, a second run updating them, the checks and
+  roles for EBIOS RM); ruff, mypy (126 files), OpenAPI `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint and prettier clean, 247 unit tests passed (17 new: the time
+  point labels, and the registry checks over the eight new resources).
+- browser: BROWSER_RESULT
+
 ## R3-2 Quick forms, third-party portal, auditor pre-read — 2026-12-24
 
 Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3l](api.md).
@@ -36,9 +87,13 @@ Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3l](api.
 - Questionnaires sit in the Third parties menu group.
 
 **Checks**
-- backend: BACKEND_RESULT
-- frontend: FRONTEND_RESULT
-- browser: BROWSER_RESULT
+- backend: 833 tests passed (11 new: forms by link, drafts, files, submit and send back, the
+  vendor review steps, expiry and withdrawal, the pre-read's scope, the access log and its
+  notification); ruff, mypy, OpenAPI `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint and prettier clean, 230 unit tests passed.
+- browser: UAT 131 passed, 2 skipped; E2E 31 of 31 passed. That includes the new flow18: a form
+  answered in a browser without an account, saved as a draft and submitted, and an audit opened
+  by link with the view in its log.
 
 ## R3-1 Sign-in: two-step sign-in, single sign-on, SCIM — 2026-12-24
 

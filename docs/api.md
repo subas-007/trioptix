@@ -388,6 +388,26 @@ and link (`SHARED_LINK_CALLS_PER_HOUR`, 300 by default).
 | Pre-read | `/api/audit-share/` (POST `{token}`, no account) | The audit's name, framework, perimeter and dates, the metrics and results per section the audit page shows, and the requirements in scope with result, observation, applied controls and evidence. Each call is logged; the first notifies the sharer (`audit_share.opened`) |
 | Evidence file | `/api/audit-share/file/` (POST `{token, file}`) | Only with `include_evidence`, and only the latest file of an evidence on the audit's requirements; logged |
 
+## 3m. Resilience and EBIOS RM (R3-3)
+
+Both are in the Risk module (`risk` feature flag) and live in the perimeter's domain.
+
+| Resource | Path | Notes |
+|---|---|---|
+| Business impact analyses | `/api/business-impact-analyses/` | CRUD; `name`, `perimeter`, `risk_matrix` (both fixed after create), `status`, `due_date`, `authors`, `reviewers`, `time_points` (seconds, 1-20, one minute to one year), `tolerance` (an index on the matrix's impact scale: impact at or above it is not tolerable). Read-only `impact_scale`, `assets_count`. `ref_id` `BIA-…` |
+| XLSX report | `/api/business-impact-analyses/<id>/export/xlsx/` (GET) | Sheets: summary, impact over time, objectives and gaps |
+| Assets in an analysis | `/api/asset-assessments/` (`?bia=`, `?asset=`) | `bia`, `asset` (a primary asset, once per analysis; both fixed), `impacts` (`{"<seconds>": index}`, never decreasing over time), `dependencies` (supporting assets), `observation`. Read-only `tolerable_downtime` (seconds; 0 = under the first point; null when not reached), `tolerance_state` (`reached`, `not_reached`, `not_rated`, `no_tolerance`), `objectives` [{objective, seconds, gap}] from the asset's RTO, RPO and MTD, and `gap` |
+| EBIOS RM studies | `/api/ebios-studies/` | CRUD; `name`, `version`, `perimeter`, `risk_matrix` (both fixed), `status`, `due_date`, `authors`, `reviewers`, `assets`, `compliance_assessments` (the baseline), `baseline_notes`. Read-only `risk_assessment`, `counts`, `scales` {impact, probability}. `ref_id` `EBS-…` |
+| Workshop 5 | `/api/ebios-studies/<id>/risk-assessment/` (POST) | Creates the risk assessment on the first run and one risk scenario per selected operational scenario, or updates those it made: `{risk_assessment, created, updated}`. Needs change on the study and add risk assessment, add and change risk scenario in its domain (`permissions.risk_assessment`) |
+| Feared events | `/api/feared-events/` (`?study=`) | `study`, `name` (unique per study), `assets` (business values: primary assets), `qualifications`, `gravity` (an index on the impact scale, or -1) |
+| Risk origins | `/api/ro-to/` | `name` (the target objective), `risk_origin`, `motivation`, `resources`, `activity` (1-4), `feared_events`; read-only `pertinence` |
+| Stakeholders | `/api/stakeholders/` | `category`, `vendor`, `dependency`, `penetration`, `maturity`, `trust` (1-4), `applied_controls`; read-only `threat_level` |
+| Strategic scenarios | `/api/strategic-scenarios/` | `ro_to`, `feared_events`, `stakeholders`; read-only `gravity` (the worst selected feared event's) |
+| Operational scenarios | `/api/operational-scenarios/` | `strategic_scenario`, `assets` (supporting), `threats`, `applied_controls`, `likelihood` (an index on the probability scale, or -1); read-only `gravity`, `risk_level`, `risk_scenario` |
+
+Every part has `ref_id`, `name`, `description`, `study` (fixed after create), `is_selected` and
+`justification`. A part links only to parts of its own study (`400` otherwise).
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.

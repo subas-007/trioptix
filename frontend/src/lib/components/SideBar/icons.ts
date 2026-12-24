@@ -17,6 +17,8 @@ import Crosshair from '@lucide/svelte/icons/crosshair';
 import FileCheck from '@lucide/svelte/icons/file-check';
 import FolderTree from '@lucide/svelte/icons/folder-tree';
 import Gauge from '@lucide/svelte/icons/gauge';
+import Hourglass from '@lucide/svelte/icons/hourglass';
+import Route from '@lucide/svelte/icons/route';
 import FormInput from '@lucide/svelte/icons/text-cursor-input';
 import Grid3x3 from '@lucide/svelte/icons/grid-3x3';
 import KeyRound from '@lucide/svelte/icons/key-round';
@@ -40,6 +42,8 @@ export const NAV_ICONS: Record<string, Component> = {
 	'/evidences': FileCheck,
 	'/risk-assessments': Gauge,
 	'/risk-scenarios': TriangleExclamationPoint,
+	'/business-impact-analyses': Hourglass,
+	'/ebios-studies': Route,
 	'/vulnerabilities': Bug,
 	'/patches': PackageCheck,
 	'/threat-intel': Radar,

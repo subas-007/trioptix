@@ -41,6 +41,8 @@ INSTALLED_APPS = [
     "integrations",
     "vendors",
     "questionnaires",
+    "resilience",
+    "ebios",
     "huey.contrib.djhuey",
     "notifications",
     "governance",
@@ -180,6 +182,8 @@ SPECTACULAR_SETTINGS = {
         "ControlCategoryEnum": "library.models.ReferenceControl.Category",
         "IncidentSeverityEnum": "governance.models.Incident.Severity",
         "SeverityEnum": "core.models.Vulnerability.Severity",
+        "StudyStatusEnum": "ebios.models.EbiosStudy.Status",
+        "EbiosLevelEnum": "ebios.models.Level",
     },
 }
 
