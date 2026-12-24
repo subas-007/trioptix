@@ -1,5 +1,16 @@
 # Changelog
 
+## CI: Pillow advisory without a fix — 2026-12-24
+
+- The backend dependency audit failed on the PR: Pillow 13.0.0, the newest release, has
+  GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940), a crash in `ImageMath` integer divide/modulo on a
+  crafted 32-bit image. No fixed version exists yet.
+- Not reachable here: Pillow comes in only through reportlab (PDF reports), which never calls
+  `ImageMath`; no code of ours imports Pillow, and uploaded evidence is stored, never decoded.
+- [`ci.yml`](../.github/workflows/ci.yml) skips that one advisory (`--ignore-vuln`), with the
+  reason beside it; every other finding still fails the build. Remove the ignore when Pillow
+  ships a fix.
+
 ## R2-7 Reporting & languages: audit report, X-ray, French — 2026-12-24
 
 Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-7. Branch `r2-platform`. API: [api.md](api.md) §3j.

@@ -96,8 +96,13 @@ jobs:
           uv run coverage report --include='iam/*,core/*' --fail-under=85
       - name: OpenAPI schema
         run: uv run python manage.py spectacular --validate --fail-on-warn --file /tmp/openapi.yaml
+      # GHSA-rr9w-vmjp-9cg9 (Pillow 13.0.0, no fixed release yet): a crash in ImageMath
+      # divide/modulo. Pillow comes in only through reportlab, which never calls ImageMath, and
+      # uploaded files are never decoded as images. Drop the ignore once Pillow ships a fix.
       - name: dependency audit
-        run: uv export --format requirements-txt --no-hashes > /tmp/req.txt && uv run pip-audit -r /tmp/req.txt --strict
+        run: >-
+          uv export --format requirements-txt --no-hashes > /tmp/req.txt &&
+          uv run pip-audit -r /tmp/req.txt --strict --ignore-vuln GHSA-rr9w-vmjp-9cg9
 
   frontend:
     needs: detect
