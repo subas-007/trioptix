@@ -1,5 +1,53 @@
 # Changelog
 
+## R2-1 Platform: worker, email, notifications, webhooks — 2026-12-24
+
+Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-1. Branch `r2-platform`.
+
+**Done**
+- **Worker:** Huey (MIT) with `SqliteHuey` on a `jobs` volume shared by the backend and a new
+  `huey` compose service (same image, hardened like the others). Tests run tasks inline.
+- **Email:** sent by the worker through Django's `MAILERS`, filled from the Spec's env names
+  (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`,
+  `DEFAULT_FROM_EMAIL`). Empty `EMAIL_HOST` means no mail. Plain text and HTML, with a link into
+  the app (`APP_URL`).
+- **Assignment notifications (§7.6):** start, request changes and close tell the assignees; submit
+  tells whoever started it and the audit's reviewers. The actor is never told of their own action.
+- **Daily jobs:** 02:00 UTC stores `expired` on evidence past its expiry date and tells the owners
+  (ending OQ-19's computed-only stopgap); 06:00 UTC sends each owner one digest of their overdue
+  applied controls.
+- **In-app notifications:** a bell in the top bar with the unread count (refreshed every minute),
+  the latest eight, mark all read; a Notifications page with All / Unread. Owner-only through the
+  resolver (`rbac.OWNER_ONLY`, like personal access tokens).
+- **Email opt-out:** Settings → Preferences, "Email me my notifications"; the page says when the
+  server has no mail.
+- **Webhooks:** Settings → Webhooks (administrators). Events to choose, the signing secret shown
+  once, Send test, enable/disable, delete, and a delivery log per webhook. Deliveries are JSON
+  POSTs signed `X-Trioptix-Signature: sha256=<HMAC>`, through the integration hub's address guard,
+  no redirects, retried 4 times in all with doubling waits.
+
+**Decisions**
+1. **SQLite for the queue**, not Redis: the Spec allows either, and SQLite adds no service. The
+   file lives on its own volume; the backend only enqueues.
+2. **`MAILERS`, not `EMAIL_*` settings:** Django 6.1 deprecates the `EMAIL_*` settings and refuses
+   both together. The env names stay as the Spec gives them.
+3. **A notification never fails the request:** `emit` runs after commit and catches everything;
+   the assignment hook is guarded too; email and webhook tasks log their failures.
+4. **Who reviews a submission** is whoever last started the assignment, plus the audit's
+   reviewers: the assignment has no reviewer field of its own.
+5. **Mailpit stays in the `dev` profile.** CI's E2E job turns it on (`--profile dev`,
+   `EMAIL_HOST=mailpit`) to read the emails; a plain `make up` sends no mail.
+
+**Not done:** a per-user choice of which events to receive (one switch for email copies only).
+
+**Checks**
+- backend: 631 tests passed (18 new); ruff, mypy, `makemigrations --check`, OpenAPI `--fail-on-warn`
+  clean.
+- frontend: svelte-check 0/0, eslint clean, 195 unit tests passed.
+- browser (UAT stack with Mailpit): UAT 131 passed, 2 skipped. E2E first run 18 passed, 1 failed: opening
+  the bell showed a 500 (menu heading outside its group). Fixed; flow10 re-run 2 of 2 passed, the
+  email checked in Mailpit.
+
 ## Release 1 sign-off preparation — 2026-12-24
 
 **Done**
