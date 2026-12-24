@@ -1,5 +1,43 @@
 # Changelog
 
+## R2-4 Compliance: questions, reviews, exports, campaigns — 2026-12-24
+
+Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-4. Branch `r2-platform`. API: [api.md](api.md) §3g.
+
+**Done**
+- **Questions on requirements**: libraries may carry them (`questions` on a requirement). On a
+  requirement's page, an audit's authors can add their own: one choice, several, or free text.
+  A choice can carry a result and a score. Then the answers set the requirement's result and score
+  (shown read-only, with why), and the server works them out. Assignees answer; only the team
+  changes the questions.
+- **Audit reviews**: setting an audit to In review asks each reviewer for a verdict. The reviewer
+  validates it, or requests changes and says what. The authors are notified either way. Any edit
+  makes the reviews out of date. With reviewers named, the audit can be marked done only when
+  every reviewer has validated it.
+- **Export**: the audit's Export menu offers CSV, Excel (XLSX: a summary sheet and a
+  requirements sheet with the answers) and PDF. The summary figures are the ones on the screen.
+- **Campaigns** (Compliance → Campaigns): one framework over several perimeters with shared
+  dates. Each perimeter gets its audit. The campaign shows their progress and compliance together,
+  and lists them.
+
+**Decisions**
+- New dependency **reportlab 4.5** (BSD) for PDF; it brings **Pillow 13** (HPND, permissive).
+  XLSX uses openpyxl (MIT), already present.
+- Waiting for reviewers is not overridable: "done anyway" still applies only to unassessed
+  requirements. Other edits sent with `done` void the validations, so an audit cannot be edited and
+  closed past its reviewers in one request.
+- Questions are added and removed, not edited in place; library questions are read-only.
+- Reviews cover audits only. Risk assessment reviews (Spec §6.9) are not built yet. The import
+  kit's spreadsheet does not carry questions yet: a YAML library can.
+
+**Checks**
+- backend: 750 tests passed (19 new for R2-4: computed-result fixtures, reviews, exports holding
+  the screen figures, campaigns summing their audits, plus campaign role-matrix cases); ruff,
+  mypy, `makemigrations --check` and OpenAPI `--fail-on-warn` all clean.
+- frontend: svelte-check 0/0, eslint clean, 209 unit tests passed.
+- browser (UAT stack): UAT 131 passed, 2 skipped. E2E 23 of 23 passed, including the new flow13
+  (add a question → answer → the result follows; XLSX and PDF download) and flow4.
+
 ## R2-3 Risk governance, incidents, findings — 2026-12-24
 
 Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-3. Branch `r2-platform`. API: [api.md](api.md) §3f.

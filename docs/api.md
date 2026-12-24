@@ -241,6 +241,27 @@ when they also own it directly). Membership grants nothing else.
 Risk scenarios carry `acceptance`: `{"id", "name", "expiry_date", "expired"}` of their newest
 accepted acceptance the caller can see, or `null`.
 
+## 3g. Resources (R2-4: questions, reviews, exports, campaigns)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Questions | `/api/requirement-assessments/<id>/` | `questions` (read-only) lists the library's questions (`RequirementNode.questions`), then the audit's own (`local_questions`, editable with normal change rights, not by assignees). A question is `{"id", "text", "type": "single" \| "multiple" \| "text", "choices": [{"id", "label", "result"?, "score"?}]}`. `answers` is `{question id: choice id \| [choice ids] \| text}`. Assignees may set it. `computed` says whether the answers set the `result` and the `score`; a different value given by hand is then `400` |
+| Reviews | `/api/compliance-assessment-reviews/` | Read-only list (`?compliance_assessment=`). Setting an audit to `in_review` gives each reviewer a review in `submitted`. `POST /<id>/validate/` and `/request-changes/` take `{"observation"}` (required to request changes). Only that reviewer may call them (`403`), once (`409`). Any edit to the audit or its requirements makes live reviews `deprecated`. With reviewers named, `status: done` is refused (`400`, not overridable by `force`) until each has validated |
+| Audit export | `/api/compliance-assessments/<id>/export/xlsx/`, `/export/pdf/` | Same rows as `export/csv/`, plus the answers, and a summary taken from `metrics` (progress, compliance, score, results). XLSX has a Summary sheet and a Requirements sheet; PDF is landscape A4 |
+| Campaigns | `/api/campaigns/` | `name` (unique per domain), `folder`, `framework` (fixed), `perimeters[]` (in the domain or its sub-domains), `status`, `eta`, `due_date`, write-only `selected_implementation_groups`. Creating one creates an audit per perimeter, named after the campaign (`400` if a perimeter already has an audit of that name). Adding a perimeter adds its audit; removing one detaches it. New dates are copied to every audit. `audits_count`, `progress` and `compliance_percentage` are worked out over all its audits together. `GET /api/compliance-assessments/?campaign=<id>` lists them |
+
+**How the answers set the result.** It is computed only when some choice carries a result.
+While a question with results is unanswered, the result is `not_assessed`. Once all are
+answered, it is worked out from the results of every chosen choice:
+
+- all `not_applicable` → `not_applicable`;
+- only `compliant` and `not_applicable` → `compliant`;
+- only `non_compliant` and `not_applicable` → `non_compliant`;
+- anything else → `partially_compliant`.
+
+**How the answers set the score.** Once every scored question is answered, the score is the sum
+of the chosen choices' scores, kept within the audit's `min_score`…`max_score`.
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.
