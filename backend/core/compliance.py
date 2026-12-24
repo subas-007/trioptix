@@ -265,6 +265,19 @@ def audit_csv_rows(
                 "score": ra.score if ra.is_scored else None,
                 "observation": ra.observation,
                 "applied_controls": [c.name for c in ra.applied_controls.all()],
+                # R2-7: the report's gaps list each control with its status, owners and ETA.
+                "control_details": [
+                    {
+                        "ref_id": c.ref_id,
+                        "name": c.name,
+                        "status": c.status,
+                        "eta": c.eta.isoformat() if c.eta else "",
+                        "owners": ", ".join(
+                            [str(u) for u in c.owner.all()] + [t.name for t in c.owner_teams.all()]
+                        ),
+                    }
+                    for c in ra.applied_controls.all()
+                ],
                 "evidences": [e.name for e in ra.evidences.all()],
                 "review_state": ra.review_state,
                 "review_observation": ra.review_observation,

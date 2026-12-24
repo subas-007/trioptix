@@ -4,7 +4,13 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny
 from rest_framework.routers import DefaultRouter
 
-from core.analytics_views import AnalyticsOverviewView, ClockView, DemoDataView, ExecutiveOverviewView
+from core.analytics_views import (
+    AnalyticsOverviewView,
+    ClockView,
+    DemoDataView,
+    ExecutiveOverviewView,
+    XRayView,
+)
 from core.asset_views import AssetViewSet, ObjectiveScaleView
 from core.assignment_views import RequirementAssignmentViewSet
 from core.calendar_views import CalendarView
@@ -149,6 +155,7 @@ urlpatterns = [
     path("evidence-request/preview/", EvidenceRequestPreviewView.as_view(), name="evidence-request-preview"),
     path("evidence-request/upload/", EvidenceRequestUploadView.as_view(), name="evidence-request-upload"),
     path("calendar/", CalendarView.as_view(), name="calendar"),
+    path("xray/", XRayView.as_view(), name="xray"),
     path("settings/global/", GlobalSettingsView.as_view(), name="settings-global"),
     path("settings/feature-flags/", FeatureFlagsView.as_view(), name="settings-feature-flags"),
     path("audit-log/", AuditLogView.as_view(), name="audit-log"),

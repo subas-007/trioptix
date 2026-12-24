@@ -1,5 +1,45 @@
 # Changelog
 
+## R2-7 Reporting & languages: audit report, X-ray, French — 2026-12-24
+
+Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-7. Branch `r2-platform`. API: [api.md](api.md) §3j.
+
+**Done**
+- **Audit report**: the audit's Export → Excel and PDF now hold the summary, the results per
+  section, and the gaps with their applied controls (status, owners, ETA), before the list of
+  requirements. The summary takes its figures from the same calculation as the audit page and the
+  dashboard.
+- **X-ray**: Overview → Quality checks lists requirements answered compliant without evidence,
+  controls without an owner or an ETA, and risk scenarios without treatment. Each finding links to
+  its object and leaves the list once fixed.
+- **French**: every message of the interface is translated (1,349). A unit test fails when a
+  French key is missing or extra, when placeholders differ, or when plural forms differ.
+
+**Decisions**
+- The report extends the R2-4 XLSX and PDF exports instead of adding a third file: one place to
+  download an audit.
+- "Requirements without evidence" counts only requirements answered compliant or partially
+  compliant: an unanswered or non-compliant requirement needs work, not proof. Evidence on one of
+  its applied controls counts.
+- "Scenarios without treatment" includes "mitigate" with no applied control: the decision is
+  there, the plan is not.
+- French domain terms: *mesure appliquée* (applied control), *référentiel* (framework),
+  *exigence* (requirement), *preuve* (evidence), *appréciation des risques* (risk assessment),
+  *constat* (finding); RPO, RTO and MTD kept as acronyms.
+
+**Not done**
+- Text produced by the server stays in English: API error messages, emails and the report files.
+  The web app shows field errors next to the field in French where it has its own message.
+- The French copy was written without a native-speaker review; it should get one before release.
+
+**Checks**
+- backend: 776 tests passed (4 new for R2-7: report figures equal the metrics and the dashboard; sections sum to the
+  totals; gaps with controls, owners and ETA; X-ray findings, links that open, fixes that clear,
+  deprecated left out, scope, folder, modules); ruff, mypy, OpenAPI `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint clean, 221 unit tests passed (the French test fails when a key
+  is removed: checked).
+- browser: new flow16 (report XLSX and PDF download, X-ray link opens the control, French and back).
+
 ## R2-6 Controls & evidence: policies, Kanban, calendar, upload links, zip — 2026-12-24
 
 Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-6. Branch `r2-platform`. API: [api.md](api.md) §3i.
@@ -30,13 +70,16 @@ Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-6. Branch `r2-platform`. AP
   is refused with a message to narrow the list.
 
 **Checks**
-- backend: R2-6 tests (link only into its evidence, expiry, revoke, used up, bad file, rights,
+- backend: 772 tests passed (7 new for R2-6: link only into its evidence, expiry, revoke, used up, bad file, rights,
   throttle, zip equals the visible list with the formula guard, zip limit, calendar visibility,
   overdue, modules and range errors); ruff, mypy, `makemigrations --check` and OpenAPI
   `--fail-on-warn` clean.
 - frontend: svelte-check 0/0, eslint clean, 217 unit tests passed.
 - browser: new flow15 (policies list, Kanban move checked through the API, calendar, a public
-  upload through a link, the zip).
+  upload through a link, the zip). The first run found three problems, fixed with R2-7: the audit
+  log's object filter listed applied controls twice (policies share their model; a unit test now
+  guards it), "Files allowed" was also matched as the evidence "File" field (renamed "Uploads
+  allowed"), and flow15's ETA fell inside flow3's clock shift.
 
 ## R2-5 Libraries: updates, mapping sets, inferred results — 2026-12-24
 

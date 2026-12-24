@@ -307,6 +307,13 @@ Policies (the web app's **Controls → Policies**) are applied controls with `ca
 the Kanban changes `status` with a PATCH on `/api/applied-controls/<id>/`, the same call and rights
 as the form.
 
+## 3j. Resources (R2-7: audit report, X-ray)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Audit report | `/api/compliance-assessments/<id>/export/xlsx/`, `/export/pdf/` | Sheets (XLSX) or parts (PDF): **Summary** (from `metrics/`, the same figures as the audit page and the dashboard), **Sections** (per top-level section: requirements in scope by result, compliance), **Gaps** (requirements in scope answered non-compliant or partially compliant, each with its applied controls: status, owners and teams, ETA; "No control" when none), **Requirements** (as in R2-4). Sections and gaps count the requirements the caller may view; sheet cells are guarded against formulas |
+| X-ray | `/api/xray/?folder=<uuid>` | Quality checks over what the caller may view, optionally under one folder (`400` if not viewable). A list of `{key, count, items}`; `items` holds the first 100 as `{model, id, ref_id, name, context}`, where `model` is the object's list (so `/api/<model>/<id>/` opens it) and `context` its audit or risk assessment. Checks: `requirements_without_evidence` (in scope, compliant or partially compliant, no evidence on the requirement nor on its applied controls), `controls_without_owner` (no owner and no owner team; deprecated left out), `controls_without_eta` (undefined, to do, in progress or on hold, no ETA), `scenarios_without_treatment` (treatment open, or mitigate with no applied control). Deprecated audits and risk assessments are left out; modules turned off are left out |
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.

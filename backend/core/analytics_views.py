@@ -15,7 +15,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core import analytics, clock, demo, executive
+from core import analytics, clock, demo, executive, xray
 from core.api import NOT_ACCESSIBLE, request_payload
 from iam import rbac
 from iam.models import Folder
@@ -72,6 +72,50 @@ class ExecutiveOverviewView(APIView):
                 raise ValidationError({"days": [f"One of {', '.join(map(str, executive.RANGES))}."]})
             days = int(raw_days)
         return Response(executive.executive(request.user, folder, days))
+
+
+XRayItems = inline_serializer(
+    "XRayItem",
+    {
+        "model": serializers.CharField(help_text="The object's list, e.g. applied-controls"),
+        "id": serializers.UUIDField(),
+        "ref_id": serializers.CharField(),
+        "name": serializers.CharField(),
+        "context": serializers.CharField(help_text="The audit or risk assessment it belongs to, if any"),
+    },
+    many=True,
+    help_text=f"The first {xray.ITEMS}",
+)
+XRayCheck = inline_serializer(
+    "XRayCheck",
+    {
+        "key": serializers.ChoiceField(choices=[c[0] for c in xray.CHECKS]),
+        "count": serializers.IntegerField(),
+        "items": XRayItems,
+    },
+    many=True,
+)
+
+
+class XRayView(APIView):
+    """R2-7: quality checks over what the caller may view (core.xray)."""
+
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(
+        parameters=[OpenApiParameter("folder", OpenApiTypes.UUID, description="Only this folder and below")],
+        responses={200: XRayCheck},
+        summary="X-ray: requirements without evidence, controls without owner or ETA, untreated scenarios",
+    )
+    def get(self, request: Request) -> Response:
+        folders = None
+        raw = request.query_params.get("folder")
+        if raw:
+            folder = _viewable_folder(request.user, raw)
+            if folder is None:
+                raise ValidationError({"folder": [NOT_ACCESSIBLE]})
+            folders = analytics.subtree_ids(folder)
+        return Response(xray.run(request.user, folders))
 
 
 def _viewable_folder(user: Any, raw: str) -> Folder | None:

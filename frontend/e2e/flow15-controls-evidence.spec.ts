@@ -13,7 +13,7 @@ test('policies, Kanban, calendar, an upload link and the zip export', async ({ p
 	const w = world();
 	const api = await adminApi();
 	const policy = `Policy card ${w.run}`;
-	const eta = dayFromToday(1);
+	const eta = dayFromToday(20); // beyond any clock shift of the other flows
 	const created = await api.post('/api/applied-controls/', {
 		data: { name: policy, folder: w.domain.id, category: 'policy', status: 'to_do', eta }
 	});
@@ -28,7 +28,7 @@ test('policies, Kanban, calendar, an upload link and the zip export', async ({ p
 
 	// Policies: applied controls of category policy, on their own list.
 	await page.goto(`/policies?search=${encodeURIComponent(policy)}`);
-	await expect(page.getByRole('link', { name: policy })).toBeVisible();
+	await expect(page.getByRole('link', { name: policy, exact: true })).toBeVisible();
 
 	// Kanban: a move is a normal change of status, through the API.
 	await page.goto('/kanban?category=policy');

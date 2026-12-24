@@ -161,13 +161,8 @@
 	"detail_fields": "Details",
 	"detail_empty_fields": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{count} empty field",
 				"countPlural=*": "{count} empty fields"
@@ -313,13 +308,8 @@
 	"metric_score": "Score",
 	"metric_distribution": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "Results of {count} requirement",
 				"countPlural=*": "Results of {count} requirements"
@@ -522,13 +512,8 @@
 	"ra_heatmap_caption": "{stage}: scenarios per probability and impact. Select a cell to list its scenarios.",
 	"ra_unrated": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{count} scenario is not rated yet.",
 				"countPlural=*": "{count} scenarios are not rated yet."
@@ -606,13 +591,8 @@
 	"fc_export": "Export JSON",
 	"fc_fields": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{count} field",
 				"countPlural=*": "{count} fields"
@@ -872,13 +852,8 @@
 	"ih_only_matches": "Matching lines only",
 	"ih_matches": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{count} matching line",
 				"countPlural=*": "{count} matching lines"
@@ -887,13 +862,8 @@
 	],
 	"ih_lines": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{count} line",
 				"countPlural=*": "{count} lines"
@@ -909,13 +879,8 @@
 	"ih_automap": "Auto-map",
 	"ih_automapped": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "{count} field mapped by name.",
 				"countPlural=*": "{count} fields mapped by name."
@@ -938,13 +903,8 @@
 	"ih_match_on_hint": "A record whose value already exists in the domain is updated instead of created again.",
 	"ih_preview": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "Preview of {count} mapped record",
 				"countPlural=*": "Preview of {count} mapped records"
@@ -1027,13 +987,8 @@
 	"tp_kind_review_due": "Review due",
 	"tp_alert_review_overdue": [
 		{
-			"declarations": [
-				"input days",
-				"local p = days: plural"
-			],
-			"selectors": [
-				"p"
-			],
+			"declarations": ["input days", "local p = days: plural"],
+			"selectors": ["p"],
 			"match": {
 				"p=one": "{days} day late",
 				"p=*": "{days} days late"
@@ -1042,13 +997,8 @@
 	],
 	"tp_alert_contract_expired": [
 		{
-			"declarations": [
-				"input days",
-				"local p = days: plural"
-			],
-			"selectors": [
-				"p"
-			],
+			"declarations": ["input days", "local p = days: plural"],
+			"selectors": ["p"],
 			"match": {
 				"p=one": "ended {days} day ago",
 				"p=*": "ended {days} days ago"
@@ -1057,13 +1007,8 @@
 	],
 	"tp_alert_finding_overdue": [
 		{
-			"declarations": [
-				"input days",
-				"local p = days: plural"
-			],
-			"selectors": [
-				"p"
-			],
+			"declarations": ["input days", "local p = days: plural"],
+			"selectors": ["p"],
 			"match": {
 				"p=one": "{days} day late",
 				"p=*": "{days} days late"
@@ -1072,13 +1017,8 @@
 	],
 	"tp_alert_renewal": [
 		{
-			"declarations": [
-				"input days",
-				"local p = days: plural"
-			],
-			"selectors": [
-				"p"
-			],
+			"declarations": ["input days", "local p = days: plural"],
+			"selectors": ["p"],
 			"match": {
 				"p=one": "contract ends in {days} day",
 				"p=*": "contract ends in {days} days"
@@ -1087,13 +1027,8 @@
 	],
 	"tp_alert_review_due": [
 		{
-			"declarations": [
-				"input days",
-				"local p = days: plural"
-			],
-			"selectors": [
-				"p"
-			],
+			"declarations": ["input days", "local p = days: plural"],
+			"selectors": ["p"],
 			"match": {
 				"p=one": "due in {days} day",
 				"p=*": "due in {days} days"
@@ -1151,13 +1086,8 @@
 	"exec_aging_empty": "No open vulnerabilities.",
 	"exec_aging_alt": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "Vulnerability aging: {count} open vulnerability, by age and severity.",
 				"countPlural=*": "Vulnerability aging: {count} open vulnerabilities, by age and severity."
@@ -1166,13 +1096,8 @@
 	],
 	"exec_aging_link": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "View the vulnerability",
 				"countPlural=*": "View all {count} open vulnerabilities"
@@ -1193,13 +1118,8 @@
 	"exec_patch_alt": "Patch compliance {percent}: {deployed} of {total} deployed, {overdue} overdue.",
 	"exec_patch_link": [
 		{
-			"declarations": [
-				"input count",
-				"local countPlural = count: plural"
-			],
-			"selectors": [
-				"countPlural"
-			],
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
 			"match": {
 				"countPlural=one": "View the patch",
 				"countPlural=*": "View all {count} patches"
@@ -1537,7 +1457,7 @@
 	"er_recipient_hint": "Optional. The link is emailed when outgoing mail is set up.",
 	"er_valid_for": "Valid for",
 	"er_days": "{count} days",
-	"er_max_files": "Files allowed",
+	"er_max_files": "Uploads allowed",
 	"er_note": "What you need",
 	"er_note_hint": "Shown to the recipient on the upload page.",
 	"er_create": "Create link",
@@ -1558,5 +1478,19 @@
 	"er_public_sent": "{name} received. Thank you.",
 	"er_public_done": "This link has taken all its files. Thank you.",
 	"er_link_invalid_body": "Ask the person who sent it for a new link.",
-	"er_choose_file": "Choose a file to send."
+	"er_choose_file": "Choose a file to send.",
+	"nav_xray": "Quality checks",
+	"xray_hint": "Records that look done but miss something, among what you can view. Open one to fix it; it leaves the list once fixed.",
+	"xray_requirements_title": "Requirements without evidence",
+	"xray_requirements_body": "Answered compliant or partially compliant, with no evidence on the requirement or its applied controls.",
+	"xray_owner_title": "Controls without an owner",
+	"xray_owner_body": "Applied controls with no owner and no owner team.",
+	"xray_eta_title": "Controls without an ETA",
+	"xray_eta_body": "Applied controls not yet active, with no ETA.",
+	"xray_treatment_title": "Scenarios without treatment",
+	"xray_treatment_body": "Risk scenarios still open, or to mitigate with no applied control.",
+	"xray_none": "None found.",
+	"xray_more": "Showing the first {shown} of {total}.",
+	"xray_clean_title": "Nothing to fix",
+	"xray_clean_body": "Every check passes on what you can view."
 }

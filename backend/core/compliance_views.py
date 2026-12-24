@@ -448,7 +448,7 @@ class ComplianceAssessmentViewSet(BaseModelViewSet):
                 pk__in=rbac.viewable_ids(self.request.user, RequirementAssessment),
             )
             .select_related("requirement")
-            .prefetch_related("applied_controls", "evidences")
+            .prefetch_related("applied_controls__owner", "applied_controls__owner_teams", "evidences")
             .order_by("requirement__order_id")
         )
 
@@ -474,7 +474,8 @@ class ComplianceAssessmentViewSet(BaseModelViewSet):
     @extend_schema(
         responses={
             (200, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"): OpenApiResponse(
-                OpenApiTypes.BINARY, description="A summary sheet and a requirements sheet"
+                OpenApiTypes.BINARY,
+                description="Sheets: summary, results per section, gaps with their controls, requirements",
             )
         },
         summary="Export the audit as XLSX: the summary, then one row per requirement the caller may view",
@@ -487,7 +488,8 @@ class ComplianceAssessmentViewSet(BaseModelViewSet):
     @extend_schema(
         responses={
             (200, "application/pdf"): OpenApiResponse(
-                OpenApiTypes.BINARY, description="A summary, then one row per requirement"
+                OpenApiTypes.BINARY,
+                description="Summary, results per section, gaps with their controls, then each requirement",
             )
         },
         summary="Export the audit as PDF (landscape A4)",
