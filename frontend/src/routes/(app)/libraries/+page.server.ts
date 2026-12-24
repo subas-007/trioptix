@@ -17,6 +17,18 @@ export interface StoredLibrary {
 	builtin: boolean;
 }
 
+/** R2-5: what updating a loaded library to a newer stored version would do. */
+export interface UpdatePlan {
+	from_version: number;
+	to_version: number;
+	requirements: Record<'added' | 'changed' | 'removed', { urn: string; ref_id: string; name: string }[]>;
+	reference_controls: Record<'added' | 'changed' | 'removed', number>;
+	threats: Record<'added' | 'changed' | 'removed', number>;
+	risk_matrices: Record<'added' | 'changed' | 'removed', number>;
+	audits: { id: string; name: string; added: number; archived: number; kept: number }[];
+	blockers: string[];
+}
+
 /** A structure-only workbook for a framework whose text cannot be bundled (Spec §2.5). */
 export interface LibraryTemplate {
 	key: string;
@@ -53,19 +65,24 @@ export const load: PageServerLoad = async (event) => {
 		canUpload ? api(event, '/stored-libraries/templates/') : null
 	]);
 	const storedPage = stored.ok ? await readJson<Page<StoredLibrary>>(stored) : null;
-	const loadedPage = loaded.ok ? await readJson<Page<{ id: string; urn: string }>>(loaded) : null;
+	const loadedPage = loaded.ok
+		? await readJson<Page<{ id: string; urn: string; version: number }>>(loaded)
+		: null;
 	return {
 		title: m.nav_libraries(),
 		crumbs: [{ label: m.nav_libraries() }],
 		libraries: storedPage?.results ?? [],
 		// Unloading targets the loaded library, which shares the stored one's URN.
 		loadedIds: Object.fromEntries((loadedPage?.results ?? []).map((l) => [l.urn, l.id])),
+		// R2-5: a newer stored version of a loaded library is updated to, not loaded.
+		loadedVersions: Object.fromEntries((loadedPage?.results ?? []).map((l) => [l.urn, l.version])),
 		templates: templates?.ok ? ((await readJson<LibraryTemplate[]>(templates)) ?? []) : [],
 		loadError: stored.ok && loaded.ok ? null : m.load_failed(),
 		can: {
 			upload: canUpload,
 			load: holdsAnywhere(user.permissions, 'add_loadedlibrary'),
 			unload: holdsAnywhere(user.permissions, 'delete_loadedlibrary'),
+			update: holdsAnywhere(user.permissions, 'change_loadedlibrary'),
 			remove: holdsAnywhere(user.permissions, 'delete_storedlibrary')
 		}
 	};
@@ -103,6 +120,21 @@ export const actions: Actions = {
 		const res = await api(event, `/stored-libraries/${id}/import/`, { method: 'POST' });
 		if (!res.ok) return fail(res.status >= 500 ? 502 : 400, { actionErrors: await reasons(res) });
 		return { loaded: String(data.get('name') ?? '') };
+	},
+	preview: async (event) => {
+		const id = idFrom(await event.request.formData());
+		if (!id) return fail(400, { actionErrors: [m.non_field_error()] });
+		const res = await api(event, `/stored-libraries/${id}/update-preview/`);
+		if (!res.ok) return fail(res.status >= 500 ? 502 : 400, { actionErrors: await reasons(res) });
+		return { preview: await readJson<UpdatePlan>(res), previewId: id };
+	},
+	update: async (event) => {
+		const data = await event.request.formData();
+		const id = idFrom(data);
+		if (!id) return fail(400, { updateErrors: [m.non_field_error()] });
+		const res = await api(event, `/stored-libraries/${id}/update/`, { method: 'POST' });
+		if (!res.ok) return fail(res.status >= 500 ? 502 : 400, { updateErrors: await reasons(res) });
+		return { updated: String(data.get('name') ?? '') };
 	},
 	unload: (event) => remove(event, 'loaded-libraries'),
 	delete: (event) => remove(event, 'stored-libraries')

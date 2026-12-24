@@ -151,6 +151,12 @@ class RequirementAssessment(AbstractBaseModel, FolderMixin):
     answers = models.JSONField(null=True, blank=True)
     # R2-4: questions added to this requirement in this audit, after the library's (core.questions).
     local_questions = models.JSONField(null=True, blank=True)
+    # R2-5: the requirement left the framework in a library update; kept, out of scope (§ library.update).
+    archived = models.BooleanField(default=False)
+    # R2-5: the result was inferred from this audit through a mapping set; any manual change clears it.
+    inferred_from = models.ForeignKey(
+        "core.ComplianceAssessment", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     # FR-CTL-06: one control may serve many requirements (and risk scenarios).
     applied_controls = models.ManyToManyField(
         "core.AppliedControl", blank=True, related_name="requirement_assessments"

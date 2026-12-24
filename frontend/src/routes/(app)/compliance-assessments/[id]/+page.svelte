@@ -19,6 +19,8 @@
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import Checkbox from '#lib/components/fields/Checkbox.svelte';
 	import type { AuditSection } from '#lib/utils/tree.ts';
+	import Select from '#lib/components/fields/Select.svelte';
+	import type { InferOutcome } from './+page.server';
 
 	/** Audit detail (Spec §11.3 item 2): summary and actions, figures, groups, requirements by section. */
 	let { data, form } = $props();
@@ -60,6 +62,26 @@
 	});
 
 	// R2-4: the reviewer's verdict, in a dialog (a request for changes says what).
+	// R2-5: take not-assessed results from another audit, preview first.
+	let inferOpen = $state(false);
+	let inferSource = $state('');
+	let inferBusy = $state(false);
+	let inferError = $state<string | null>(null);
+	let inferPreview = $state<InferOutcome | null>(null);
+	const inferOptions = $derived(
+		data.inferSources.map((s) => ({
+			value: s.id,
+			label: s.mapping_sets.length
+				? m.infer_source_option({ audit: s.str, framework: s.framework_str })
+				: m.infer_source_same({ audit: s.str, perimeter: s.perimeter_str })
+		}))
+	);
+	function openInfer() {
+		inferSource = '';
+		inferPreview = null;
+		inferError = null;
+		inferOpen = true;
+	}
 	let verdictOpen = $state(false);
 	let verdict = $state<'validate' | 'request-changes'>('validate');
 	let verdictBusy = $state(false);
@@ -142,6 +164,9 @@
 			</DropdownMenu.Root>
 			{#if data.canViewAssignments}
 				<a class="btn-secondary" href="/compliance-assessments/{data.obj.id}/assignments">{m.asg_title()}</a>
+			{/if}
+			{#if data.canAssess && data.inferSources.length}
+				<button type="button" class="btn-secondary" onclick={openInfer}>{m.infer_open()}</button>
 			{/if}
 			{#if canChange && data.obj.status !== 'done'}
 				<form method="POST" action="?/done" {@attach fromAction(enhance, () => saved(m.updated()))}>
@@ -421,6 +446,7 @@
 					{row.node.name}
 				</a>
 				{#if !ra.selected}<span class="text-text-muted"> · {m.ca_not_selected()}</span>{/if}
+				{#if ra.inferred}<span class="text-text-muted"> · {m.ca_inferred()}</span>{/if}
 			{:else}
 				<span class="font-semibold text-text">{row.node.ref_id} {row.node.name}</span>
 			{/if}
@@ -541,6 +567,89 @@
 		</form>
 	</ModalFrame>
 {/if}
+
+<ModalFrame bind:open={inferOpen} title={m.infer_title()} description={m.infer_body()}>
+	<form
+		method="POST"
+		action="?/infer"
+		class="flex flex-col gap-4"
+		{@attach fromAction(enhance, () => () => {
+			inferBusy = true;
+			inferError = null;
+			return async ({ result, update }) => {
+				inferBusy = false;
+				if (result.type === 'success') {
+					const outcome = result.data?.inferOutcome as InferOutcome | undefined;
+					if (outcome && !outcome.applied) {
+						inferPreview = outcome;
+						return;
+					}
+					inferOpen = false;
+					toast.success(m.infer_done({ count: outcome?.changes.length ?? 0 }));
+				} else if (result.type === 'failure') {
+					inferError = String(
+						(result.data as Record<string, unknown> | undefined)?.inferError ?? m.error_403_body()
+					);
+					return;
+				}
+				await update();
+			};
+		})}
+	>
+		{#if inferError}<ErrorBanner messages={inferError} />{/if}
+		<Select
+			name="source"
+			label={m.infer_source()}
+			options={[{ value: '', label: m.infer_source_placeholder() }, ...inferOptions]}
+			required
+			bind:value={inferSource}
+		/>
+		{#if inferPreview}
+			<section aria-labelledby="infer-preview" class="flex flex-col gap-2" aria-live="polite">
+				<h3 id="infer-preview" class="text-sm font-semibold text-text">
+					{m.infer_preview_count({ count: inferPreview.changes.length })}
+				</h3>
+				{#if inferPreview.changes.length}
+					<ul class="max-h-56 overflow-y-auto text-sm">
+						{#each inferPreview.changes as change (change.requirement_assessment)}
+							<li class="flex items-center justify-between gap-2 border-b border-border py-1.5 last:border-0">
+								<span class="text-text">{[change.ref_id, change.name].filter(Boolean).join(' ')}</span>
+								<ResultBadge result={change.to} label={resultLabel(change.to)} />
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				{#if inferPreview.kept_manual}
+					<p class="text-sm text-text-muted">{m.infer_kept_manual({ count: inferPreview.kept_manual })}</p>
+				{/if}
+			</section>
+		{/if}
+		<div class="flex justify-end gap-2">
+			<button type="button" class="btn-secondary" onclick={() => (inferOpen = false)}>{m.cancel()}</button>
+			{#if inferPreview && inferPreview.changes.length}
+				<button
+					type="submit"
+					name="dry"
+					value="false"
+					class="btn-primary"
+					disabled={inferBusy || !inferSource}
+				>
+					{inferBusy ? m.saving() : m.infer_apply({ count: inferPreview.changes.length })}
+				</button>
+			{:else}
+				<button
+					type="submit"
+					name="dry"
+					value="true"
+					class="btn-primary"
+					disabled={inferBusy || !inferSource}
+				>
+					{inferBusy ? m.loading() : m.infer_preview()}
+				</button>
+			{/if}
+		</div>
+	</form>
+</ModalFrame>
 
 <ConfirmModal
 	bind:open={confirmOpen}

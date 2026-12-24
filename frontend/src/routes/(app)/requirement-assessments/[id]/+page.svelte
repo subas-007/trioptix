@@ -170,7 +170,9 @@
 		<section aria-labelledby="assessment-heading" class="card p-6">
 			<h2 id="assessment-heading" class="text-base font-semibold text-text">{m.ca_assessment_title()}</h2>
 			<p class="mt-1 mb-4 text-sm text-text-muted">
-				{#if data.audit.is_locked}
+				{#if data.ra.archived}
+					{m.ra_archived_notice()}
+				{:else if data.audit.is_locked}
 					{m.ca_locked_notice()}
 				{:else if !canChange}
 					{m.ca_read_only_notice()}
@@ -219,7 +221,11 @@
 						options={data.results}
 						required
 						disabled={data.computed.result}
-						hint={data.computed.result ? m.q_result_from_answers() : undefined}
+						hint={data.computed.result
+							? m.q_result_from_answers()
+							: data.ra.inferred_from_str
+								? m.ra_inferred_hint({ source: String(data.ra.inferred_from_str) })
+								: undefined}
 						bind:value={$form.result}
 						errors={$errors.result}
 					/>

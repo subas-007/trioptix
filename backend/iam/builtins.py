@@ -29,6 +29,7 @@ REFERENTIAL = (
     "riskmatrix",
     "storedlibrary",
     "loadedlibrary",
+    "requirementmappingset",
 )
 
 # model_name -> {role: verbs}. Letters: V view, A add, C change, D delete.

@@ -262,6 +262,37 @@ answered, it is worked out from the results of every chosen choice:
 **How the answers set the score.** Once every scored question is answered, the score is the sum
 of the chosen choices' scores, kept within the audit's `min_score`…`max_score`.
 
+## 3h. Resources (R2-5: library updates, mapping sets, inference)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Library update | `/api/stored-libraries/<id>/update-preview/` (GET), `/update/` (POST) | `<id>` is the newer stored version of a loaded library (`400` if it is not newer, or nothing of that URN is loaded). Needs `change_loadedlibrary`. The preview lists requirements `added`, `changed` and `removed` (`urn`, `ref_id`, `name`), counts for reference controls, threats and risk matrices, and per audit on the framework how many requirements are `added`, `archived` and `kept`. `blockers` stops the update (`400` on POST): a different framework URN, a risk matrix in use that would change, a URN of another library, a missing dependency. POST answers with the same body as the preview. Loading (`import/`) a newer version of a loaded library is refused: update instead |
+| Requirement mapping sets | `/api/requirement-mapping-sets/` | Read-only; they come from libraries (`objects.requirement_mapping_sets`). `source_framework`, `target_framework`, `rules_count`, `mapping_rules` (`source_requirement_urn`, `target_requirement_urn`, `relationship`: `equal` \| `superset` \| `subset` \| `intersect` \| `not_related`, `rationale`, `strength_of_relationship` 0–10). On import every rule's requirements must exist in the two frameworks (this library's or a dependency's) |
+| Inference sources | `/api/compliance-assessments/<id>/infer-sources/` | Audits the caller may view on the same framework, or on one linked by a mapping set (either direction), with the sets' names |
+| Inference | `/api/compliance-assessments/<id>/infer/` (POST) | `{"source": <audit id>, "dry_run": bool}`. Needs change rights on the audit's requirements; a locked audit is `403`; a source the caller cannot view, the audit itself, or no mapping set is `400`. Answers `changes` (`requirement_assessment`, `ref_id`, `name`, `from`, `to`), `kept_manual` (requirements whose result was set by hand) and `applied` |
+| Requirement assessment | `/api/requirement-assessments/<id>/` | New read-only fields: `archived` (its requirement was removed by a library update; it is out of scope and cannot be changed, `400`) and `inferred_from` / `inferred_from_str` (the source audit of an inferred result). Setting `result` or `answers` clears `inferred_from`. `?archived=` filters. The audit tree and the exports leave archived requirements out; the tree marks `inferred` |
+
+**What an update keeps.** Objects are matched by URN. Changed ones are updated in place, so every
+link to them holds. Removed ones still in use stay, unpublished (`is_published: false`): a reference
+control used by an applied control, a threat used by a scenario, an incident or a threat indicator, a requirement with
+assessments. Unused ones are deleted. Each audit gets an assessment, not assessed, for every new
+requirement. The assessments of a removed requirement are archived with their results. A later
+version that brings the requirement back restores them as they were.
+
+**How inference combines results.** A rule read from the source framework to the target is used as
+written; one read the other way swaps `subset` and `superset`. For each target requirement, only
+source requirements in scope and assessed count. With full cover (`equal`, `superset`):
+
+- all `not_applicable` → `not_applicable`;
+- all the others `compliant` → `compliant`;
+- all the others `non_compliant` → `non_compliant`;
+- else `partially_compliant`.
+
+With partial cover only (`subset`, `intersect`), some `compliant` or `partially_compliant` gives
+`partially_compliant`, and anything else gives nothing. An audit of the same framework maps each
+requirement to itself. A result is written only where the requirement is not assessed or was
+inferred before. Requirements whose questions compute the result are left to their answers.
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.

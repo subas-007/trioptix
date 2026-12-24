@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, ClassVar
 
 from django.db import transaction
+from django.db.models import Q
 from django.http import HttpResponse, StreamingHttpResponse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -17,7 +18,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from core import compliance, reviews
+from core import compliance, inference, reviews
 from core import evidence as evidence_service
 from core import questions as qa
 from core.api import (
@@ -42,7 +43,7 @@ from core.models import (
 )
 from iam import rbac
 from iam.models import Folder, User
-from library.models import Framework, RequirementNode
+from library.models import Framework, RequirementMappingSet, RequirementNode
 from library.views import RequirementNodeSerializer, nest
 
 DUE_DATE_PAST = "The due date cannot be in the past."
@@ -53,6 +54,7 @@ NAME_VERSION_TAKEN = "An audit with this name and version already exists on this
 AUDIT_LOCKED = "Audit is locked."  # OQ-04: 403 with this exact text
 NA_JUSTIFICATION = "A justification is required for Not applicable."
 SECTION_NOT_ASSESSABLE = "This requirement is a section and cannot be assessed."
+REQUIREMENT_ARCHIVED = "This requirement was removed from the framework; its assessment is kept, archived."
 ANSWERS_SET_RESULT = "The result comes from the answers to the questions."
 ANSWERS_SET_SCORE = "The score comes from the answers to the questions."
 # LG-04 FIELDS_OK: what an assignee (without a normal change grant) may change.
@@ -215,6 +217,39 @@ class ComplianceAssessmentSerializer(BaseModelSerializer):
         return attrs
 
 
+class InferSourceSerializer(serializers.Serializer[Any]):
+    id = serializers.UUIDField()
+    str = serializers.CharField()
+    framework_str = serializers.CharField()
+    perimeter_str = serializers.CharField()
+    status = serializers.CharField()
+    mapping_sets = serializers.ListField(child=serializers.CharField())
+
+
+class InferRequestSerializer(serializers.Serializer[Any]):
+    source = serializers.UUIDField()  # type: ignore[assignment]  # the body key; DRF pops declared fields
+    dry_run = serializers.BooleanField(required=False, default=False)
+
+
+class InferChangeSerializer(serializers.Serializer[Any]):
+    requirement_assessment = serializers.UUIDField()
+    ref_id = serializers.CharField()
+    name = serializers.CharField()
+    to = serializers.CharField()
+
+
+InferChangeSerializer._declared_fields["from"] = serializers.CharField()
+
+
+class InferResultSerializer(serializers.Serializer[Any]):
+    mapping_sets = serializers.ListField(child=serializers.CharField())
+    changes = InferChangeSerializer(many=True)
+    kept_manual = serializers.IntegerField(
+        help_text="Requirements with a result set by hand, left as they are"
+    )
+    applied = serializers.BooleanField()
+
+
 class ComplianceAssessmentViewSet(BaseModelViewSet):
     feature_flag = "compliance"
     model = ComplianceAssessment
@@ -243,12 +278,13 @@ class ComplianceAssessmentViewSet(BaseModelViewSet):
     permission_overrides: ClassVar = {
         "lock": "change_complianceassessment",
         "unlock": "change_complianceassessment",
+        "infer": "change_requirementassessment",
     }
 
     def check_object_permissions(self, request: Request, obj: Any) -> None:
         super().check_object_permissions(request, obj)
         # LG-11: a locked audit accepts only reads and unlock.
-        if self.action in {"update", "partial_update", "destroy"} and obj.is_locked:
+        if self.action in {"update", "partial_update", "destroy", "infer"} and obj.is_locked:
             raise PermissionDenied(AUDIT_LOCKED)
 
     def object_permissions(self, obj: Any) -> dict[str, bool]:
@@ -320,6 +356,72 @@ class ComplianceAssessmentViewSet(BaseModelViewSet):
     def unlock(self, request: Request, pk: str | None = None) -> Response:
         return self._set_lock(False)
 
+    # --- inference (R2-5) ---
+    @extend_schema(
+        responses={200: InferSourceSerializer(many=True)},
+        summary="Audits this audit can take results from: same framework, or one linked by a mapping set",
+    )
+    @action(detail=True, methods=["get"], url_path="infer-sources", pagination_class=None, filter_backends=[])
+    def infer_sources(self, request: Request, pk: str | None = None) -> Response:
+        target = self.get_object()
+        sets = RequirementMappingSet.objects.filter(is_published=True).filter(
+            Q(source_framework_id=target.framework_id) | Q(target_framework_id=target.framework_id)
+        )
+        linked: dict[Any, list[str]] = {target.framework_id: []}
+        for ms in sets.order_by("name"):
+            other = (
+                ms.target_framework_id
+                if ms.source_framework_id == target.framework_id
+                else ms.source_framework_id
+            )
+            linked.setdefault(other, []).append(ms.name)
+        audits = (
+            super()
+            .get_queryset()
+            .filter(framework_id__in=list(linked))
+            .exclude(pk=target.pk)
+            .select_related("framework", "perimeter")
+            .order_by("name", "version")
+        )
+        rows = [
+            {
+                "id": a.pk,
+                "str": str(a),
+                "framework_str": str(a.framework),
+                "perimeter_str": str(a.perimeter),
+                "status": a.status,
+                "mapping_sets": linked[a.framework_id],
+            }
+            for a in audits
+        ]
+        return Response(InferSourceSerializer(rows, many=True).data)
+
+    @extend_schema(
+        request=InferRequestSerializer,
+        responses={200: InferResultSerializer},
+        summary="Infer not-assessed results from another audit; dry_run returns the preview only",
+    )
+    @action(detail=True, methods=["post"])
+    def infer(self, request: Request, pk: str | None = None) -> Response:
+        target = self.get_object()
+        body = InferRequestSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        source = super().get_queryset().filter(pk=body.validated_data["source"]).first()
+        if source is None:
+            raise ValidationError({"source": ["Choose an audit you can view."]})
+        if source.pk == target.pk:
+            raise ValidationError({"source": ["Choose another audit than this one."]})
+        visible = RequirementAssessment.objects.filter(
+            pk__in=rbac.viewable_ids(request.user, RequirementAssessment)
+        )
+        outcome = inference.plan(source, target, visible)
+        if outcome["errors"]:
+            raise ValidationError({"source": outcome["errors"]})
+        applied = not body.validated_data.get("dry_run", False)
+        if applied:
+            inference.apply(source, target, outcome)
+        return Response({**inference.public(outcome), "applied": applied})
+
     # --- export (FR-CMP-11) ---
     @extend_schema(
         responses={(200, "text/csv"): OpenApiResponse(OpenApiTypes.STR, description="CSV with a header row")},
@@ -342,6 +444,7 @@ class ComplianceAssessmentViewSet(BaseModelViewSet):
         return (
             RequirementAssessment.objects.filter(
                 compliance_assessment=audit,
+                archived=False,
                 pk__in=rbac.viewable_ids(self.request.user, RequirementAssessment),
             )
             .select_related("requirement")
@@ -426,7 +529,9 @@ class ComplianceAssessmentViewSet(BaseModelViewSet):
     @action(detail=True, methods=["get"])
     def tree(self, request: Request, pk: str | None = None) -> Response:
         audit = self.get_object()
-        nodes = RequirementNode.objects.filter(framework_id=audit.framework_id).order_by("order_id")
+        nodes = RequirementNode.objects.filter(framework_id=audit.framework_id, is_published=True).order_by(
+            "order_id"
+        )
         data = RequirementNodeSerializer(nodes, many=True, context=self.get_serializer_context()).data
         # ADR-0004: an assignee without a role on the audit sees only its assigned requirements.
         visible = RequirementAssessment.objects.filter(
@@ -449,6 +554,7 @@ class ComplianceAssessmentViewSet(BaseModelViewSet):
                     "is_scored": ra.is_scored,
                     "selected": ra.selected,
                     "review_state": ra.review_state,
+                    "inferred": ra.inferred_from_id is not None,
                 }
             }
 
@@ -489,6 +595,11 @@ class RequirementAssessmentSerializer(BaseModelSerializer):
     computed = serializers.SerializerMethodField(
         help_text="Whether the answers set the result and the score (they are then read-only)"
     )
+    inferred_from: serializers.PrimaryKeyRelatedField[Any] = serializers.PrimaryKeyRelatedField(
+        read_only=True,
+        help_text="R2-5: the source audit this result was inferred from; null once set by hand",
+    )
+    inferred_from_str = serializers.SerializerMethodField()
 
     class Meta:
         model = RequirementAssessment
@@ -517,10 +628,16 @@ class RequirementAssessmentSerializer(BaseModelSerializer):
             "local_questions",
             "answers",
             "computed",
+            "archived",
+            "inferred_from",
+            "inferred_from_str",
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("selected", "created_at", "updated_at")
+        read_only_fields = ("selected", "archived", "created_at", "updated_at")
+
+    def get_inferred_from_str(self, obj: RequirementAssessment) -> str | None:
+        return str(obj.inferred_from) if obj.inferred_from_id else None
 
     @extend_schema_field(serializers.ListField(child=serializers.DictField()))
     def get_questions(self, obj: RequirementAssessment) -> list[dict[str, Any]]:
@@ -593,6 +710,10 @@ class RequirementAssessmentSerializer(BaseModelSerializer):
         ra: RequirementAssessment = self.instance  # type: ignore[assignment]
         if not ra.requirement.assessable:
             raise ValidationError(SECTION_NOT_ASSESSABLE)
+        if ra.archived:
+            raise ValidationError(REQUIREMENT_ARCHIVED)
+        if "result" in attrs or "answers" in attrs:
+            attrs["inferred_from"] = None  # R2-5: a result set by hand is no longer inferred
         self._apply_answers(ra, attrs)
         result = attrs.get("result", ra.result)
         observation = attrs.get("observation", ra.observation) or ""
@@ -625,6 +746,7 @@ class RequirementAssessmentViewSet(BaseModelViewSet):
         "applied_controls",
         "evidences",
         "assignments",
+        "archived",
     ]
     search_fields: ClassVar = ["requirement__ref_id", "requirement__name", "observation"]
     ordering_fields: ClassVar = ["requirement__order_id", "result", "status", "updated_at"]
@@ -634,7 +756,9 @@ class RequirementAssessmentViewSet(BaseModelViewSet):
         return (
             super()
             .get_queryset()
-            .select_related("folder", "compliance_assessment", "requirement", "requirement__framework")
+            .select_related(
+                "folder", "compliance_assessment", "requirement", "requirement__framework", "inferred_from"
+            )
             .prefetch_related("applied_controls", "evidences", "assignments__assignees")
         )
 
@@ -732,7 +856,7 @@ class RequirementAssessmentViewSet(BaseModelViewSet):
     def object_permissions(self, obj: Any) -> dict[str, bool]:
         rights = super().object_permissions(obj)
         locked = obj.compliance_assessment.is_locked
-        open_ = not locked and obj.requirement.assessable
+        open_ = not locked and obj.requirement.assessable and not obj.archived
         assignee = open_ and self.assignee_only(obj)
         full = rights["change"] and open_
         folder = obj.compliance_assessment.folder

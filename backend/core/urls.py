@@ -56,6 +56,7 @@ from library.views import (
     FrameworkViewSet,
     LoadedLibraryViewSet,
     ReferenceControlViewSet,
+    RequirementMappingSetViewSet,
     RequirementNodeViewSet,
     RiskMatrixViewSet,
     StoredLibraryViewSet,
@@ -119,6 +120,7 @@ router.register("requirement-nodes", RequirementNodeViewSet, basename="requireme
 router.register("reference-controls", ReferenceControlViewSet, basename="reference-controls")
 router.register("threats", ThreatViewSet, basename="threats")
 router.register("risk-matrices", RiskMatrixViewSet, basename="risk-matrices")
+router.register("requirement-mapping-sets", RequirementMappingSetViewSet, basename="requirement-mapping-sets")
 
 choice_patterns = [
     path(f"{key}/", ChoicesView.as_view(resource_field=key), name=f"choices-{key.replace('/', '-')}")

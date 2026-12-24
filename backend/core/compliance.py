@@ -67,7 +67,7 @@ def create_audit(data: dict[str, Any], baseline: ComplianceAssessment | None = N
         else {}
     )
     rows = []
-    for node in framework.requirement_nodes.order_by("order_id"):
+    for node in framework.requirement_nodes.filter(is_published=True).order_by("order_id"):
         ra = RequirementAssessment(
             compliance_assessment=audit,
             requirement=node,
@@ -109,7 +109,7 @@ def apply_groups(audit: ComplianceAssessment) -> None:
     """FR-CMP-03: recompute `selected` for every requirement; nothing is ever deleted."""
     selection = audit.selected_implementation_groups
     changed = []
-    for ra in audit.requirement_assessments.select_related("requirement"):
+    for ra in audit.requirement_assessments.filter(archived=False).select_related("requirement"):
         wanted = is_selected(ra.requirement.implementation_groups, selection)
         if ra.selected != wanted:
             ra.selected = wanted

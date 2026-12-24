@@ -22,6 +22,7 @@ from library.models import (
     Framework,
     LoadedLibrary,
     ReferenceControl,
+    RequirementMappingSet,
     RequirementNode,
     RiskMatrix,
     StoredLibrary,
@@ -33,7 +34,14 @@ SCHEMA_PATH = Path(__file__).parent / "schema" / "library.schema.json"
 DEMO_DIR = Path(__file__).parent / "demo"
 # Built from the publishers' files by tools/libraries/build.py; see NOTICE.md for each licence.
 BUNDLED_DIR = Path(__file__).parent / "bundled"
-REFERENTIAL_MODELS: tuple[type[Any], ...] = (Framework, RequirementNode, ReferenceControl, Threat, RiskMatrix)
+REFERENTIAL_MODELS: tuple[type[Any], ...] = (
+    Framework,
+    RequirementNode,
+    ReferenceControl,
+    Threat,
+    RiskMatrix,
+    RequirementMappingSet,
+)
 _META_FIELDS = (
     "locale",
     "ref_id",
@@ -137,7 +145,7 @@ def validate(doc: dict[str, Any]) -> list[str]:
         return errors  # the checks below rely on the shape
     objects = doc["objects"]
     urns = [doc["urn"]]
-    for key in ("reference_controls", "threats", "risk_matrix"):
+    for key in ("reference_controls", "threats", "risk_matrix", "requirement_mapping_sets"):
         urns += [o["urn"] for o in objects.get(key, [])]
     framework = objects.get("framework")
     nodes = framework["requirement_nodes"] if framework else []
@@ -171,6 +179,7 @@ def objects_meta(doc: dict[str, Any]) -> dict[str, int]:
         "reference_controls": len(objects.get("reference_controls", [])),
         "threats": len(objects.get("threats", [])),
         "risk_matrices": len(objects.get("risk_matrix", [])),
+        "requirement_mapping_sets": len(objects.get("requirement_mapping_sets", [])),
     }
     return {k: v for k, v in counts.items() if v}
 
@@ -244,9 +253,7 @@ def _common(data: dict[str, Any]) -> dict[str, Any]:
 def import_library(stored: StoredLibrary, _chain: tuple[str, ...] = ()) -> LoadedLibrary:
     """Dependencies first, then every object, in one transaction: any failure leaves nothing behind."""
     if LoadedLibrary.objects.filter(urn=stored.urn).exists():
-        raise LibraryError(
-            [f"{stored.urn} is already loaded. Updating a loaded library comes in a later release."]
-        )
+        raise LibraryError([f"{stored.urn} is already loaded: update it to this version instead."])
     if stored.urn in _chain:
         raise LibraryError([f"Dependency cycle: {' → '.join((*_chain, stored.urn))}"])
 
@@ -272,7 +279,9 @@ def import_library(stored: StoredLibrary, _chain: tuple[str, ...] = ()) -> Loade
     framework_data = objects.get("framework")
     nodes_data = framework_data["requirement_nodes"] if framework_data else []
     all_urns = [
-        o["urn"] for k in ("reference_controls", "threats", "risk_matrix") for o in objects.get(k, [])
+        o["urn"]
+        for k in ("reference_controls", "threats", "risk_matrix", "requirement_mapping_sets")
+        for o in objects.get(k, [])
     ]
     if framework_data:
         all_urns += [framework_data["urn"], *(n["urn"] for n in nodes_data)]
@@ -322,10 +331,59 @@ def import_library(stored: StoredLibrary, _chain: tuple[str, ...] = ()) -> Loade
 
     if framework_data:
         _import_framework(framework_data, controls, threats, dependencies, owned)
+    for d in objects.get("requirement_mapping_sets", []):
+        RequirementMappingSet.objects.create(
+            **mapping_fields(d, library, dependencies), **_common(d), **owned
+        )
 
     stored.is_loaded = True
     stored.save(update_fields=["is_loaded", "updated_at"])
     return library
+
+
+def mapping_fields(
+    data: dict[str, Any], library: LoadedLibrary, dependencies: list[LoadedLibrary]
+) -> dict[str, Any]:
+    """R2-5: a mapping set's frameworks (this library's or a loaded dependency's) and checked rules."""
+    allowed = [library, *dependencies]
+    frameworks = {
+        str(f.urn): f
+        for f in Framework.objects.filter(
+            urn__in=[data["source_framework_urn"], data["target_framework_urn"]], library__in=allowed
+        )
+    }
+    errors = [
+        f"{data['urn']}: unknown framework {u} (load its library as a dependency)"
+        for u in (data["source_framework_urn"], data["target_framework_urn"])
+        if u not in frameworks
+    ]
+    if errors:
+        raise LibraryError(errors)
+    source, target = frameworks[data["source_framework_urn"]], frameworks[data["target_framework_urn"]]
+    src = set(RequirementNode.objects.filter(framework=source).values_list("urn", flat=True))
+    tgt = set(RequirementNode.objects.filter(framework=target).values_list("urn", flat=True))
+    rules = data["mapping_rules"]
+    unknown = sorted(
+        {r["source_requirement_urn"] for r in rules} - src
+        | {r["target_requirement_urn"] for r in rules} - tgt
+    )
+    if unknown:
+        raise LibraryError([f"{data['urn']}: unknown requirement {u}" for u in unknown[:20]])
+    return {
+        "urn": data["urn"],
+        "source_framework": source,
+        "target_framework": target,
+        "mapping_rules": [
+            {
+                "source_requirement_urn": r["source_requirement_urn"],
+                "target_requirement_urn": r["target_requirement_urn"],
+                "relationship": r["relationship"],
+                "rationale": r.get("rationale", ""),
+                "strength_of_relationship": r.get("strength_of_relationship"),
+            }
+            for r in rules
+        ],
+    }
 
 
 def _import_framework(

@@ -14,6 +14,8 @@ export interface AuditTreeNode {
 		is_scored: boolean;
 		selected: boolean;
 		review_state: string;
+		/** R2-5: the result was inferred from another audit and not yet set by hand. */
+		inferred?: boolean;
 	} | null;
 	children: AuditTreeNode[];
 }

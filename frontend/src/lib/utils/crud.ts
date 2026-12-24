@@ -260,6 +260,7 @@ export const URL_MODELS = [
 	'reference-controls',
 	'threats',
 	'risk-matrices',
+	'requirement-mapping-sets',
 	'compliance-assessments',
 	'requirement-assignments',
 	'applied-controls',
@@ -734,6 +735,34 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		noCreate: true,
 		refName: true,
 		matrix: true
+	},
+	// R2-5: links between two frameworks, loaded from libraries; audits infer results through them.
+	'requirement-mapping-sets': {
+		urlModel: 'requirement-mapping-sets',
+		endpoint: 'requirement-mapping-sets',
+		model: 'requirementmappingset',
+		singular: () => m.model_requirementmappingset(),
+		plural: () => m.model_requirementmappingset_plural(),
+		nameField: 'name',
+		columns: [
+			nameCol,
+			{ field: 'source_framework', label: () => m.f_source_framework(), kind: 'fk' },
+			{ field: 'target_framework', label: () => m.f_target_framework(), kind: 'fk' },
+			{ field: 'rules_count', label: () => m.f_rules_count() },
+			library
+		],
+		detail: [
+			...referentialDetail.filter((c) => c.field !== 'folder'),
+			{ field: 'source_framework', label: () => m.f_source_framework(), kind: 'fk' },
+			{ field: 'target_framework', label: () => m.f_target_framework(), kind: 'fk' },
+			{ field: 'rules_count', label: () => m.f_rules_count() }
+		],
+		fields: [],
+		filters: [libraryFilter],
+		search: true,
+		defaultOrdering: 'name',
+		libraryReadOnly: true,
+		noCreate: true
 	},
 	'compliance-assessments': {
 		urlModel: 'compliance-assessments',

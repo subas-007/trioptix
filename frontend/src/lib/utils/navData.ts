@@ -170,7 +170,12 @@ export const NAV: NavGroup[] = [
 				model: 'referencecontrol'
 			},
 			{ href: '/threats', label: () => m.model_threat_plural(), model: 'threat' },
-			{ href: '/risk-matrices', label: () => m.model_riskmatrix_plural(), model: 'riskmatrix' }
+			{ href: '/risk-matrices', label: () => m.model_riskmatrix_plural(), model: 'riskmatrix' },
+			{
+				href: '/requirement-mapping-sets',
+				label: () => m.model_requirementmappingset_plural(),
+				model: 'requirementmappingset'
+			}
 		]
 	},
 	{
