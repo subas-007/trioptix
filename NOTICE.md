@@ -1,5 +1,11 @@
 # NOTICE
 
+Trioptix
+Copyright 2026 the Trioptix authors
+
+Licensed under the Apache License, Version 2.0 (see [`LICENSE`](LICENSE)). The licences of the
+bundled content and of the third-party components are listed below; they keep their own terms.
+
 Trioptix is an original implementation. Its behaviour follows the project's build specification;
 **no source code was copied or adapted from another GRC product** (Spec §2). If that ever changes,
 each copied file, its origin and its copyright notice are recorded here, and the licence terms of

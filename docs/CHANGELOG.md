@@ -1,5 +1,24 @@
 # Changelog
 
+## Release 1 sign-off preparation — 2026-12-24
+
+**Done**
+- **Licence (OQ-24 closed):** the owner chose Apache-2.0. `LICENSE` holds the canonical text
+  (checked against apache.org's checksum); NOTICE.md, README, `backend/pyproject.toml` and
+  `frontend/package.json` say so. The manifests had carried an `AGPL-3.0-only` placeholder.
+- **Clean-clone timing run (UAT-OPS-01, SC-01):** fresh clone from GitHub, app images built with no
+  layer cache, README steps to demo data in **65 s**; data still present after a restart (SC-14).
+  Details and what the run does not cover: [uat/r1-signoff.md](uat/r1-signoff.md) §3.
+- **Sign-off record:** [uat/r1-signoff.md](uat/r1-signoff.md), SC-01…SC-18 with evidence.
+  SC-01…SC-17 pass; SC-18 waits on the human run.
+- **Tester pack:** [uat/tester-pack.md](uat/tester-pack.md), seven role sessions (about 90 minutes)
+  on the demo data, each check tied to its UAT case, plus the screen-reader session (UAT-A11Y-02).
+- **R2 plan:** [13-R2-Plan.md](13-R2-Plan.md), a scope and exit gate per §1.4 row, as the spec asks
+  before R2 starts.
+
+**Waiting on the product owner:** the tester pack, the demo library content review (OQ-11) and
+the signature.
+
 ## Release 3 — 2026-12-24
 
 The product owner asked for every relevant cybersecurity framework and library: NIST CSF 2.0, RMF (SP 800-37) and SP 800-53, SP 800-61, COBIT, FAIR, ISO/IEC 27001 and 27701, SOC 2, GDPR, CIS Controls v8.1, CSA CCM, PCI DSS 4.0.1, the HIPAA Security Rule, HITRUST CSF, FISMA, CMMC, NERC CIP, NIS2 and DORA. Answers given at the start: for copyrighted frameworks, an **import kit** (no copyrighted text bundled; a spreadsheet importer and structure-only templates); for FAIR, a **quantitative analysis** built on the method's general concepts. Built on branch `release-3`, cut from `release-2`.

@@ -11,8 +11,9 @@ SP 800-61, CMMC 2.0, the HIPAA Security Rule, GDPR, NIS2 and DORA are bundled. C
 spreadsheet templates to fill from your licensed copy and upload. Risk scenarios can also be
 quantified with a FAIR analysis (expected annual loss and a loss exceedance curve).
 
-**Status:** Phases 1–3 are on `main`; release 2 (seven product-owner requests) is on `release-2`,
-and release 3 (frameworks, import kit, FAIR) on `release-3`.
+**Status:** release 1 (phases 1–3), release 2 (seven product-owner requests) and release 3
+(frameworks, import kit, FAIR) are on `main`. Release 1 acceptance is recorded in
+[`docs/uat/r1-signoff.md`](docs/uat/r1-signoff.md).
 See [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 The engineering documents are in [`docs/`](docs/00-INDEX.md) and the API reference in
 [`docs/api.md`](docs/api.md).
@@ -83,4 +84,5 @@ internal scanners.
 
 ## Licence
 
-See [`NOTICE.md`](NOTICE.md). The project licence is not yet chosen by its owner.
+Apache License 2.0: see [`LICENSE`](LICENSE). Bundled frameworks and third-party components keep
+their own terms, listed in [`NOTICE.md`](NOTICE.md).

@@ -90,15 +90,15 @@ Roughly 16 weeks end to end (1 week readiness, 14 weeks build, 2 weeks UAT, over
 | 3.7 | **Done 2026-12-23** (axe WCAG 2.1 AA: 0 violations on 20 screens, light and dark, in CI; the new pages and the lists spot-checked at 360 and 768 px, which found and fixed a sideways scroll on every list): a11y pass (light/dark), responsive pass, empty/loading/error states audit | NFR-A11Y-01/02, NFR-UX-* | AT-A11Y-AXE |
 | 3.8 | **Done 2026-12-23** except the project LICENSE, which is the owner’s decision (NOTICE.md written; README rewritten): DoD checklist, README timing run, NOTICE/LICENSE | SC-01, SC-16 | UAT-OPS-01 |
 
-**Gate G3 passed 2026-12-23** (see CHANGELOG; LICENSE and the clean-host timing run remain, OQ-24 and UAT 4.1).
+**Gate G3 passed 2026-12-23** (see CHANGELOG). LICENSE (Apache-2.0) and the clean-host timing run were done on 2026-12-24.
 
 ### Acceptance
 | WBS | Task | Output |
 |---|---|---|
-| 4.1 | UAT environment = compose + seeded demo on a clean host | UAT env. **Dry run done 2026-12-23**: `make uat` builds a fresh, separate stack (`triouat`, :9443). A run on a really clean host remains (UAT-OPS-01). |
-| 4.2 | Execute 10-UAT-Test-Cases with persona testers | UAT log. **Dry run done 2026-12-23**: all 132 cases scripted; 130 pass, 2 manual (OPS-01 clean-host timing, A11Y-02 screen reader) — [uat/uat-log.md](uat/uat-log.md). The persona testers' run remains. |
+| 4.1 | UAT environment = compose + seeded demo on a clean host | UAT env. **Dry run done 2026-12-23**: `make uat` builds a fresh, separate stack (`triouat`, :9443). **Clean-clone timing run 2026-12-24: 65 s** from `git clone` to demo data (UAT-OPS-01, [uat/r1-signoff.md](uat/r1-signoff.md) §3). |
+| 4.2 | Execute 10-UAT-Test-Cases with persona testers | UAT log. **Dry run done 2026-12-23**: all 132 cases scripted; 130 pass, 2 manual (OPS-01 clean-host timing, A11Y-02 screen reader) — [uat/uat-log.md](uat/uat-log.md). The human run is the owner's, with [uat/tester-pack.md](uat/tester-pack.md) (2026-12-24). |
 | 4.3 | Triage, fix, regress | Defect log. **Dry run done 2026-12-23**: 18 defects found and fixed with regression tests, 5 doc corrections — [uat/defects.md](uat/defects.md). |
-| 4.4 | Sign-off meeting against 07 SC-01…SC-18 | Signed acceptance (owner) |
+| 4.4 | Sign-off meeting against 07 SC-01…SC-18 | Signed acceptance (owner). **Prepared 2026-12-24**: [uat/r1-signoff.md](uat/r1-signoff.md), SC-01…SC-17 pass, SC-18 waits on the tester pack; signature pending. |
 
 ## 4. Dependencies (critical path)
 
