@@ -49,6 +49,7 @@ export const NAV: NavGroup[] = [
 				model: 'complianceassessment',
 				flag: 'compliance'
 			},
+			{ href: '/campaigns', label: () => m.model_campaign_plural(), model: 'campaign', flag: 'compliance' },
 			{
 				href: '/requirement-assignments',
 				label: () => m.nav_all_assignments(),

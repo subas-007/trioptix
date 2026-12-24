@@ -277,7 +277,8 @@ export const URL_MODELS = [
 	'security-exceptions',
 	'incidents',
 	'findings-assessments',
-	'findings'
+	'findings',
+	'campaigns'
 ] as const;
 
 export type UrlModel = (typeof URL_MODELS)[number];
@@ -766,6 +767,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			},
 			{ field: 'perimeter', label: () => m.f_perimeter(), kind: 'fk' },
 			{ field: 'framework', label: () => m.f_framework(), kind: 'fk' },
+			{ field: 'campaign', label: () => m.model_campaign(), kind: 'fk' },
 			{ field: 'version', label: () => m.f_version() },
 			{ field: 'due_date', label: () => m.f_due_date(), kind: 'day' },
 			{ field: 'eta', label: () => m.f_eta(), kind: 'day' },
@@ -2582,6 +2584,96 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		],
 		search: true,
 		defaultOrdering: 'ref_id'
+	},
+	campaigns: {
+		urlModel: 'campaigns',
+		endpoint: 'campaigns',
+		model: 'campaign',
+		singular: () => m.model_campaign(),
+		plural: () => m.model_campaign_plural(),
+		nameField: 'name',
+		columns: [
+			nameCol,
+			{ field: 'framework', label: () => m.f_framework(), kind: 'fk' },
+			{
+				field: 'status',
+				label: () => m.f_status(),
+				kind: 'choice',
+				choices: 'campaigns/status',
+				sort: 'status'
+			},
+			{ field: 'audits_count', label: () => m.f_audits_count() },
+			{ field: 'progress', label: () => m.f_progress(), kind: 'percent' },
+			{ field: 'due_date', label: () => m.f_due_date(), kind: 'day', sort: 'due_date' }
+		],
+		detail: [
+			{ field: 'name', label: () => m.f_name() },
+			{ field: 'description', label: () => m.f_description() },
+			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
+			{ field: 'framework', label: () => m.f_framework(), kind: 'fk' },
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'campaigns/status' },
+			{ field: 'perimeters', label: () => m.f_perimeters(), kind: 'm2m' },
+			{ field: 'eta', label: () => m.f_eta(), kind: 'day' },
+			{ field: 'due_date', label: () => m.f_due_date(), kind: 'day' },
+			{ field: 'audits_count', label: () => m.f_audits_count() },
+			{ field: 'progress', label: () => m.f_progress(), kind: 'percent' },
+			{ field: 'compliance_percentage', label: () => m.f_compliance(), kind: 'percent' },
+			created,
+			updated
+		],
+		fields: [
+			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
+			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
+			{ ...domainField, createOnly: true },
+			{
+				name: 'framework',
+				label: () => m.f_framework(),
+				kind: 'fk',
+				target: 'frameworks',
+				required: true,
+				createOnly: true
+			},
+			{
+				name: 'perimeters',
+				label: () => m.f_perimeters(),
+				kind: 'm2m',
+				target: 'perimeters',
+				required: true,
+				hint: () => m.hint_campaign_perimeters()
+			},
+			{ name: 'status', label: () => m.f_status(), kind: 'select', choices: 'campaigns/status' },
+			{ name: 'eta', label: () => m.f_eta(), kind: 'date' },
+			{ name: 'due_date', label: () => m.f_due_date(), kind: 'date', hint: () => m.hint_campaign_dates() }
+		],
+		filters: [
+			domainFilter,
+			{ field: 'framework', label: () => m.f_framework(), kind: 'fk', target: 'frameworks' },
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'campaigns/status' }
+		],
+		search: true,
+		defaultOrdering: '-created_at',
+		related: [
+			{
+				id: 'audits',
+				title: () => m.model_complianceassessment_plural(),
+				empty: () => m.campaign_audits_empty(),
+				endpoint: 'compliance-assessments',
+				param: 'campaign',
+				columns: [
+					nameCol,
+					{ field: 'perimeter', label: () => m.f_perimeter(), kind: 'fk' },
+					{
+						field: 'status',
+						label: () => m.f_status(),
+						kind: 'choice',
+						choices: 'compliance-assessments/status'
+					},
+					{ field: 'progress', label: () => m.f_progress(), kind: 'percent' },
+					{ field: 'compliance_percentage', label: () => m.f_compliance(), kind: 'percent' }
+				],
+				href: '/compliance-assessments'
+			}
+		]
 	}
 };
 

@@ -18,6 +18,9 @@
 	import EvidenceUploadForm from '#lib/components/EvidenceUploadForm.svelte';
 	import { getModel, labelOf } from '#lib/utils/crud.ts';
 	import type { GapMessage } from '#lib/utils/gap.ts';
+	import QuestionAddForm from '#lib/components/QuestionAddForm.svelte';
+	import QuestionAnswers, { type Answers } from '#lib/components/QuestionAnswers.svelte';
+	import { enhance as kitEnhance } from '$app/forms';
 	import { requirementSchema } from './schema.ts';
 
 	/** Requirement page (Spec §11.3 item 3, FR-UI-04): Ctrl/Cmd+S saves; leaving with changes asks first. */
@@ -89,6 +92,27 @@
 	);
 	const assignmentStatus = $derived(
 		data.assignmentStatuses.find((s) => s.value === assignment?.status)?.label ?? assignment?.status ?? ''
+	);
+
+	// R2-4: questions (the library's, then the audit's own) and what their answers set.
+	const QUESTION = 'question-drawer';
+	const localIds = $derived(data.localQuestions.map((q) => q.id));
+	const parseAnswers = (raw: string): Answers => {
+		try {
+			return JSON.parse(raw) as Answers;
+		} catch {
+			return {};
+		}
+	};
+	let removeForm = $state<HTMLFormElement | null>(null);
+	let removeList = $state('[]');
+	function removeQuestion(id: string) {
+		removeList = JSON.stringify(data.localQuestions.filter((q) => q.id !== id));
+		// After the value reaches the hidden input.
+		queueMicrotask(() => removeForm?.requestSubmit());
+	}
+	const questionError = $derived(
+		actionResult && 'actionError' in actionResult ? String(actionResult.actionError) : null
 	);
 
 	function onKeydown(event: KeyboardEvent) {
@@ -164,12 +188,38 @@
 			>
 				{#if $message?.type === 'error'}<ErrorBanner messages={$message.text} />{/if}
 				{#if rights.assignee_only}<input type="hidden" name="assignee_only" value="true" />{/if}
+				{#if data.questions.length}
+					<input type="hidden" name="has_questions" value="true" />
+					<fieldset disabled={!canChange} class="flex flex-col gap-4 border-b border-border pb-4">
+						<legend class="float-left text-sm font-semibold text-text">{m.q_title()}</legend>
+						<p class="hint clear-both">
+							{data.computed.result || data.computed.score ? m.q_computed_hint() : m.q_plain_hint()}
+						</p>
+						<QuestionAnswers
+							questions={data.questions}
+							bind:answers={
+								() => parseAnswers($form.answers_json), (v) => ($form.answers_json = JSON.stringify(v))
+							}
+							disabled={!canChange}
+							local={rights.review ? localIds : []}
+							onremove={removeQuestion}
+							errors={$errors.answers_json}
+						/>
+					</fieldset>
+				{/if}
+				{#if data.computed.result}
+					<input type="hidden" name="computed_result" value="true" />
+					<input type="hidden" name="result" value={$form.result} />
+				{/if}
+				{#if data.computed.score}<input type="hidden" name="computed_score" value="true" />{/if}
 				<fieldset disabled={!canChange} class="flex flex-col gap-4">
 					<SegmentedControl
-						name="result"
+						name={data.computed.result ? 'result_shown' : 'result'}
 						label={m.ca_result()}
 						options={data.results}
 						required
+						disabled={data.computed.result}
+						hint={data.computed.result ? m.q_result_from_answers() : undefined}
 						bind:value={$form.result}
 						errors={$errors.result}
 					/>
@@ -181,8 +231,16 @@
 						bind:value={$form.status}
 						errors={$errors.status}
 					/>
-					<Checkbox name="is_scored" label={m.ca_is_scored()} bind:checked={$form.is_scored} />
-					{#if $form.is_scored}
+					{#if data.computed.score}
+						<div>
+							<p class="label">{m.metric_score()}</p>
+							<p class="text-sm text-text">{data.ra.score ?? m.q_score_pending()}</p>
+							<p class="hint">{m.q_score_from_answers()}</p>
+						</div>
+					{:else}
+						<Checkbox name="is_scored" label={m.ca_is_scored()} bind:checked={$form.is_scored} />
+					{/if}
+					{#if $form.is_scored && !data.computed.score}
 						{#if scoreOptions.length}
 							<Select
 								name="score"
@@ -309,6 +367,20 @@
 					</fieldset>
 				{/if}
 
+				{#if canChange && rights.review}
+					<div class="border-t border-border pt-4">
+						<button
+							type="button"
+							class="btn-secondary"
+							aria-expanded={drawers.active === QUESTION}
+							aria-controls={QUESTION}
+							onclick={() => toggleDrawer(QUESTION)}
+						>
+							{m.q_add()}
+						</button>
+					</div>
+				{/if}
+
 				{#if canChange}
 					<div class="flex justify-end gap-2 pt-2">
 						<a class="btn-secondary" href="/compliance-assessments/{data.audit.id}">{m.cancel()}</a>
@@ -319,6 +391,33 @@
 				{/if}
 			</form>
 			<!-- Outside the answer form (forms do not nest); each pushes the page down below it. -->
+			{#if canChange && rights.review}
+				{#if questionError}<div class="mt-4"><ErrorBanner messages={questionError} /></div>{/if}
+				<form
+					method="POST"
+					action="?/questions"
+					class="hidden"
+					bind:this={removeForm}
+					{@attach fromAction(kitEnhance, () => () => async ({ result, update }) => {
+						if (result.type === 'success') toast.success(m.q_removed());
+						await update({ reset: false });
+					})}
+				>
+					<input type="hidden" name="local_questions" value={removeList} />
+				</form>
+				<InlineDrawer id={QUESTION} framed class="mt-6" title={m.q_add()} description={m.q_add_body()}>
+					{#snippet children({ close })}
+						<QuestionAddForm
+							action="?/questions"
+							existing={data.localQuestions}
+							taken={data.questions.map((q) => q.id)}
+							results={data.results}
+							oncancel={close}
+							ondone={close}
+						/>
+					{/snippet}
+				</InlineDrawer>
+			{/if}
 			{#if rights.create_control}
 				<InlineDrawer id={GAP} framed class="mt-6" title={m.gap_title()} description={m.gap_body()}>
 					{#snippet children({ close })}

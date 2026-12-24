@@ -12,7 +12,9 @@ export const requirementSchema = z
 		applied_controls: z.array(z.string()).default([]),
 		evidences: z.array(z.string()).default([]),
 		review_state: z.string().default(''),
-		review_observation: z.string().default('')
+		review_observation: z.string().default(''),
+		/** R2-4: the answers to the questions, as JSON (`{question id: choice id | [ids] | text}`). */
+		answers_json: z.string().default('{}')
 	})
 	.superRefine((value, ctx) => {
 		// LG-12, mirrored here so the message shows before a round trip.
