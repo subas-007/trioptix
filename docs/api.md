@@ -228,6 +228,19 @@ may submit it, find it in `GET /requirement-assignments/mine/`, and are notified
 ends that access. Members of a team that owns an overdue control get the daily digest (once, even
 when they also own it directly). Membership grants nothing else.
 
+## 3f. Resources (R2-3: risk governance, incidents, findings)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Risk acceptances | `/api/risk-acceptances/` | `name` (unique per domain), `description`, `folder`, `risk_scenarios[]` (at least one, same domain), `approver` (someone with `approve_riskacceptance` in the domain), `expiry_date`. `state`: `created` → `submitted` → `accepted` / `rejected`; `accepted` → `revoked`. `effective_state` is `expired` for an accepted one past its expiry (`?expired=true`). Only a draft can be edited (`409` otherwise). `POST /<id>/submit/` needs an approver, scenarios and a future expiry. `POST /<id>/accept/` and `/reject/` take `{"justification"}`; `/revoke/` takes nothing. Only the named approver decides (`403`). Accepting locks the risk assessments it covers. `permissions.actions` lists what the caller may do now |
+| Security exceptions | `/api/security-exceptions/` | `ref_id` (`SE-…` when blank), `name`, `folder`, `owners[]`, `approver`, `severity`, `status`, `expiration_date`, and links to `requirement_assessments[]`, `applied_controls[]`, `assets[]`, `risk_scenarios[]`, `vulnerabilities[]`. `status` moves along `next_statuses` by `PATCH`. Approving is `POST /<id>/approve/` by the named approver, with a future `expiration_date`. Approved exceptions past their date become `expired` at 02:00 |
+| Incidents | `/api/incidents/` | Feature flag `incidents`. `ref_id` (`INC-…`), `severity` 1 (critical) … 6 (unknown), `status` (`new`, `ongoing`, `resolved`, `closed`, `dismissed`), `detection`, `qualifications[]` (the risk-scenario vocabulary), `reported_at`, `owners[]`, `assets[]`, `threats[]`, `risk_scenarios[]`. `GET /<id>/timeline/` lists entries newest first. `POST` (change rights) takes `{"entry", "entry_type", "observation"?, "timestamp"?, "evidences[]"?}`. `entry_type` is `detection`, `mitigation` or `observation`. Status and severity changes are added by the system, and a timestamp may not be in the future |
+| Findings assessments | `/api/findings-assessments/` | `category` (pentest, audit, internal audit, bug bounty, self-identified, other), `status`, `performed_by`, `report_date`, `owner[]`. `findings_count` and `open_findings` are read-only |
+| Findings | `/api/findings/` | `findings_assessment` (fixed after create; the finding takes its domain), `ref_id` (`FND-…`), `severity`, `status`, `owner[]`, `applied_controls[]`, `vulnerabilities[]`, `eta`, `due_date`, read-only `overdue`. `?open=true` lists open findings |
+
+Risk scenarios carry `acceptance`: `{"id", "name", "expiry_date", "expired"}` of their newest
+accepted acceptance the caller can see, or `null`.
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.

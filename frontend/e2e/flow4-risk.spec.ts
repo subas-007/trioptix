@@ -81,7 +81,14 @@ test('a rated scenario shows in its heatmap cell', async ({ page }) => {
 	await perEvent.getByLabel('Maximum').fill('200000');
 	await fair.getByRole('button', { name: 'Run analysis' }).click();
 	await expect(lef.getByText(/The minimum cannot be above the most likely value/)).toBeVisible();
-	await lef.getByLabel('Minimum').fill('0.5');
+	// Under a loaded full run the box once kept its old value: retype until it holds and the message clears.
+	await expect(async () => {
+		await lef.getByLabel('Minimum').fill('0.5');
+		await expect(lef.getByLabel('Minimum')).toHaveValue('0.5', { timeout: 1000 });
+		await expect(lef.getByText(/The minimum cannot be above the most likely value/)).toBeHidden({
+			timeout: 1000
+		});
+	}).toPass({ timeout: 10000 });
 	await fair.getByRole('button', { name: 'Run analysis' }).click();
 	await expect(page.getByText('Analysis updated.')).toBeVisible();
 	await expect(fair.getByText('Expected annual loss')).toBeVisible();

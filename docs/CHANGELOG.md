@@ -1,5 +1,41 @@
 # Changelog
 
+## R2-3 Risk governance, incidents, findings — 2026-12-24
+
+Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-3. Branch `r2-platform`. API: [api.md](api.md) §3f.
+
+**Done**
+- **Risk acceptances** (Risk → Risk acceptances): an analyst names the scenarios, an approver and
+  an expiry date, then submits. Only the named approver can accept or reject, and must give a
+  justification. They can also revoke an accepted one. Accepting locks the risk assessments it
+  covers. A scenario shows the acceptance that covers it, and when it lapses.
+- **Security exceptions**: a recorded deviation, linked to requirements, controls, assets, risks and
+  vulnerabilities. Approval is the named approver's own action and needs a future expiry date.
+  Approved exceptions past their date become expired at night.
+- **Incidents** (Security → Incidents, flag `incidents`): severity, status, detection and
+  qualifications, with a timeline. People add detection, mitigation and observation entries.
+  Status and severity changes are recorded by the system.
+- **Findings assessments and findings** (pentests, audits, bug bounties…): each assessment lists
+  its findings and counts the open ones. Findings show when they are overdue.
+- Detail pages show workflow buttons only for the actions the API offers the user right now.
+
+**Decisions**
+- Deciding is reserved to the named approver, even for administrators. This keeps a clear
+  four-eyes record.
+- An acceptance can be edited only as a draft. Once submitted it is kept as it is.
+- The timeline form stamps entries with the time they are added. The API accepts a past
+  `timestamp`, but the page does not offer one yet.
+
+**Checks**
+- backend: 718 tests passed and 2 failed on an OpenAPI enum warning. The warning was fixed
+  (spectacular exits 0, test_platform 24/24); the full suite has not been re-run since. ruff,
+  mypy and `makemigrations --check` are clean. With the new role-matrix cases, 55 passed.
+- frontend: svelte-check 0/0, eslint clean, 207 unit tests passed.
+- browser (UAT stack): UAT 131 passed, 2 skipped. E2E 21 passed, 1 failed: flow4 (FAIR, unchanged
+  code), the second time in a full run. A typed value did not hold under load. Alone it passed
+  4 of 4. The test now retypes until the value holds; the cause is not yet found. New flow12
+  (acceptance requested → approved; incident timeline) passed.
+
 ## R2-2 IAM: password reset, invitations, teams — 2026-12-24
 
 Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-2. Branch `r2-platform`. API: [api.md](api.md) §3e.
