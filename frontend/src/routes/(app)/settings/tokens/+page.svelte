@@ -10,8 +10,18 @@
 	import NumberField from '#lib/components/fields/NumberField.svelte';
 	import TextField from '#lib/components/fields/TextField.svelte';
 	import { formatDate } from '#lib/utils/format.ts';
+	import { FEEDS, powerQuery } from '#lib/utils/metrics.ts';
 
 	let { data, form } = $props();
+	const origin = $derived(page.url.origin);
+	const FEED_LABEL: Record<(typeof FEEDS)[number], () => string> = {
+		audits: () => m.model_complianceassessment_plural(),
+		'requirement-results': () => m.feeds_requirement_results(),
+		'applied-controls': () => m.model_appliedcontrol_plural(),
+		'risk-scenarios': () => m.model_riskscenario_plural(),
+		vendors: () => m.model_vendor_plural(),
+		'metric-history': () => m.feeds_metric_history()
+	};
 	let creating = $state(false);
 	let copied = $state(false);
 	let revoking = $state<{ id: string; name: string } | null>(null);
@@ -132,6 +142,46 @@
 				</table>
 			</div>
 		{/if}
+	</section>
+
+	<!-- R3-5: the read-only feeds a reporting tool reads with one of these tokens. -->
+	<section aria-labelledby="feeds-heading" class="card">
+		<div class="border-b border-border px-4 py-3">
+			<h2 id="feeds-heading" class="text-base font-semibold text-text">{m.feeds_title()}</h2>
+			<p class="mt-1 text-sm text-text-muted">{m.feeds_hint()}</p>
+		</div>
+		<div class="relative overflow-x-auto">
+			<table class="w-full text-left text-sm">
+				<thead class="border-b border-border bg-page text-text-muted">
+					<tr>
+						<th scope="col" class="h-10 px-4 font-medium">{m.feeds_dataset()}</th>
+						<th scope="col" class="h-10 px-4 font-medium">JSON</th>
+						<th scope="col" class="h-10 px-4 font-medium">CSV</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each FEEDS as feed (feed)}
+						<tr class="border-b border-border last:border-0">
+							<td class="h-11 px-4 text-text">{FEED_LABEL[feed]()}</td>
+							<td class="h-11 px-4 font-mono text-xs text-text">{origin}/api/feeds/{feed}/</td>
+							<td class="h-11 px-4 font-mono text-xs text-text">{origin}/api/feeds/{feed}/csv/</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+		<div class="flex flex-col gap-2 border-t border-border p-4">
+			<h3 class="text-sm font-semibold text-text">{m.feeds_power_bi()}</h3>
+			<ol class="list-decimal pl-5 text-sm text-text">
+				<li>{m.feeds_step_token()}</li>
+				<li>{m.feeds_step_parameter()}</li>
+				<li>{m.feeds_step_query()}</li>
+			</ol>
+			<pre
+				class="overflow-x-auto rounded-md border border-border bg-page p-3 font-mono text-xs text-text"
+				data-testid="power-query">{powerQuery(origin, 'applied-controls')}</pre>
+			<p class="hint">{m.feeds_scope()}</p>
+		</div>
 	</section>
 </div>
 

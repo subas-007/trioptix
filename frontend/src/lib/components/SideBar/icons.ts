@@ -1,5 +1,6 @@
 /** One icon per sidebar link (Lucide, already a dependency). A link with no entry shows a dot. */
 import type { Component } from 'svelte';
+import Activity from '@lucide/svelte/icons/activity';
 import BookCheck from '@lucide/svelte/icons/book-check';
 import BookOpen from '@lucide/svelte/icons/book-open';
 import Cable from '@lucide/svelte/icons/cable';
@@ -36,6 +37,7 @@ import Users from '@lucide/svelte/icons/users';
 
 export const NAV_ICONS: Record<string, Component> = {
 	'/analytics': LayoutDashboard,
+	'/metrics': Activity,
 	'/my-assignments': ListChecks,
 	'/compliance-assessments': ClipboardCheck,
 	'/requirement-assignments': ListTodo,

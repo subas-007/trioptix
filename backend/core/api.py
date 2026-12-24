@@ -193,8 +193,14 @@ class BaseModelViewSet(viewsets.ModelViewSet):
     permission_overrides: ClassVar[dict[str, str]] = {}
     ordering: ClassVar[list[str]] = []
 
+    #: R3-5: a fixed set of ids in place of the caller's scope (a metric's snapshot over its domain).
+    scope_ids: Any = None
+
     def get_queryset(self) -> Any:
-        qs = self.model.objects.filter(pk__in=rbac.viewable_ids(self.request.user, self.model))  # type: ignore[attr-defined]
+        ids = (
+            self.scope_ids if self.scope_ids is not None else rbac.viewable_ids(self.request.user, self.model)
+        )
+        qs = self.model.objects.filter(pk__in=ids)  # type: ignore[attr-defined]
         return qs.order_by(*self.ordering) if self.ordering else qs
 
     # Detail responses carry the caller's rights so the UI can hide actions (§9.1).

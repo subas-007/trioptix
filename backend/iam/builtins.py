@@ -181,6 +181,8 @@ MATRIX: dict[str, dict[str, str]] = {
         }
         for m in ("patch", "threatindicator", "vendor", "vendorreview", "vendorfinding")
     },
+    # R3-5: custom metrics; their snapshots are read through the metric.
+    "metric": {ADMINISTRATOR: "VACD", DOMAIN_MANAGER: "VACD", ANALYST: "VACD", APPROVER: "V", READER: "V"},
     # R3-4: tickets follow the objects they are opened for (controls, findings, incidents).
     "ticket": {
         ADMINISTRATOR: "VACD",

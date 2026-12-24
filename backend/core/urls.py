@@ -96,6 +96,7 @@ from questionnaires.views import (
     QuestionnaireUploadView,
     QuestionnaireViewSet,
 )
+from reporting.views import FeedCsvView, FeedListView, FeedView, MetricViewSet
 from resilience.views import AssetAssessmentViewSet, BusinessImpactAnalysisViewSet
 from secops.views import PatchViewSet, ThreatIndicatorViewSet
 from vendors.views import (
@@ -144,6 +145,7 @@ router.register(
 )
 router.register("asset-assessments", AssetAssessmentViewSet, basename="asset-assessments")
 router.register("ebios-studies", EbiosStudyViewSet, basename="ebios-studies")
+router.register("metrics", MetricViewSet, basename="metrics")
 router.register("feared-events", FearedEventViewSet, basename="feared-events")
 router.register("ro-to", RoToViewSet, basename="ro-to")
 router.register("stakeholders", StakeholderViewSet, basename="stakeholders")
@@ -258,6 +260,10 @@ urlpatterns = [
         ObjectiveScaleView.as_view(),
         name="choices-assets-security-objective-values",
     ),
+    # R3-5: read-only feeds for Power BI, with a personal access token.
+    path("feeds/", FeedListView.as_view(), name="feeds"),
+    path("feeds/<slug:dataset>/", FeedView.as_view(), name="feed"),
+    path("feeds/<slug:dataset>/csv/", FeedCsvView.as_view(), name="feed-csv"),
     path("", include(router.urls)),
 ]
 

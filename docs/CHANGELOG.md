@@ -1,5 +1,45 @@
 # Changelog
 
+## R3-5 Custom metrics, Power BI feeds — 2026-12-24
+
+Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3o](api.md).
+
+**Done**
+- **Custom metrics.** Overview → Metrics: a metric counts the rows of a list, or sums or averages
+  one of its number fields, with that list's own filters. The lists are applied controls, risk
+  scenarios, findings, incidents, vulnerabilities, assets, evidence, audits, requirement results
+  and vendors. A metric has a target and a direction (higher or lower is better) and an optional
+  unit, and it covers its domain and the domains under it. Each reader sees the value for what
+  they may see. The worker records the value every day, and the metric's page charts that history
+  against the target, with a table view.
+- **On the dashboard.** The metrics marked for it show as tiles: the value, the target and whether
+  it is met, and the change since the start of the history.
+- **Power BI feeds.** `/api/feeds/…`: audits, requirement results, applied controls, risk
+  scenarios, vendors and the metric history, as flat JSON or CSV. Each is scoped like its list
+  and read with a personal access token. Settings → Access tokens lists the addresses and gives
+  the Power Query to paste, with the token kept in a parameter.
+
+**Decided**
+- A metric runs its list's own viewset and filters, so it can't drift from the list. On the root
+  domain it is exactly the list's count with the same query.
+- The history is one value a day over the metric's whole domain, so it shows only to those who
+  may view that list there. Others see the value for their own scope, without a history.
+- Feeds refuse session tokens: a reporting tool gets its own token, which can be revoked on its
+  own.
+- A metric on a module that is switched off has no value (*Module off*), and its feed answers 403.
+- Filters on a related object use the list's search of that object. A saved filter on a related
+  object shows its ID until it is chosen again (no label lookup).
+
+**Checks**
+- backend: 862 passed (7 new: a metric equals its list under four sets of filters; a reader's
+  scope and a subdomain's history; the daily task; sum, average and the target; refused
+  definitions and the filter list; feeds with a PAT, refused with a session token or none, scoped,
+  flattened and as CSV; the metric history feed). ruff, mypy (136 files) and OpenAPI
+  `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint and prettier clean, 252 unit tests passed (4 new: values,
+  the trend, the draft and its payload, and the Power Query).
+- browser: BROWSER_RESULT
+
 ## R3-4 Jira and ServiceNow tickets — 2026-12-24
 
 Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3n](api.md).

@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "questionnaires",
     "resilience",
     "ebios",
+    "reporting",
     "huey.contrib.djhuey",
     "notifications",
     "governance",

@@ -433,6 +433,28 @@ connection has `activate_control`, a ticket opened from an applied control sets 
 Active. Findings and incidents are never changed. Each call uses the hub's address guard, timeout,
 response size limit and encrypted secrets.
 
+## 3o. Custom metrics and feeds (R3-5)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Metrics | `/api/metrics/` (`?folder=`, `?source=`, `?on_dashboard=`) | CRUD; `name`, `description`, `folder`, `source` (one of the lists below), `aggregate` (`count`, `sum`, `avg`), `field` (a number field of the list, for sum and average), `filters` (the list's own query parameters: `{"status": "active"}` or `{"status": ["active", "deprecated"]}`, at most 10, `search` included), `target`, `direction` (`higher`, `lower`), `unit`, `on_dashboard`. Read-only `value`, `state` (`on_target`, `off_target`, `no_target`, `off` when the list's module is off), `history` ([{date, value}], the last 90 days, or null) and `ref_id` `MET-…` |
+| Sources | `/api/metrics/sources/` | The lists, each with `fields` (numbers) and `filters` [{id, label, kind: choice, boolean, related or text, choices, model}] |
+| Feeds | `/api/feeds/` | The datasets with their JSON and CSV addresses |
+| One feed | `/api/feeds/<dataset>/`, `/api/feeds/<dataset>/csv/` | `audits`, `requirement-results`, `applied-controls`, `risk-scenarios`, `vendors`, `metric-history`. One flat row per object, scoped like its list: references become their label and lists are joined with `; `. Unpaginated and streamed |
+
+Sources: `applied-controls`, `risk-scenarios`, `findings`, `incidents`, `vulnerabilities`, `assets`,
+`evidences`, `compliance-assessments`, `requirement-assessments`, `vendors`.
+
+A metric's value is its list's own viewset with those filters, limited to the metric's domain and
+the domains under it, as far as the reader can see. On the root domain it is exactly the list's
+`count` with the same query. The worker records a snapshot every day at 01:15, over the metric's
+domain whoever reads it. So the history is shown only to readers who may view that list in the
+metric's domain (`history` is null otherwise).
+
+Feeds take a **personal access token** only (`Authorization: Token <token>`). A session token is
+`401`, and so is no token. A dataset whose module is off is `403`. The metric history lists the
+metrics whose history the token's user may see.
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.
