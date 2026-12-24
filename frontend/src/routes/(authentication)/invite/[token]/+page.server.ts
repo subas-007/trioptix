@@ -34,10 +34,12 @@ export const actions: Actions = {
 			return message(form, { type: 'error', text: m.server_unreachable() }, { status: 502 });
 		}
 		if (res.ok) {
-			const body = await readJson<{ token: string; expiry: string | null }>(res);
+			const body = await readJson<{ token?: string; expiry?: string | null; sign_in?: boolean }>(res);
+			// R3-1: with two-factor sign-in required, the account is made and the person signs in next.
+			if (body?.sign_in) redirect(303, '/login?joined=1');
 			if (!body?.token)
 				return message(form, { type: 'error', text: m.server_unreachable() }, { status: 502 });
-			setTokenCookie(cookies, body.token, body.expiry, url.protocol === 'https:');
+			setTokenCookie(cookies, body.token, body.expiry ?? null, url.protocol === 'https:');
 			redirect(303, '/');
 		}
 		const { fieldErrors, formErrors } = splitErrors(await readJson<ApiErrors>(res));

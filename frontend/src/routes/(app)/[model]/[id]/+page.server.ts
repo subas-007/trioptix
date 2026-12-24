@@ -121,6 +121,8 @@ export const actions: Actions = {
 	delete: (event) => deleteAction(event, modelOr404(event.params.model)),
 	deactivate: (event) => post(event, `/users/${event.params.id}/deactivate/`),
 	activate: (event) => post(event, `/users/${event.params.id}/activate/`),
+	// R3-1: an administrator removes a user's second factors (a lost phone or key).
+	resetTwoFactor: (event) => post(event, `/users/${event.params.id}/reset-two-factor/`),
 	revision: (event) => uploadAction(event, '/evidence-revisions/', { evidence: event.params.id }),
 	duplicate: async (event) => {
 		const def = modelOr404(event.params.model);

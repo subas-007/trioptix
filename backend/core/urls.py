@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.urls import include, path
+from django.urls import include, path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny
 from rest_framework.routers import DefaultRouter
@@ -45,6 +45,9 @@ from governance.views import (
     RiskAcceptanceViewSet,
     SecurityExceptionViewSet,
 )
+from iam import scim
+from iam import sso_views as ssov
+from iam import two_factor_views as tfv
 from iam.auth_views import ChangePasswordView, CurrentUserView, FirstRunView, LoginView, LogoutView
 from iam.onboarding import (
     InvitationAcceptView,
@@ -144,6 +147,44 @@ urlpatterns = [
     path("health/", HealthView.as_view(), name="health"),
     path("build/", BuildView.as_view(), name="build"),
     path("iam/login/", LoginView.as_view(), name="login"),
+    path("iam/login/verify/", tfv.LoginVerifyView.as_view(), name="login-verify"),
+    path(
+        "iam/login/security-key/options/", tfv.LoginSecurityKeyOptionsView.as_view(), name="login-key-options"
+    ),
+    path("iam/login/enroll/", tfv.LoginEnrollView.as_view(), name="login-enroll"),
+    path("iam/login/enroll/confirm/", tfv.LoginEnrollConfirmView.as_view(), name="login-enroll-confirm"),
+    path("iam/two-factor/", tfv.TwoFactorView.as_view(), name="two-factor"),
+    path("iam/two-factor/totp/", tfv.TotpView.as_view(), name="two-factor-totp"),
+    path("iam/two-factor/totp/confirm/", tfv.TotpConfirmView.as_view(), name="two-factor-totp-confirm"),
+    path("iam/two-factor/recovery-codes/", tfv.RecoveryCodesView.as_view(), name="two-factor-recovery"),
+    path(
+        "iam/two-factor/security-keys/options/",
+        tfv.SecurityKeyOptionsView.as_view(),
+        name="two-factor-key-options",
+    ),
+    path("iam/two-factor/security-keys/", tfv.SecurityKeysView.as_view(), name="two-factor-keys"),
+    path(
+        "iam/two-factor/security-keys/<uuid:pk>/", tfv.SecurityKeyDetailView.as_view(), name="two-factor-key"
+    ),
+    path("users/<uuid:pk>/reset-two-factor/", tfv.ResetTwoFactorView.as_view(), name="reset-two-factor"),
+    path("iam/sso/providers/", ssov.ProvidersView.as_view(), name="sso-providers"),
+    path("iam/sso/oidc/start/", ssov.OidcStartView.as_view(), name="sso-oidc-start"),
+    path("iam/sso/oidc/finish/", ssov.OidcFinishView.as_view(), name="sso-oidc-finish"),
+    path("iam/sso/saml/start/", ssov.SamlStartView.as_view(), name="sso-saml-start"),
+    path("iam/sso/saml/acs/", ssov.SamlAcsView.as_view(), name="sso-saml-acs"),
+    path("iam/sso/saml/metadata/", ssov.SamlMetadataView.as_view(), name="sso-saml-metadata"),
+    path("iam/sso/exchange/", ssov.ExchangeView.as_view(), name="sso-exchange"),
+    path("iam/sign-in-settings/", ssov.SignInSettingsView.as_view(), name="sign-in-settings"),
+    path("iam/scim-tokens/", ssov.ScimTokensView.as_view(), name="scim-tokens"),
+    path("iam/scim-tokens/<uuid:pk>/", ssov.ScimTokenView.as_view(), name="scim-token"),
+    re_path(r"^scim/v2/Users/?$", scim.UsersView.as_view(), name="scim-users"),
+    re_path(r"^scim/v2/Users/(?P<pk>[^/]+)/?$", scim.UserView.as_view(), name="scim-user"),
+    re_path(r"^scim/v2/Groups/?$", scim.GroupsView.as_view(), name="scim-groups"),
+    re_path(r"^scim/v2/Groups/(?P<pk>[^/]+)/?$", scim.GroupView.as_view(), name="scim-group"),
+    re_path(
+        r"^scim/v2/ServiceProviderConfig/?$", scim.ServiceProviderConfigView.as_view(), name="scim-config"
+    ),
+    re_path(r"^scim/v2/ResourceTypes/?$", scim.ResourceTypesView.as_view(), name="scim-types"),
     path("iam/logout/", LogoutView.as_view(), name="logout"),
     path("iam/current-user/", CurrentUserView.as_view(), name="current-user"),
     path("iam/change-password/", ChangePasswordView.as_view(), name="change-password"),

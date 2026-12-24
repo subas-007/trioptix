@@ -183,6 +183,10 @@ class User(AbstractBaseUser, AbstractBaseModel, FolderMixin):
     preferences = models.JSONField(default=default_preferences)
     first_login = models.BooleanField(default=True)
     date_joined = models.DateTimeField(default=timezone.now)
+    # R3-1: the identity provider's id for this user (SCIM `externalId`), and how the account
+    # came to be ("local", or "scim" when an identity provider created it).
+    external_id = models.CharField(max_length=255, blank=True, default="")
+    source = models.CharField(max_length=10, blank=True, default="local")
 
     USERNAME_FIELD = "email"
     EMAIL_FIELD = "email"
@@ -317,3 +321,122 @@ class Invitation(AbstractBaseModel, FolderMixin):
         if self.accepted_at:
             return "accepted"
         return "expired" if self.expires_at <= timezone.now() else "pending"
+
+
+# --- R3-1 sign-in: second factors, SSO and SCIM settings ----------------------------------------
+
+
+class TotpDevice(AbstractBaseModel):
+    """An authenticator app (RFC 6238). Owner-only; the secret is sealed like the hub's secrets.
+    `last_step` is the time step of the last accepted code, so a code is never accepted twice."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="totp")
+    secret_sealed = models.TextField()
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    last_step = models.BigIntegerField(default=0)
+
+    IAM_SCOPE_FIELD: ClassVar[str] = "user"
+
+    def __str__(self) -> str:
+        return f"TOTP of {self.user_id}"
+
+
+class RecoveryCode(AbstractBaseModel):
+    """A single-use code for when the second factor is lost. Only its SHA-256 is kept."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="recovery_codes"
+    )
+    digest = models.CharField(max_length=64)
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    IAM_SCOPE_FIELD: ClassVar[str] = "user"
+
+    def __str__(self) -> str:
+        return f"Recovery code of {self.user_id}"
+
+
+class SecurityKey(AbstractBaseModel):
+    """A WebAuthn credential (security key or passkey) used as a second factor. Owner-only."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="security_keys")
+    name = models.CharField(max_length=100)
+    credential_id = models.CharField(max_length=1024, unique=True)  # base64url
+    public_key = models.TextField()  # base64url COSE key
+    sign_count = models.BigIntegerField(default=0)
+    transports = models.JSONField(default=list, blank=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    IAM_SCOPE_FIELD: ClassVar[str] = "user"
+
+    class Meta:
+        ordering: ClassVar = ["created_at"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class SignInSettings(AbstractBaseModel, FolderMixin):
+    """How people sign in (R3-1): one row in the root folder, like the global settings;
+    administrators only. Secrets are sealed (Fernet)."""
+
+    class PasswordSignIn(models.TextChoices):
+        EVERYONE = "everyone", "Everyone"
+        ADMINISTRATORS = "administrators", "Administrators only"
+
+    require_two_factor = models.BooleanField(default=False)
+    password_sign_in = models.CharField(
+        max_length=20, choices=PasswordSignIn.choices, default=PasswordSignIn.EVERYONE
+    )
+    # OpenID Connect
+    oidc_enabled = models.BooleanField(default=False)
+    oidc_label = models.CharField(max_length=100, blank=True, default="")
+    oidc_issuer = models.URLField(max_length=500, blank=True, default="")
+    oidc_client_id = models.CharField(max_length=500, blank=True, default="")
+    oidc_secret_sealed = models.TextField(blank=True, default="")
+    oidc_scopes = models.CharField(max_length=500, blank=True, default="openid email profile")
+    # SAML 2.0
+    saml_enabled = models.BooleanField(default=False)
+    saml_label = models.CharField(max_length=100, blank=True, default="")
+    saml_idp_entity_id = models.CharField(max_length=500, blank=True, default="")
+    saml_idp_sso_url = models.URLField(max_length=500, blank=True, default="")
+    saml_idp_certificate = models.TextField(blank=True, default="")
+    saml_email_attribute = models.CharField(max_length=200, blank=True, default="")
+    # Who may come in through SSO
+    sso_create_users = models.BooleanField(default=False)
+    sso_default_group = models.ForeignKey(
+        UserGroup, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    # Where teams created by SCIM live (the root folder when empty)
+    scim_team_folder = models.ForeignKey(
+        Folder, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name_plural = "sign-in settings"
+
+    def __str__(self) -> str:
+        return "Sign-in settings"
+
+    @classmethod
+    def load(cls) -> SignInSettings:
+        obj = cls.objects.first()
+        return obj if obj is not None else cls.objects.create(folder=Folder.get_root_folder())
+
+
+class ScimToken(AbstractBaseModel, FolderMixin):
+    """A bearer token for the SCIM API only (R3-1), in the root folder; administrators only.
+    Shown once; only its SHA-256 is kept."""
+
+    name = models.CharField(max_length=100)
+    digest = models.CharField(max_length=64, unique=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering: ClassVar = ["-created_at"]
+
+    def __str__(self) -> str:
+        return self.name

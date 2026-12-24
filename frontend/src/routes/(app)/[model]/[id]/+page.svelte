@@ -14,6 +14,7 @@
 	import { getModel, labelOf, type RelatedDef } from '#lib/utils/crud.ts';
 	import { formatBytes, formatDate, formatValue } from '#lib/utils/format.ts';
 	import EvidenceUploadForm from '#lib/components/EvidenceUploadForm.svelte';
+	import ConfirmModal from '#lib/components/Modals/ConfirmModal.svelte';
 	import ModalFrame from '#lib/components/Modals/ModalFrame.svelte';
 	import Select from '#lib/components/fields/Select.svelte';
 	import TextArea from '#lib/components/fields/TextArea.svelte';
@@ -94,6 +95,12 @@
 		(form && 'timelineErrors' in form ? form.timelineErrors : null) as Record<string, string[]> | null
 	);
 	let entryForm = $state<HTMLFormElement | null>(null);
+
+	// R3-1: an administrator removes another user's second factors, after a yes.
+	let resetOpen = $state(false);
+	let resetBusy = $state(false);
+	let resetError = $state<string | null>(null);
+	let resetForm = $state<HTMLFormElement | null>(null);
 </script>
 
 {#key data.obj.id}
@@ -130,6 +137,18 @@
 						{data.obj.is_active ? m.deactivate() : m.activate()}
 					</button>
 				</form>
+			{/if}
+			{#if data.urlModel === 'users' && data.user.is_admin && !isSelf}
+				<button
+					type="button"
+					class="btn-secondary"
+					onclick={() => {
+						resetError = null;
+						resetOpen = true;
+					}}
+				>
+					{m.tf_reset()}
+				</button>
 			{/if}
 		{/snippet}
 
@@ -649,3 +668,37 @@
 		{/if}
 	</section>
 {/snippet}
+
+{#if data.urlModel === 'users' && data.user.is_admin && !isSelf}
+	<form
+		method="POST"
+		action="?/resetTwoFactor"
+		class="hidden"
+		bind:this={resetForm}
+		{@attach fromAction(enhance, () => () => {
+			resetBusy = true;
+			resetError = null;
+			return async ({ result, update }) => {
+				resetBusy = false;
+				if (result.type === 'success') {
+					resetOpen = false;
+					toast.success(m.tf_reset_done());
+				} else if (result.type === 'failure') {
+					const body = result.data as Record<string, unknown> | undefined;
+					resetError = String(body?.actionError ?? m.error_403_body());
+					return;
+				}
+				await update();
+			};
+		})}
+	></form>
+	<ConfirmModal
+		bind:open={resetOpen}
+		title={m.tf_reset_title({ name: String(data.obj.email ?? '') })}
+		body={m.tf_reset_body()}
+		confirmLabel={m.tf_reset()}
+		busy={resetBusy}
+		error={resetError}
+		onconfirm={() => resetForm?.requestSubmit()}
+	/>
+{/if}

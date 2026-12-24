@@ -1,5 +1,45 @@
 # Changelog
 
+## R3-1 Sign-in: two-step sign-in, single sign-on, SCIM — 2026-12-24
+
+Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3k](api.md).
+
+**Done**
+- **Two-step sign-in.** Settings → Sign-in security: an authenticator app (QR code, or the key
+  typed by hand; TOTP, SHA-1, 6 digits, 30 seconds, a code never accepted twice), security keys
+  (WebAuthn: a hardware key or the device's own sign-in) and ten single-use recovery codes, shown
+  once with copy and download. Removing a method or making new codes asks for the password.
+  At sign-in the password step leads to a code, key or recovery-code page; the step's challenge
+  is kept server-side (hashed) for five minutes and allows five wrong codes.
+- **Policy** (Settings → Sign-in, administrators): require two-step sign-in for everyone (people
+  without one set it up at their next sign-in, then see their recovery codes); password sign-in
+  for everyone or administrators only. While it is required, the last method can't be removed.
+  An administrator can reset a user's two-step sign-in from the user's page.
+- **Single sign-on.** One OpenID Connect provider (authorization code with PKCE, state, nonce;
+  the ID token checked against the issuer's published keys) and one SAML 2.0 identity provider
+  (signed assertion checked against the pasted certificate; issuer, audience, recipient,
+  `InResponseTo`, time window and replay checked; only the signed part is read). The settings
+  page shows the redirect URI, entity ID, reply URL and metadata URL to give the provider. A
+  first sign-on can create the account and put it in a chosen group. The client secret is stored
+  sealed and shown masked.
+- **SCIM 2.0** for identity providers: users (create, update, deactivate; filters on
+  `userName` and `externalId`) and groups as teams in a chosen domain. Tokens are made and
+  revoked on the Sign-in settings page and shown once.
+- An accepted invitation sends the person to sign in when two-step sign-in is required.
+
+**Libraries added** (all permissive; NOTICE.md and ADR-0001 updated): webauthn (BSD-3-Clause),
+segno (BSD-3-Clause), PyJWT (MIT), signxml (Apache-2.0), lxml (BSD-3-Clause), and their
+dependencies cbor2, pyOpenSSL, pyasn1, tsp-client. certifi (MPL-2.0) was already there.
+
+**Checks**
+- backend: 822 tests passed (39 new: 11 two-step, 23 single sign-on with a fake OpenID provider and a
+  signing SAML identity provider, including forged, unsigned, replayed and wrongly addressed
+  responses, 5 SCIM); ruff, mypy (110 files), OpenAPI `--fail-on-warn` clean; pip-audit clean
+  (the Pillow ignore as before).
+- frontend: svelte-check 0/0, eslint and prettier clean, 228 unit tests passed (3 new: base64url
+  both ways for WebAuthn).
+- browser: BROWSER_RESULT
+
 ## R3-0 Hardening: visitor address, notification choices — 2026-12-24
 
 Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`.

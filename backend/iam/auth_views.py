@@ -23,8 +23,9 @@ from rest_framework.views import APIView
 
 from core.api import request_payload, request_user
 from iam import rbac
+from iam import two_factor as tf
 from iam.builtins import add_to_administrators
-from iam.models import User
+from iam.models import SignInSettings, User
 from notifications import events as ev
 
 INVALID_CREDENTIALS = "Invalid credentials."
@@ -58,13 +59,26 @@ class LoginSerializer(serializers.Serializer):
 TokenResponse = inline_serializer(
     "TokenResponse", {"token": serializers.CharField(), "expiry": serializers.DateTimeField()}
 )
+# R3-1: either a token, or the next step: `two_factor` is "verify" (prove a second factor) or
+# "enroll" (required and none set up), with a single-use `challenge` for that step.
+LoginResponse = inline_serializer(
+    "LoginResponse",
+    {
+        "token": serializers.CharField(required=False),
+        "expiry": serializers.DateTimeField(required=False),
+        "two_factor": serializers.ChoiceField(choices=["verify", "enroll"], required=False),
+        "challenge": serializers.CharField(required=False),
+        "methods": serializers.ListField(child=serializers.CharField(), required=False),
+    },
+)
+PASSWORD_SIGN_IN_OFF = "Password sign-in is turned off for your account. Use single sign-on."  # noqa: S105 - a message
 
 
 class LoginView(APIView):
     permission_classes = (AllowAny,)
     authentication_classes = ()
 
-    @extend_schema(request=LoginSerializer, responses={200: TokenResponse}, summary="Log in (LG-01)")
+    @extend_schema(request=LoginSerializer, responses={200: LoginResponse}, summary="Log in (LG-01)")
     def post(self, request: Request) -> Response:
         ser = LoginSerializer(data=request.data)
         if not ser.is_valid():
@@ -86,6 +100,18 @@ class LoginView(APIView):
         cache.delete(key)
         if user is None:  # unreachable: ok implies a user
             raise ValidationError({"non_field_errors": [INVALID_CREDENTIALS]})
+        # R3-1: with SSO in place, an administrator may keep password sign-in for administrators.
+        policy = SignInSettings.load()
+        if policy.password_sign_in == SignInSettings.PasswordSignIn.ADMINISTRATORS and not rbac.is_admin(
+            user
+        ):
+            raise PermissionDenied(PASSWORD_SIGN_IN_OFF)
+        step = tf.step_after_password(user)
+        if step is not None:
+            body: dict[str, Any] = {"two_factor": step, "challenge": tf.new_challenge(user, step)}
+            if step == tf.VERIFY:
+                body["methods"] = tf.methods(user)
+            return Response(body)
         user.last_login = timezone.now()
         user.save(update_fields=["last_login"])
         return Response(_token_payload(user))

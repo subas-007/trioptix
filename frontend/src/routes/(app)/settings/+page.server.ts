@@ -13,7 +13,14 @@ export const load: PageServerLoad = ({ locals }) => {
 			show: true
 		},
 		{ href: '/settings/password', title: m.change_password(), body: m.settings_password_body(), show: true },
+		{ href: '/settings/security', title: m.tf_security_title(), body: m.tf_security_body(), show: true },
 		{ href: '/settings/tokens', title: m.access_tokens(), body: m.tokens_hint(), show: true },
+		{
+			href: '/settings/sign-in',
+			title: m.si_title(),
+			body: m.si_body(),
+			show: Boolean(locals.user!.is_admin)
+		},
 		{
 			href: '/settings/general',
 			title: m.settings_general(),

@@ -77,6 +77,16 @@ check them with a licence scanner before a commercial release.
 | et-xmlfile (openpyxl dependency) | MIT |
 | defusedxml (safe XML parsing of uploaded spreadsheets) | PSF-2.0 |
 | huey (background jobs: email, webhooks, daily tasks; R2-1) | MIT |
+| webauthn (security keys; R3-1) | BSD-3-Clause |
+| cbor2 (webauthn dependency) | MIT |
+| pyOpenSSL (webauthn dependency) | Apache-2.0 |
+| pyasn1, pyasn1-modules (webauthn dependencies) | BSD-2-Clause |
+| segno (QR codes for authenticator apps; R3-1) | BSD-3-Clause |
+| PyJWT (OpenID Connect ID tokens; R3-1) | MIT |
+| signxml (SAML signature checks; R3-1) | Apache-2.0 |
+| lxml (SAML XML parsing) | BSD-3-Clause |
+| tsp-client (signxml dependency) | Apache-2.0 |
+| certifi (already used through httpx; signxml dependency) | MPL-2.0, used unmodified |
 
 Used only to build the bundled libraries, not distributed: pdfplumber and pdfminer.six (MIT), pypdf
 (BSD-3-Clause), Beautiful Soup (MIT).

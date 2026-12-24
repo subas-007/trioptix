@@ -318,6 +318,54 @@ as the form.
 | Audit report | `/api/compliance-assessments/<id>/export/xlsx/`, `/export/pdf/` | Sheets (XLSX) or parts (PDF): **Summary** (from `metrics/`, the same figures as the audit page and the dashboard), **Sections** (per top-level section: requirements in scope by result, compliance), **Gaps** (requirements in scope answered non-compliant or partially compliant, each with its applied controls: status, owners and teams, ETA; "No control" when none), **Requirements** (as in R2-4). Sections and gaps count the requirements the caller may view; sheet cells are guarded against formulas |
 | X-ray | `/api/xray/?folder=<uuid>` | Quality checks over what the caller may view, optionally under one folder (`400` if not viewable). A list of `{key, count, items}`; `items` holds the first 100 as `{model, id, ref_id, name, context}`, where `model` is the object's list (so `/api/<model>/<id>/` opens it) and `context` its audit or risk assessment. Checks: `requirements_without_evidence` (in scope, compliant or partially compliant, no evidence on the requirement nor on its applied controls), `controls_without_owner` (no owner and no owner team; deprecated left out), `controls_without_eta` (undefined, to do, in progress or on hold, no ETA), `scenarios_without_treatment` (treatment open, or mitigate with no applied control). Deprecated audits and risk assessments are left out; modules turned off are left out |
 
+## 3k. Sign-in (R3-1: two-step sign-in, single sign-on, SCIM)
+
+**Two-step sign-in.** When the account has a second step, or the administrator requires one,
+`POST /api/iam/login/` answers `{"two_factor": "verify" | "enroll", "challenge": …, "methods": […]}`
+instead of a token. The challenge lasts five minutes and allows five wrong codes.
+
+| Resource | Path | Notes |
+|---|---|---|
+| Finish sign-in | `/api/iam/login/verify/` (POST, no account) | `challenge` and one of `code` (6 digits from the app), `recovery_code` (single use) or `credential` (a security key's answer). Answers the login token |
+| Security key options at sign-in | `/api/iam/login/security-key/options/` (POST) | `{"challenge": …}` → `{"options": …}` for `navigator.credentials.get` |
+| Set up at sign-in | `/api/iam/login/enroll/`, `/enroll/confirm/` (POST) | When two-step sign-in is required and the account has none. `enroll/` answers `{secret, otpauth_uri, qr_svg}` (the same secret until it is confirmed); `confirm/` takes `challenge` and `code` and answers the token plus `recovery_codes` |
+| Your second steps | `/api/iam/two-factor/` (GET) | `totp`, `recovery_codes_left`, `required`, `security_keys` [{id, name, created_at, last_used_at}] |
+| Authenticator app | `/api/iam/two-factor/totp/` | POST starts (a new secret), `confirm/` POST `{code}`; DELETE `{password}` removes it. TOTP: SHA-1, 6 digits, 30 seconds, one step either side, a code never accepted twice |
+| Recovery codes | `/api/iam/two-factor/recovery-codes/` (POST `{password}`) | Ten new codes; the old ones stop working. The first second step added also answers ten codes. Stored as digests |
+| Security keys | `/api/iam/two-factor/security-keys/` | `options/` POST → options for `navigator.credentials.create`; POST `{name, credential}` registers; `/<id>/` DELETE `{password}`. The relying party is the host of `APP_URL` |
+| Reset a user | `/api/users/<id>/reset-two-factor/` (POST, administrators) | Removes the user's app, keys and codes |
+
+With two-step sign-in required, the last method can't be removed (`400`), and an accepted
+invitation answers `{"sign_in": true}` instead of a token: the person signs in and sets one up.
+
+**Single sign-on.** One OpenID Connect provider and one SAML 2.0 identity provider, each
+turned on by an administrator. Sign-ins through them don't ask for a second step: the identity
+provider is in charge of that.
+
+| Resource | Path | Notes |
+|---|---|---|
+| Providers | `/api/iam/sso/providers/` (GET, no account) | [{kind: `oidc` \| `saml`, label}] for the sign-in page |
+| OpenID Connect | `/api/iam/sso/oidc/start/`, `/finish/` (POST, no account) | `start` `{next}` → `{url}` (authorization code with PKCE S256, state and nonce, ten minutes, single use). `finish` `{code, state}` → the token and `next`. The ID token is checked against the issuer's keys: issuer, audience, expiry, nonce; `email_verified: false` is refused. Redirect URI: `APP_URL/sso/oidc/callback` |
+| SAML | `/api/iam/sso/saml/start/` (POST), `/acs/` (POST form), `/metadata/` (GET) | `start` → `{url}` (HTTP-Redirect AuthnRequest). The identity provider posts the response to `acs/`, which redirects to `/sso/complete?code=…` (a two-minute single-use code) or `/login?sso_error=…`. The one assertion must be signed with the configured certificate; issuer, audience (the entity ID), recipient, `InResponseTo`, time window and replay are checked. Email from the configured attribute, or the NameID. Entity ID: the metadata URL |
+| Code exchange | `/api/iam/sso/exchange/` (POST `{code}`) | The token and `next` |
+| Sign-in settings | `/api/iam/sign-in-settings/` (GET, PATCH; administrators) | `require_two_factor`, `password_sign_in` (`everyone` \| `administrators`), `oidc_*` (the client secret is write-only, shown masked as `oidc_secret_set`), `saml_*`, `sso_create_users`, `sso_default_group`, `scim_team_folder`; read-only `oidc_redirect_uri`, `saml_entity_id`, `saml_acs_url`. Turning a provider on needs its fields; administrators-only password sign-in needs a provider on |
+
+With `password_sign_in` set to `administrators`, the password step answers `403` for anyone else.
+New accounts from single sign-on (`sso_create_users`) have no password and join
+`sso_default_group`.
+
+**SCIM 2.0** (for an identity provider to create, update and deactivate accounts), at
+`/api/scim/v2/` with `Authorization: Bearer scim_…`.
+
+| Resource | Path | Notes |
+|---|---|---|
+| SCIM tokens | `/api/iam/scim-tokens/` (administrators) | GET lists, POST `{name}` answers the token once (`scim_…`; a digest is kept), `/<id>/` DELETE revokes |
+| Users | `/api/scim/v2/Users` | List (`filter=userName eq "…"` or `externalId eq "…"`, `startIndex`, `count`), POST, GET, PUT, PATCH (`replace` of `active`, `name`, `externalId`…), DELETE (deactivates; nothing is deleted). New users have no password and join `sso_default_group` |
+| Groups | `/api/scim/v2/Groups` | Teams in `scim_team_folder` (else the root domain): list (`filter=displayName eq "…"`), POST, GET, PUT, PATCH (`add`/`remove`/`replace` of `members`, `displayName`), DELETE |
+| Discovery | `/api/scim/v2/ServiceProviderConfig`, `/ResourceTypes` | |
+
+Bodies are `application/scim+json`; errors use the SCIM error body.
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.
