@@ -4,6 +4,7 @@ import { message, superValidate } from 'sveltekit-superforms';
 import { zod as zod4 } from 'sveltekit-superforms/adapters/zod4';
 import { m } from '#lib/paraglide/messages.js';
 import { backend, readJson, setTokenCookie } from '#lib/server/backend.ts';
+import { resetAvailable } from '#lib/server/onboarding.ts';
 import { isNextSafe } from '#lib/utils/gates.ts';
 import { loginSchema } from './schema.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -26,7 +27,9 @@ export const load: PageServerLoad = async ({ locals, url, fetch }) => {
 	if (locals.user) redirect(303, landing(url.searchParams.get('next')));
 	return {
 		form: await superValidate(zod4(loginSchema)),
-		firstRun: await firstRunAvailable(fetch)
+		firstRun: await firstRunAvailable(fetch),
+		// R2-2: shown only where the instance sends email.
+		resetAvailable: await resetAvailable(fetch)
 	};
 };
 

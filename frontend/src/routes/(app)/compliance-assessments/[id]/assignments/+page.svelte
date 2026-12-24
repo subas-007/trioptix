@@ -113,11 +113,20 @@
 					name="assignees"
 					label={m.asg_assignees()}
 					multiple
-					required
 					bind:value={$form.assignees}
 					endpoint="/fe-api/users/"
 					toOption={(o) => ({ value: String(o.id), label: labelOf(usersDef, o) })}
 					errors={$errors.assignees as string[] | undefined}
+				/>
+				<AutocompleteSelect
+					name="teams"
+					label={m.asg_teams()}
+					multiple
+					hint={m.asg_teams_hint()}
+					bind:value={$form.teams}
+					endpoint="/fe-api/teams/?folder={data.audit.folder}"
+					toOption={(o) => ({ value: String(o.id), label: String(o.name) })}
+					errors={$errors.teams as string[] | undefined}
 				/>
 				<fieldset
 					class="flex flex-col"

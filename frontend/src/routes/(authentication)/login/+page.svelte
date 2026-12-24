@@ -45,6 +45,11 @@
 	</button>
 </form>
 
+{#if data.resetAvailable}
+	<p class="mt-6 text-center text-sm">
+		<a class="link" href="/forgot-password">{m.forgot_password_link()}</a>
+	</p>
+{/if}
 {#if data.firstRun}
 	<p class="mt-6 text-center text-sm">
 		<a class="link" href="/first-run">{m.first_run_link()}</a>

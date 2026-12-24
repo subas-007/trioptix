@@ -8,6 +8,8 @@ export interface Assignment {
 	compliance_assessment: Ref;
 	framework: Ref;
 	assignees: Ref[];
+	/** R2-2: every member of these teams is an assignee too. */
+	teams?: Ref[];
 	requirement_assessments: Ref[];
 	status: AssignmentStatus;
 	requirements_count: number;

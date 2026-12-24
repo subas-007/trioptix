@@ -33,6 +33,12 @@ export const load: PageServerLoad = ({ locals }) => {
 			show: holdsAnywhere(p, 'view_filteringlabel')
 		},
 		{
+			href: '/settings/invitations',
+			title: m.inv_title(),
+			body: m.settings_invitations_body(),
+			show: holdsAnywhere(p, 'view_invitation')
+		},
+		{
 			href: '/settings/webhooks',
 			title: m.wh_title(),
 			body: m.settings_webhooks_body(),

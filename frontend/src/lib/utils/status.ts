@@ -15,6 +15,7 @@ export const STATUS_TONES: Record<string, string> = {
 	in_prod: 'bg-success-bg text-success-fg',
 	ok: 'bg-success-bg text-success-fg',
 	delivered: 'bg-success-bg text-success-fg',
+	accepted: 'bg-success-bg text-success-fg',
 	in_progress: 'bg-info-bg text-info-fg',
 	in_review: 'bg-info-bg text-info-fg',
 	in_design: 'bg-info-bg text-info-fg',

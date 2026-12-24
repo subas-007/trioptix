@@ -242,6 +242,7 @@ export const URL_MODELS = [
 	'perimeters',
 	'users',
 	'user-groups',
+	'teams',
 	'roles',
 	'role-assignments',
 	'filtering-labels',
@@ -449,6 +450,36 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		defaultOrdering: 'name',
 		builtinReadOnly: true,
 		members: true
+	},
+	// R2-2: named sets of people used as assignees and owners; membership grants nothing alone.
+	teams: {
+		urlModel: 'teams',
+		endpoint: 'teams',
+		model: 'team',
+		singular: () => m.model_team(),
+		plural: () => m.model_team_plural(),
+		nameField: 'name',
+		columns: [
+			{ field: 'name', label: () => m.f_name(), sort: 'name' },
+			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
+			{ field: 'members', label: () => m.f_members(), kind: 'm2m' }
+		],
+		detail: [
+			{ field: 'name', label: () => m.f_name() },
+			{ field: 'description', label: () => m.f_description() },
+			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
+			{ field: 'members', label: () => m.f_members(), kind: 'm2m' },
+			created
+		],
+		fields: [
+			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
+			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
+			domainField,
+			{ name: 'members', label: () => m.f_members(), kind: 'm2m', target: 'users' }
+		],
+		filters: [domainFilter, { field: 'members', label: () => m.f_members(), kind: 'fk', target: 'users' }],
+		search: true,
+		defaultOrdering: 'name'
 	},
 	roles: {
 		urlModel: 'roles',
@@ -874,6 +905,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			{ field: 'cost', label: () => m.f_cost(), kind: 'cost' },
 			{ field: 'link', label: () => m.f_link(), kind: 'link' },
 			{ field: 'owner', label: () => m.f_owner(), kind: 'm2m' },
+			{ field: 'owner_teams', label: () => m.f_owner_teams(), kind: 'm2m' },
 			{ field: 'evidences', label: () => m.f_evidences(), kind: 'm2m' },
 			{ field: 'filtering_labels', label: () => m.f_filtering_labels(), kind: 'm2m' },
 			{ field: 'observation', label: () => m.f_observation() },
@@ -925,6 +957,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			},
 			{ name: 'link', label: () => m.f_link(), kind: 'text', maxLength: 2048, hint: () => m.hint_link() },
 			{ name: 'owner', label: () => m.f_owner(), kind: 'm2m', target: 'users' },
+			{ name: 'owner_teams', label: () => m.f_owner_teams(), kind: 'm2m', target: 'teams' },
 			{ name: 'evidences', label: () => m.f_evidences(), kind: 'm2m', target: 'evidences' },
 			{
 				name: 'filtering_labels',

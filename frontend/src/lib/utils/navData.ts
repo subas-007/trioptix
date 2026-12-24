@@ -161,6 +161,8 @@ export const NAV: NavGroup[] = [
 			{ href: '/perimeters', label: () => m.nav_perimeters(), model: 'perimeter' },
 			{ href: '/users', label: () => m.nav_users(), model: 'user', also: 'view_usergroup' },
 			{ href: '/user-groups', label: () => m.nav_user_groups(), model: 'usergroup' },
+			{ href: '/teams', label: () => m.nav_teams(), model: 'team' },
+			{ href: '/settings/invitations', label: () => m.nav_invitations(), model: 'invitation' },
 			{ href: '/role-assignments', label: () => m.nav_role_assignments(), model: 'roleassignment' },
 			{ href: '/roles', label: () => m.nav_roles(), model: 'role' },
 			{
