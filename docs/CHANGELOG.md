@@ -43,7 +43,9 @@ Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3q](api.
   `--fail-on-warn` clean.
 - frontend: svelte-check 0/0, eslint and prettier clean, 262 unit tests passed (4 new: the
   conversation sent, and error text).
-- browser: BROWSER_RESULT_R37
+- browser: UAT 131 passed, 2 skipped. E2E 37 passed, with flow23 (the assistant off, switched
+  on with a key, the notice; no question is sent). The first run found the assistant's text
+  replacing two strings of the auditor pre-read panel (shared `as_` keys), fixed in 484bbee.
 
 ## R3-6 Library builder — 2026-12-24
 
