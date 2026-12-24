@@ -118,6 +118,10 @@ def _send(
         if kind in (hook.events or []):
             delivery = WebhookDelivery.objects.create(webhook=hook, event=kind, payload=data)
             tasks.deliver_webhook(str(delivery.pk))
+    from notifications import kafka
+
+    if kafka.configured():
+        tasks.publish_event(kind, data)
 
 
 def _absolute(link: str) -> str:

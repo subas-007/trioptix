@@ -468,6 +468,30 @@ A published draft is the same library as its YAML uploaded: the same checks and 
 When the library is loaded, the new version is applied with R2-5's update
 (`POST /api/stored-libraries/<id>/update/`), which keeps audit results.
 
+## 3q. AI assistant, MCP server and Kafka (R3-7)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Status | `GET /api/assistant/` | Anyone signed in: `available` (on and with a key), `model`, `notice` (what is sent to the provider), `can_configure` |
+| Settings | `GET`, `PATCH /api/assistant/settings/` | Administrators: `enabled`, `model` (`claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2`), `effort` (`low`, `medium`, `high`), `api_key` (write-only; `""` removes it). Read-only `api_key_set`: the last 4 characters at most |
+| Ask | `POST /api/assistant/chat/` | `{"messages": [{"role": "user"\|"assistant", "content": "…"}]}`: 1 to 20 turns that alternate, start and end with a question, 4000 characters each. Answers `{reply, stop_reason, sources: [{id, ref_id, name, link}], tools_used}`. `503` when off, `502` when the provider fails (the message says why). 30 questions a minute per person |
+
+The assistant runs the Messages API with two read-only tools, `search_records` and `get_record`,
+each one the list's own viewset as the person asking. It sees what they may see, with the modules
+that are on, and there is no tool that writes. Nothing is kept: the browser sends the text of the
+conversation with each question. The API key is sealed at rest like the integration secrets
+(`INTEGRATIONS_KEY`).
+
+**MCP server.** `tools/mcp-server` is a separate program: see its README. It calls this API with
+a personal access token and adds nothing to it.
+
+**Kafka.** With `KAFKA_BOOTSTRAP_SERVERS` set, every event that can go to a webhook is also
+published to `KAFKA_TOPIC` (default `trioptix.events`) by the worker. The value is the webhook's
+JSON body, byte for byte, and the key is the event kind. A broker failure is logged, and the event
+is not retried. Settings: `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`, `KAFKA_USERNAME`,
+`KAFKA_PASSWORD`, `KAFKA_TIMEOUT_SECONDS`. `docker compose --profile kafka up -d` starts a local
+broker for checks by hand.
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.

@@ -1,5 +1,50 @@
 # Changelog
 
+## R3-7 MCP server, AI assistant, Kafka — 2026-12-25
+
+Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3q](api.md).
+
+**Done**
+- **MCP server.** `tools/mcp-server`: a separate program on the official MCP Python SDK, over
+  stdio or streamable HTTP. It reaches Trioptix with one person's personal access token. Its tools
+  are search, get, dashboard, X-ray, create and update an applied control, and link evidence to a
+  control. The read tools are marked read-only. The README shows Claude Desktop and Claude Code
+  set-ups.
+- **AI assistant.** Overview → Assistant answers questions about the records the person may see,
+  and links the records it cites. It is off until an administrator switches it on and gives it
+  an Anthropic API key in Settings → AI assistant, where they also choose the model and effort.
+  The page always says that questions and the records read are sent to the provider.
+- **Kafka.** With `KAFKA_BOOTSTRAP_SERVERS` set, every webhook event is also published to a topic
+  by the worker, with the webhook's body. The compose profile `kafka` gives a local broker.
+
+**Decided**
+- The assistant's loop runs in Trioptix, on the Messages API, not as a hosted agent. Its tools
+  must run inside Trioptix under the person's own access rules. A self-hosted install should not
+  keep conversations with a hosted service, and nothing is stored here either.
+- Two read-only tools only (search and read one record), each the list's own viewset as the asker.
+  A record out of scope and a missing record give the same answer. A question takes at most 8
+  tool rounds.
+- Default model Claude Opus 5.5 at medium effort, with the provider's refusal fallback on the
+  models that offer it. The administrator can choose Sonnet 5.5, Haiku 5.5 or Fable 5.2.
+- The API key is sealed at rest like the integration secrets and never shown again. Settings are
+  for administrators only.
+- The MCP server's tool logic imports nothing from MCP, so the backend suite runs it against the
+  real API with a real token.
+- Kafka publishing is best effort: a broker failure is logged and not retried, as the webhook
+  deliveries keep their own retries.
+
+**Checks**
+- backend: 881 passed (14 new: an event reaches the topic with the webhook's body, nothing
+  without Kafka, a broker failure is not raised; the assistant is off until a key is set, the key
+  is sealed and masked, it reads only the asker's scope, a write is refused and changes nothing,
+  the request to the model, a refusal and refused conversations, a module switched off; the MCP
+  tools against the API with a token: scope for search and get, dashboard and X-ray, writes under
+  the same rules, linking evidence, a revoked token). ruff, mypy (145 files) and OpenAPI
+  `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint and prettier clean, 262 unit tests passed (4 new: the
+  conversation sent, and error text).
+- browser: BROWSER_RESULT_R37
+
 ## R3-6 Library builder — 2026-12-24
 
 Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3p](api.md).
@@ -30,7 +75,8 @@ Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3p](api.
   and OpenAPI `--fail-on-warn` clean.
 - frontend: svelte-check 0/0, eslint and prettier clean, 258 unit tests passed (6 new: the tree
   operations, URNs, the default matrix, and leaving out empty text).
-- browser: BROWSER_RESULT_R36
+- browser: UAT 131 passed, 2 skipped. E2E 36 passed, flow21 and flow22 included. flow22's first
+  run found the editor's run-time error on a new requirement's details (fixed in 90d6b18).
 
 ## R3-5 Custom metrics, Power BI feeds — 2026-12-24
 

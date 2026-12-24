@@ -46,6 +46,12 @@ export const load: PageServerLoad = ({ locals }) => {
 			show: holdsAnywhere(p, 'view_invitation')
 		},
 		{
+			href: '/settings/assistant',
+			title: m.as_settings_title(),
+			body: m.as_settings_body(),
+			show: holdsAnywhere(p, 'view_assistantsettings')
+		},
+		{
 			href: '/settings/webhooks',
 			title: m.wh_title(),
 			body: m.settings_webhooks_body(),

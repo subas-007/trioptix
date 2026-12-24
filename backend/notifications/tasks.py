@@ -124,6 +124,14 @@ def deliver_webhook(delivery_id: str) -> str:
     return delivery.status
 
 
+@db_task()
+def publish_event(kind: str, payload: dict[str, Any]) -> bool:
+    """R3-7: the event on the Kafka topic (notifications/kafka.py)."""
+    from notifications import kafka
+
+    return kafka.publish(kind, payload)
+
+
 # --- Daily jobs ------------------------------------------------------------------------------------
 
 

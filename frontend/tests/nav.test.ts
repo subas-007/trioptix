@@ -45,6 +45,7 @@ describe('navData', () => {
 			'/analytics',
 			'/calendar',
 			'/xray',
+			'/assistant',
 			'/my-assignments',
 			'/folders',
 			'/perimeters',
@@ -61,6 +62,7 @@ describe('navData', () => {
 			'/analytics',
 			'/calendar',
 			'/xray',
+			'/assistant',
 			'/my-assignments',
 			'/folders',
 			'/perimeters'
@@ -107,6 +109,7 @@ describe('navData', () => {
 			'/analytics',
 			'/calendar',
 			'/xray',
+			'/assistant',
 			'/my-assignments'
 		]);
 	});

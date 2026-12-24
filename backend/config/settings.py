@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "resilience",
     "ebios",
     "reporting",
+    "assistant",
     "huey.contrib.djhuey",
     "notifications",
     "governance",
@@ -256,3 +257,11 @@ DEFAULT_FROM_EMAIL = env_str("DEFAULT_FROM_EMAIL", "grc@localhost")
 # Webhook deliveries: attempts in all, and the first wait before a retry (doubled each time).
 WEBHOOK_ATTEMPTS = env_int("WEBHOOK_ATTEMPTS", 4)
 WEBHOOK_RETRY_SECONDS = env_int("WEBHOOK_RETRY_SECONDS", 30)
+# R3-7: Kafka. Set the servers to publish every webhook event to the topic as well.
+KAFKA_BOOTSTRAP_SERVERS = env_str("KAFKA_BOOTSTRAP_SERVERS")
+KAFKA_TOPIC = env_str("KAFKA_TOPIC", "trioptix.events")
+KAFKA_SECURITY_PROTOCOL = env_str("KAFKA_SECURITY_PROTOCOL", "PLAINTEXT")
+KAFKA_SASL_MECHANISM = env_str("KAFKA_SASL_MECHANISM")
+KAFKA_USERNAME = env_str("KAFKA_USERNAME")
+KAFKA_PASSWORD = env_str("KAFKA_PASSWORD")
+KAFKA_TIMEOUT_SECONDS = env_int("KAFKA_TIMEOUT_SECONDS", 10)

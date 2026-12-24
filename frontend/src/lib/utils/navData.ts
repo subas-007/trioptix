@@ -38,6 +38,7 @@ export const NAV: NavGroup[] = [
 			{ href: '/metrics', label: () => m.nav_metrics(), model: 'metric' },
 			{ href: '/calendar', label: () => m.nav_calendar() },
 			{ href: '/xray', label: () => m.nav_xray() },
+			{ href: '/assistant', label: () => m.nav_assistant() },
 			// FR-ASG-10: everyone may be an assignee; auditees see only this (Spec §11.1).
 			{ href: '/my-assignments', label: () => m.nav_my_assignments(), everyone: true, flag: 'compliance' }
 		]

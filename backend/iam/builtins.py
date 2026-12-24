@@ -235,6 +235,8 @@ MATRIX: dict[str, dict[str, str]] = {
         READER: "V",
         AUDITEE: "V",
     },
+    # R3-7: the assistant's settings hold the provider API key: administrators only.
+    "assistantsettings": {ADMINISTRATOR: "VC"},
     "globalsettings": {
         ADMINISTRATOR: "VC",
         DOMAIN_MANAGER: "V",

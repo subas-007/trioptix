@@ -4,6 +4,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny
 from rest_framework.routers import DefaultRouter
 
+from assistant.views import AssistantChatView, AssistantSettingsView, AssistantStatusView
 from core.analytics_views import (
     AnalyticsOverviewView,
     ClockView,
@@ -244,6 +245,9 @@ urlpatterns = [
     path("audit-share/file/", AuditShareFileView.as_view(), name="audit-share-file"),
     path("calendar/", CalendarView.as_view(), name="calendar"),
     path("xray/", XRayView.as_view(), name="xray"),
+    path("assistant/", AssistantStatusView.as_view(), name="assistant-status"),
+    path("assistant/settings/", AssistantSettingsView.as_view(), name="assistant-settings"),
+    path("assistant/chat/", AssistantChatView.as_view(), name="assistant-chat"),
     path("settings/global/", GlobalSettingsView.as_view(), name="settings-global"),
     path("settings/feature-flags/", FeatureFlagsView.as_view(), name="settings-feature-flags"),
     path("audit-log/", AuditLogView.as_view(), name="audit-log"),
