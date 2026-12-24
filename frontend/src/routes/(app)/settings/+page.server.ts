@@ -47,8 +47,8 @@ export const load: PageServerLoad = ({ locals }) => {
 		},
 		{
 			href: '/settings/assistant',
-			title: m.as_settings_title(),
-			body: m.as_settings_body(),
+			title: m.ai_settings_title(),
+			body: m.ai_settings_body(),
 			show: holdsAnywhere(p, 'view_assistantsettings')
 		},
 		{

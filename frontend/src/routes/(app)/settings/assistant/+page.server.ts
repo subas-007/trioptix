@@ -20,8 +20,8 @@ export const load: PageServerLoad = async (event) => {
 	const settings = await getJson<AssistantSettings>(event, '/assistant/settings/');
 	return {
 		settings,
-		title: m.as_settings_title(),
-		crumbs: [{ label: m.settings_title(), href: '/settings' }, { label: m.as_settings_title() }]
+		title: m.ai_settings_title(),
+		crumbs: [{ label: m.settings_title(), href: '/settings' }, { label: m.ai_settings_title() }]
 	};
 };
 

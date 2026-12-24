@@ -30,11 +30,11 @@
 				const body = json as { reply: string; sources: Source[] };
 				turns.push({ role: 'assistant', content: body.reply, sources: body.sources });
 			} else {
-				const reasons = reasonOf(json, m.as_failed());
+				const reasons = reasonOf(json, m.ai_failed());
 				turns.push({ role: 'assistant', content: reasons.join(' '), failed: true });
 			}
 		} catch {
-			turns.push({ role: 'assistant', content: m.as_failed(), failed: true });
+			turns.push({ role: 'assistant', content: m.ai_failed(), failed: true });
 		} finally {
 			asking = false;
 			await scrollDown();
@@ -66,18 +66,18 @@
 
 	{#if !data.status.available}
 		<section class="card p-6" aria-labelledby="as-off">
-			<h2 id="as-off" class="text-base font-semibold text-text">{m.as_off_title()}</h2>
+			<h2 id="as-off" class="text-base font-semibold text-text">{m.ai_off_title()}</h2>
 			<p class="mt-1 text-sm text-text-muted">
-				{data.status.can_configure ? m.as_off_admin() : m.as_off_body()}
+				{data.status.can_configure ? m.ai_off_admin() : m.ai_off_body()}
 			</p>
 			{#if data.status.can_configure}
-				<a class="btn-primary mt-4 inline-flex" href="/settings/assistant">{m.as_settings_title()}</a>
+				<a class="btn-primary mt-4 inline-flex" href="/settings/assistant">{m.ai_settings_title()}</a>
 			{/if}
 		</section>
 	{:else}
 		<section class="card flex flex-col" aria-labelledby="as-conversation">
 			<div class="flex items-center gap-3 border-b border-border px-4 py-3">
-				<h2 id="as-conversation" class="flex-1 text-base font-semibold text-text">{m.as_conversation()}</h2>
+				<h2 id="as-conversation" class="flex-1 text-base font-semibold text-text">{m.ai_conversation()}</h2>
 				{#if turns.length}
 					<button
 						type="button"
@@ -87,7 +87,7 @@
 							turns = [];
 						}}
 					>
-						{m.as_clear()}
+						{m.ai_clear()}
 					</button>
 				{/if}
 			</div>
@@ -96,7 +96,7 @@
 					{#each turns as turn, i (i)}
 						<li class={['flex flex-col gap-1', turn.role === 'user' ? 'items-end' : 'items-start']}>
 							<span class="text-xs text-text-muted">
-								{turn.role === 'user' ? m.as_you() : m.as_assistant()}
+								{turn.role === 'user' ? m.ai_you() : m.ai_assistant()}
 							</span>
 							<div
 								class={[
@@ -111,7 +111,7 @@
 								{turn.content}
 							</div>
 							{#if turn.sources?.length}
-								<ul class="flex flex-wrap gap-x-3 gap-y-1 text-xs" aria-label={m.as_sources()}>
+								<ul class="flex flex-wrap gap-x-3 gap-y-1 text-xs" aria-label={m.ai_sources()}>
 									{#each turn.sources as source (source.id)}
 										<li>
 											<a class="link" href={source.link}>
@@ -124,15 +124,15 @@
 						</li>
 					{/each}
 					{#if asking}
-						<li class="text-sm text-text-muted" role="status">{m.as_thinking()}</li>
+						<li class="text-sm text-text-muted" role="status">{m.ai_thinking()}</li>
 					{/if}
 				</ol>
 			{:else}
-				<p class="px-4 py-6 text-sm text-text-muted">{m.as_empty()}</p>
+				<p class="px-4 py-6 text-sm text-text-muted">{m.ai_empty()}</p>
 			{/if}
 			<form class="flex items-end gap-2 border-t border-border p-4" onsubmit={ask}>
 				<div class="flex-1">
-					<label class="label" for="as-question">{m.as_question()}</label>
+					<label class="label" for="as-question">{m.ai_question()}</label>
 					<textarea
 						id="as-question"
 						bind:this={input}
@@ -140,12 +140,12 @@
 						class="input h-auto min-h-16 py-2"
 						rows="2"
 						maxlength={MAX_CHARS}
-						placeholder={m.as_placeholder()}
+						placeholder={m.ai_placeholder()}
 						onkeydown={onKey}
 						disabled={asking}></textarea>
 				</div>
 				<button type="submit" class="btn-primary mb-0.5" disabled={asking || !question.trim()}>
-					<Send aria-hidden="true" class="size-4" />{m.as_send()}
+					<Send aria-hidden="true" class="size-4" />{m.ai_send()}
 				</button>
 			</form>
 		</section>

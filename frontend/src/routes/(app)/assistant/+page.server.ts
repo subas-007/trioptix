@@ -6,5 +6,5 @@ import type { PageServerLoad } from './$types';
 /** R3-7: the assistant. The conversation lives in the page; each question goes to the API. */
 export const load: PageServerLoad = async (event) => {
 	const status = await getJson<AssistantStatus>(event, '/assistant/');
-	return { status, title: m.as_title() };
+	return { status, title: m.ai_title() };
 };

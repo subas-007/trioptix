@@ -17,14 +17,14 @@
 		{ value: 'claude-fable-5-2', label: 'Claude Fable 5.2' }
 	];
 	const EFFORTS = $derived([
-		{ value: 'low', label: m.as_effort_low() },
-		{ value: 'medium', label: m.as_effort_medium() },
-		{ value: 'high', label: m.as_effort_high() }
+		{ value: 'low', label: m.ai_effort_low() },
+		{ value: 'medium', label: m.ai_effort_medium() },
+		{ value: 'high', label: m.ai_effort_high() }
 	]);
 </script>
 
 <section class="card max-w-2xl p-6">
-	<p class="mb-4 text-sm text-text-muted">{m.as_settings_body()}</p>
+	<p class="mb-4 text-sm text-text-muted">{m.ai_settings_body()}</p>
 	<form
 		method="POST"
 		class="flex flex-col gap-4"
@@ -40,29 +40,29 @@
 		{#if form?.errors?.length}<ErrorBanner messages={form.errors} />{/if}
 		<Checkbox
 			name="enabled"
-			label={m.as_enabled()}
-			hint={m.as_enabled_hint()}
+			label={m.ai_enabled()}
+			hint={m.ai_enabled_hint()}
 			checked={data.settings.enabled}
 		/>
-		<Select name="model" label={m.as_model()} options={MODELS} value={data.settings.model} />
+		<Select name="model" label={m.ai_model()} options={MODELS} value={data.settings.model} />
 		<Select
 			name="effort"
-			label={m.as_effort()}
-			hint={m.as_effort_hint()}
+			label={m.ai_effort()}
+			hint={m.ai_effort_hint()}
 			options={EFFORTS}
 			value={data.settings.effort}
 		/>
 		<TextField
 			name="api_key"
 			type="password"
-			label={m.as_api_key()}
+			label={m.ai_api_key()}
 			autocomplete="off"
 			hint={data.settings.api_key_set
-				? m.as_api_key_set({ key: data.settings.api_key_set })
-				: m.as_api_key_hint()}
+				? m.ai_api_key_set({ key: data.settings.api_key_set })
+				: m.ai_api_key_hint()}
 		/>
 		{#if data.settings.api_key_set}
-			<Checkbox name="remove_key" label={m.as_remove_key()} />
+			<Checkbox name="remove_key" label={m.ai_remove_key()} />
 		{/if}
 		<div class="flex justify-end">
 			<button type="submit" class="btn-primary" disabled={saving}>{saving ? m.saving() : m.save()}</button>
