@@ -8,7 +8,7 @@ test.describe.configure({ mode: 'serial' });
 function focused(page: Page) {
 	return page.evaluate(() => {
 		const el = document.activeElement as HTMLElement | null;
-		if (!el) return { name: '', tag: '', visible: false, inDialog: false };
+		if (!el) return { name: '', tag: '', visible: false, inDialog: false, inDrawer: false };
 		const style = getComputedStyle(el);
 		const ring = style.outlineStyle !== 'none' && style.outlineWidth !== '0px';
 		const shadow = style.boxShadow !== 'none';
@@ -23,7 +23,8 @@ function focused(page: Page) {
 				.trim(),
 			tag: el.tagName.toLowerCase(),
 			visible: el.matches(':focus-visible') && (ring || shadow),
-			inDialog: Boolean(el.closest('[role="dialog"]'))
+			inDialog: Boolean(el.closest('[role="dialog"]')),
+			inDrawer: Boolean(el.closest('section[data-drawer]'))
 		};
 	});
 }
@@ -75,22 +76,26 @@ test('UAT-A11Y-01 Keyboard-only audit flow', async ({ page }) => {
 	steps.push('ArrowRight → Non compliant, Ctrl+S → "Changes saved."');
 	steps.push(`${await tabTo(page, /^Create control from gap$/)} Tab → Create control from gap`);
 	await page.keyboard.press('Enter');
-	await expect(page.getByRole('dialog')).toBeVisible();
-	for (let i = 0; i < 12; i++) {
+	// Release 2: the form opens inline under the page (no dialog), with focus on its first field.
+	const drawer = page.locator('section[data-drawer]');
+	await expect(drawer).toBeVisible();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	expect((await focused(page)).inDrawer, 'focus moves into the inline form').toBe(true);
+	for (let i = 0; i < 3; i++) {
 		await page.keyboard.press('Tab');
-		expect((await focused(page)).inDialog, `Tab ${i + 1} stays in the dialog`).toBe(true);
+		expect((await focused(page)).inDrawer, `Tab ${i + 1} walks the form's fields`).toBe(true);
 	}
-	// Esc closes the innermost layer first: an open option list (combobox pattern), then the dialog.
+	// Esc closes the innermost layer first: an open option list (combobox pattern), then the form.
 	let presses = 0;
-	while ((await page.getByRole('dialog').count()) > 0 && presses < 3) {
+	while ((await drawer.count()) > 0 && presses < 3) {
 		await page.keyboard.press('Escape');
 		presses++;
-		await page.waitForTimeout(200);
+		await page.waitForTimeout(400);
 	}
-	await expect(page.getByRole('dialog')).toBeHidden();
+	await expect(drawer).toBeHidden();
 	expect((await focused(page)).name).toBe('Create control from gap');
 	steps.push(
-		`12 Tabs stay inside the dialog; Esc (${presses}×: an open option list first) closes it and focus returns to its button`
+		`the form opens inline with focus on its first field; Tab walks its fields; Esc (${presses}×: an open option list first) closes it and focus returns to its button`
 	);
 	evidence(steps.join('; ') + '. A focus ring was visible at every stop.');
 });

@@ -12,8 +12,9 @@
 	import Select from '#lib/components/fields/Select.svelte';
 	import TextArea from '#lib/components/fields/TextArea.svelte';
 	import AutocompleteSelect from '#lib/components/fields/AutocompleteSelect.svelte';
-	import GapControlModal from '#lib/components/Modals/GapControlModal.svelte';
-	import ModalFrame from '#lib/components/Modals/ModalFrame.svelte';
+	import GapControlForm from '#lib/components/GapControlForm.svelte';
+	import InlineDrawer from '#lib/components/InlineDrawer.svelte';
+	import { closeDrawer, drawers, toggleDrawer } from '#lib/utils/drawers.svelte.ts';
 	import EvidenceUploadForm from '#lib/components/EvidenceUploadForm.svelte';
 	import { getModel, labelOf } from '#lib/utils/crud.ts';
 	import type { GapMessage } from '#lib/utils/gap.ts';
@@ -46,8 +47,8 @@
 	const resultLabel = $derived(data.results.find((r) => r.value === data.ra.result)?.label ?? '');
 	const controlsDef = getModel('applied-controls')!;
 	const evidencesDef = getModel('evidences')!;
-	let gapOpen = $state(false);
-	let uploadOpen = $state(false);
+	const GAP = 'gap-drawer';
+	const UPLOAD = 'upload-drawer';
 	let uploaded = $state<Record<string, string>>({});
 	const evidenceRefs = $derived({
 		...Object.fromEntries(data.evidences.map((e) => [e.id, e.str])),
@@ -58,7 +59,7 @@
 	);
 
 	function onUploaded(saved: { id: string; str: string }) {
-		uploadOpen = false;
+		closeDrawer(UPLOAD);
 		// Already linked by the API; keep it in the form so a later save does not unlink it.
 		if (saved.id && !$form.evidences.includes(saved.id)) {
 			uploaded = { ...uploaded, [saved.id]: saved.str || saved.id };
@@ -241,7 +242,13 @@
 					{/if}
 					{#if canChange && rights.create_control && isGap}
 						<div>
-							<button type="button" class="btn-secondary" onclick={() => (gapOpen = true)}>
+							<button
+								type="button"
+								class="btn-secondary"
+								aria-expanded={drawers.active === GAP}
+								aria-controls={GAP}
+								onclick={() => toggleDrawer(GAP)}
+							>
 								{m.gap_open()}
 							</button>
 						</div>
@@ -270,7 +277,13 @@
 					{/if}
 					{#if canChange && rights.upload_evidence}
 						<div>
-							<button type="button" class="btn-secondary" onclick={() => (uploadOpen = true)}>
+							<button
+								type="button"
+								class="btn-secondary"
+								aria-expanded={drawers.active === UPLOAD}
+								aria-controls={UPLOAD}
+								onclick={() => toggleDrawer(UPLOAD)}
+							>
 								{m.ca_upload_evidence()}
 							</button>
 						</div>
@@ -305,30 +318,45 @@
 					</div>
 				{/if}
 			</form>
+			<!-- Outside the answer form (forms do not nest); each pushes the page down below it. -->
+			{#if rights.create_control}
+				<InlineDrawer id={GAP} framed class="mt-6" title={m.gap_title()} description={m.gap_body()}>
+					{#snippet children({ close })}
+						<GapControlForm
+							data={data.gapForm}
+							action="?/gap"
+							priorities={data.priorities}
+							oncancel={close}
+							onsaved={(msg) => {
+								close();
+								onGapSaved(msg);
+							}}
+						/>
+					{/snippet}
+				</InlineDrawer>
+			{/if}
+			{#if rights.upload_evidence}
+				<InlineDrawer
+					id={UPLOAD}
+					framed
+					class="mt-6"
+					title={m.ca_upload_evidence()}
+					description={m.ca_upload_evidence_body()}
+				>
+					{#snippet children({ close })}
+						<EvidenceUploadForm
+							action="?/upload"
+							withName
+							errors={uploadErrors}
+							submitLabel={m.evidence_upload_submit()}
+							onuploaded={onUploaded}
+							oncancel={close}
+							invalidate={false}
+							sticky
+						/>
+					{/snippet}
+				</InlineDrawer>
+			{/if}
 		</section>
 	{/if}
 </div>
-
-{#if rights.upload_evidence}
-	<ModalFrame bind:open={uploadOpen} title={m.ca_upload_evidence()} description={m.ca_upload_evidence_body()}>
-		<EvidenceUploadForm
-			action="?/upload"
-			withName
-			errors={uploadErrors}
-			submitLabel={m.evidence_upload_submit()}
-			onuploaded={onUploaded}
-			oncancel={() => (uploadOpen = false)}
-			invalidate={false}
-		/>
-	</ModalFrame>
-{/if}
-
-{#if rights.create_control}
-	<GapControlModal
-		bind:open={gapOpen}
-		data={data.gapForm}
-		action="?/gap"
-		priorities={data.priorities}
-		onsaved={onGapSaved}
-	/>
-{/if}

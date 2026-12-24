@@ -6,12 +6,15 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { formFields, getModel, labelOf, type FieldDef, type UrlModel } from '#lib/utils/crud.ts';
 	import { isShown, schemaFor } from '#lib/utils/schema.ts';
+	import { applySchema, type FormSchema } from '#lib/utils/formSchema.ts';
+	import { fieldGuide } from '#lib/utils/fieldHelp.ts';
 	import type { Choice } from '#lib/types.ts';
 	import ErrorBanner from './ErrorBanner.svelte';
 	import AutocompleteSelect from './fields/AutocompleteSelect.svelte';
 	import Checkbox from './fields/Checkbox.svelte';
 	import DateField from './fields/DateField.svelte';
 	import NumberField from './fields/NumberField.svelte';
+	import EvidenceRefsField from './fields/EvidenceRefsField.svelte';
 	import ReferencesField from './fields/ReferencesField.svelte';
 	import Select from './fields/Select.svelte';
 	import TextArea from './fields/TextArea.svelte';
@@ -29,7 +32,9 @@
 		refs = {},
 		permissionOptions = [],
 		oncancel,
-		onsaved
+		onsaved,
+		sticky = false,
+		schema = null
 	}: {
 		urlModel: UrlModel;
 		mode: 'create' | 'edit';
@@ -40,16 +45,20 @@
 		permissionOptions?: Choice[];
 		oncancel?: () => void;
 		onsaved?: (msg: Msg) => void;
+		/** Inline drawers: Save and Cancel stay at the bottom of the screen while the form scrolls. */
+		sticky?: boolean;
+		/** The module's form definition (release 2): labels, order, rules, custom fields. */
+		schema?: FormSchema | null;
 	} = $props();
 
-	const def = $derived(getModel(urlModel)!);
+	const def = $derived(applySchema(getModel(urlModel)!, schema));
 	const fields = $derived(formFields(def, mode));
 
 	// The form is created once per mounted component; the parent remounts it for another model.
 	// svelte-ignore state_referenced_locally
 	const { form, errors, message, enhance, submitting } = superForm(data, {
 		// svelte-ignore state_referenced_locally
-		validators: zod4Client(schemaFor(getModel(urlModel)!, mode)),
+		validators: zod4Client(schemaFor(applySchema(getModel(urlModel)!, schema), mode)),
 		dataType: 'form',
 		resetForm: mode === 'create',
 		invalidateAll: true,
@@ -97,7 +106,7 @@
 	}
 
 	/** Two columns (UI review): short fields side by side; long text, lists and explained fields across. */
-	const WIDE_KINDS = new Set(['textarea', 'm2m', 'codenames', 'references']);
+	const WIDE_KINDS = new Set(['textarea', 'm2m', 'codenames', 'references', 'evidenceRefs', 'multiselect']);
 	function fieldSpan(field: FieldDef): string {
 		return WIDE_KINDS.has(field.kind ?? '') || field.hint ? 'sm:col-span-2' : '';
 	}
@@ -124,16 +133,19 @@
 						bind:value={$form[field.name]}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
+						guide={fieldGuide(field)}
 						required={field.required}
+						placeholder={field.placeholder}
 					/>
 				{:else if field.kind === 'select'}
 					<Select
 						name={field.name}
 						label={field.label()}
 						bind:value={$form[field.name]}
-						options={choices[field.choices ?? ''] ?? []}
+						options={field.options ?? choices[field.choices ?? ''] ?? []}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
+						guide={fieldGuide(field)}
 						required={field.required}
 					/>
 				{:else if field.kind === 'checkbox'}
@@ -151,6 +163,7 @@
 						bind:value={$form[field.name] as string}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
+						guide={fieldGuide(field)}
 						required={field.required}
 					/>
 				{:else if field.kind === 'number'}
@@ -160,14 +173,27 @@
 						bind:value={$form[field.name] as number}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
+						guide={fieldGuide(field)}
 						required={field.required}
-						min={field.shape === 'hours' ? 0 : undefined}
+						min={field.shape === 'hours' ? 0 : field.rule?.min}
+						max={field.rule?.max}
+						step="any"
+						placeholder={field.placeholder}
 					/>
 				{:else if field.kind === 'references'}
 					<ReferencesField
 						name={field.name}
 						label={field.label()}
 						bind:value={$form[field.name] as string}
+						errors={fieldErrors(field.name)}
+						hint={field.hint?.()}
+					/>
+				{:else if field.kind === 'evidenceRefs'}
+					<EvidenceRefsField
+						name={field.name}
+						label={field.label()}
+						bind:value={$form[field.name] as string}
+						options={choices[field.choices ?? ''] ?? []}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
 					/>
@@ -183,6 +209,19 @@
 						{refs}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
+						guide={fieldGuide(field)}
+						required={field.required}
+					/>
+				{:else if field.kind === 'multiselect'}
+					<AutocompleteSelect
+						name={field.name}
+						label={field.label()}
+						multiple
+						bind:value={$form[field.name]}
+						options={field.options ?? []}
+						errors={fieldErrors(field.name)}
+						hint={field.hint?.()}
+						guide={fieldGuide(field)}
 						required={field.required}
 					/>
 				{:else if field.kind === 'codenames'}
@@ -194,13 +233,21 @@
 						options={permissionOptions}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
+						guide={fieldGuide(field)}
 						required={field.required}
 					/>
 				{:else}
 					<TextField
 						name={field.name}
 						label={field.label()}
-						type={field.kind === 'email' ? 'email' : field.kind === 'password' ? 'password' : 'text'}
+						type={field.kind === 'email'
+							? 'email'
+							: field.kind === 'password'
+								? 'password'
+								: field.kind === 'url'
+									? 'url'
+									: 'text'}
+						placeholder={field.placeholder ?? (field.kind === 'url' ? 'https://' : undefined)}
 						autocomplete={field.kind === 'password'
 							? 'new-password'
 							: field.kind === 'email'
@@ -210,13 +257,21 @@
 						bind:value={$form[field.name]}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
+						guide={fieldGuide(field)}
 						required={field.required}
 					/>
 				{/if}
 			</div>{/if}
 	{/each}
 
-	<div class="flex justify-end gap-2 pt-2 sm:col-span-2">
+	<div
+		class={[
+			'flex justify-end gap-2 sm:col-span-2',
+			sticky
+				? 'sticky bottom-0 z-10 -mx-4 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6'
+				: 'pt-2'
+		]}
+	>
 		{#if oncancel}
 			<button type="button" class="btn-secondary" onclick={oncancel}>{m.cancel()}</button>
 		{/if}

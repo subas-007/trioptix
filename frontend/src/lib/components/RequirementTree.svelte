@@ -28,6 +28,10 @@
 		level?: number;
 	} = $props();
 
+	/** Long text (a law's article, a control statement) shows three lines until it is opened. */
+	const LONG = 280;
+	let open = $state<Record<string, boolean>>({});
+
 	const title = (node: TreeNode) => [node.ref_id, node.name].filter(Boolean).join(' ');
 	const groupNames = (node: TreeNode) => (node.implementation_groups ?? []).map((g) => groups[g] ?? g);
 </script>
@@ -45,7 +49,26 @@
 							{node.name}
 						</p>
 						{#if node.description}
-							<p class="mt-1 text-sm text-text-muted">{node.description}</p>
+							{const long = $derived(node.description.length > LONG)}
+							<p
+								id="desc-{node.id}"
+								class="mt-1 text-sm whitespace-pre-line text-text-muted {long && !open[node.id]
+									? 'line-clamp-3'
+									: ''}"
+							>
+								{node.description}
+							</p>
+							{#if long}
+								<button
+									type="button"
+									class="link mt-1 text-sm"
+									aria-expanded={!!open[node.id]}
+									aria-controls="desc-{node.id}"
+									onclick={() => (open[node.id] = !open[node.id])}
+								>
+									{open[node.id] ? m.req_show_less() : m.req_show_more()}
+								</button>
+							{/if}
 						{/if}
 					</div>
 					{#if groupNames(node).length}

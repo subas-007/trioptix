@@ -27,6 +27,8 @@ describe('navData', () => {
 			'overview',
 			'compliance',
 			'risk',
+			'security',
+			'third-party',
 			'controls',
 			'library',
 			'administration'

@@ -2,9 +2,18 @@
 
 Self-hosted, API-first governance, risk and compliance (GRC) platform: domains and roles, framework
 libraries, audits with assignments and evidence, applied controls, assets, risk assessments with
-heatmaps, and a dashboard of what needs attention.
+heatmaps, vulnerabilities, patches and threat intelligence, third-party governance (vendors, reviews,
+findings), an API integration hub, customisable forms, and a dashboard with an executive overview.
 
-**Status:** release 1 in progress. Phases 1–3 are done and on `main`; see [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
+**Frameworks:** NIST CSF 2.0, SP 800-53 Rev. 5 (with its baselines, for FISMA), SP 800-37 (RMF),
+SP 800-61, CMMC 2.0, the HIPAA Security Rule, GDPR, NIS2 and DORA are bundled. Copyrighted standards
+(ISO/IEC 27001 and 27701, SOC 2, CIS Controls, CSA CCM, PCI DSS, COBIT, HITRUST, NERC CIP) come as
+spreadsheet templates to fill from your licensed copy and upload. Risk scenarios can also be
+quantified with a FAIR analysis (expected annual loss and a loss exceedance curve).
+
+**Status:** Phases 1–3 are on `main`; release 2 (seven product-owner requests) is on `release-2`,
+and release 3 (frameworks, import kit, FAIR) on `release-3`.
+See [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 The engineering documents are in [`docs/`](docs/00-INDEX.md) and the API reference in
 [`docs/api.md`](docs/api.md).
 
@@ -57,7 +66,8 @@ reloading replaces it and leaves everything else alone.
 
 ```
 backend/    Django 6 + DRF API: iam (users, domains, roles), library, core (audits, controls,
-            evidence, assets, risk, analytics), global_settings
+            evidence, assets, risk, analytics), secops (patches, threat intelligence), vendors,
+            integrations (API hub), customization (form schemas), global_settings
 frontend/   SvelteKit web app; the browser talks only to it, and it proxies the API (/fe-api)
 docs/       specification pack, ADRs, API reference, changelog
 ```
@@ -67,7 +77,9 @@ docs/       specification pack, ADRs, API reference, changelog
 Every setting is in `.env` (see `.env.example`). Production checklist: `DJANGO_DEBUG=False`
 (the default), a long random `DJANGO_SECRET_KEY`, real `POSTGRES_PASSWORD`, `APP_URL`/`ORIGIN` and
 `CADDY_SITE` set to the public host name, `DEMO_DATA_ENABLED=False`. `E2E_CLOCK_ENABLED` must stay
-off outside test stacks.
+off outside test stacks. Set `INTEGRATIONS_KEY` so the API hub's stored secrets do not depend on
+`DJANGO_SECRET_KEY`, and leave `INTEGRATIONS_ALLOW_PRIVATE_NETWORKS=False` unless the hub must reach
+internal scanners.
 
 ## Licence
 

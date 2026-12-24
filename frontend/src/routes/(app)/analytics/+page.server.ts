@@ -3,6 +3,7 @@ import { api, readJson } from '#lib/server/backend.ts';
 import type { MatrixDefinition } from '#lib/components/RiskMatrixGrid.svelte';
 import type { RiskLevel } from '#lib/utils/risk.ts';
 import type { Choice, Ref } from '#lib/types.ts';
+import { parseRange, type Executive } from '#lib/utils/executive.ts';
 import type { PageServerLoad } from './$types';
 
 type Item = { id: string; ref_id: string; name: string };
@@ -49,8 +50,11 @@ const CHOICES = {
 export const load: PageServerLoad = async (event) => {
 	const { folder } = await event.parent();
 	const query = folder ? `?folder=${folder}` : '';
-	const [res, ...lists] = await Promise.all([
+	const range = parseRange(event.url.searchParams.get('range'));
+	const execQuery = new URLSearchParams({ days: String(range), ...(folder ? { folder } : {}) });
+	const [res, exec, ...lists] = await Promise.all([
 		api(event, `/analytics/overview/${query}`),
+		api(event, `/analytics/executive/?${execQuery}`),
 		...Object.values(CHOICES).map(async (path) => {
 			const r = await api(event, `/${path}/`);
 			return r.ok ? ((await readJson<Choice[]>(r)) ?? []) : [];
@@ -64,6 +68,8 @@ export const load: PageServerLoad = async (event) => {
 		title: m.nav_dashboard(),
 		welcome: event.url.searchParams.has('welcome'),
 		overview: res.ok ? await readJson<Overview>(res) : null,
+		executive: exec.ok ? await readJson<Executive>(exec) : null,
+		range,
 		choices
 	};
 };

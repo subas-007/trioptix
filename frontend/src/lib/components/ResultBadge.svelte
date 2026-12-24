@@ -1,9 +1,9 @@
 <script lang="ts" module>
 	/** A requirement result's colour pair (docs/12 status colours); the label is always shown. */
 	export const RESULT_TONE: Record<string, string> = {
-		compliant: 'bg-low-bg text-low-fg',
-		partially_compliant: 'bg-medium-bg text-medium-fg',
-		non_compliant: 'bg-critical-bg text-critical-fg',
+		compliant: 'bg-success-bg text-success-fg',
+		partially_compliant: 'bg-warning-bg text-warning-fg',
+		non_compliant: 'bg-danger-bg text-danger-fg',
 		not_applicable: 'bg-page text-text-muted',
 		not_assessed: 'bg-page text-text-muted'
 	};

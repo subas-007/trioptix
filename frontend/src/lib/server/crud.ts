@@ -5,6 +5,7 @@ import { zod as zod4 } from 'sveltekit-superforms/adapters/zod4';
 import { m } from '#lib/paraglide/messages.js';
 import { formFields, getModel, labelOf, type ModelDef } from '#lib/utils/crud.ts';
 import { schemaFor, toPayload } from '#lib/utils/schema.ts';
+import { applySchema, CUSTOM_PREFIX, isCustomizable, type FormSchema } from '#lib/utils/formSchema.ts';
 import type { ApiErrors, ApiObject, Choice, Page } from '#lib/types.ts';
 import { api, readJson, splitErrors } from './backend.ts';
 
@@ -12,6 +13,26 @@ export function modelOr404(urlModel: string): ModelDef {
 	const def = getModel(urlModel);
 	if (!def) error(404, m.error_404_title());
 	return def;
+}
+
+/**
+ * The module's form definition (release 2, request 2), read on every request so an administrator's
+ * change applies at once. Null for a module that is not customisable or when it cannot be read.
+ */
+export async function loadFormSchema(event: RequestEvent, urlModel: string): Promise<FormSchema | null> {
+	if (!isCustomizable(urlModel)) return null;
+	const res = await api(event, `/form-schemas/${urlModel}/`);
+	return res.ok ? await readJson<FormSchema>(res) : null;
+}
+
+/** The registry entry with its form definition applied, and the definition itself. */
+export async function effectiveModel(
+	event: RequestEvent,
+	urlModel: string
+): Promise<{ def: ModelDef; schema: FormSchema | null }> {
+	const base = modelOr404(urlModel);
+	const schema = await loadFormSchema(event, urlModel);
+	return { def: applySchema(base, schema), schema };
 }
 
 /** Maps an API status to the error page (403/404) or a generic failure. */
@@ -61,7 +82,19 @@ export async function saveAction(event: RequestEvent, def: ModelDef, mode: 'crea
 			id: saved?.id
 		});
 	}
-	const { fieldErrors, formErrors } = splitErrors(await readJson<ApiErrors>(res));
+	const body = await readJson<ApiErrors>(res);
+	// Custom field errors arrive as {custom_fields: {id: [messages]}} and land on their inputs.
+	const nested = body && typeof body === 'object' ? (body as Record<string, unknown>).custom_fields : null;
+	if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+		delete (body as Record<string, unknown>).custom_fields;
+		for (const [id, messages] of Object.entries(nested as Record<string, unknown>)) {
+			const list = (Array.isArray(messages) ? messages : [messages]).map(String);
+			const name = `${CUSTOM_PREFIX}${id}`;
+			if (name in form.data) setError(form, name as never, list);
+			else body!.non_field_errors = [...((body!.non_field_errors as string[]) ?? []), ...list];
+		}
+	}
+	const { fieldErrors, formErrors } = splitErrors(body);
 	for (const [field, messages] of Object.entries(fieldErrors)) {
 		// An error on a JSON field lands on its first member's input (security_objectives → obj_confidentiality).
 		const member = formFields(def, mode).find((f) => f.path?.[0] === field)?.name;

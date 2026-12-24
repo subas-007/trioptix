@@ -10,7 +10,7 @@ test('create a control from a gap', async ({ page }) => {
 	await page.locator('a[href^="/requirement-assessments/"]').first().click();
 	await page.getByRole('radio', { name: 'Non compliant', exact: true }).check({ force: true });
 	await page.getByRole('button', { name: 'Create control from gap' }).click();
-	const dialog = page.getByRole('dialog');
+	const dialog = page.locator('section[data-drawer]');
 	const control = `Remediate ${w.run}`;
 	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(control);
 	await dialog.getByLabel('ETA').fill('2020-01-31');

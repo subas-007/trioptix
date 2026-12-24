@@ -5,11 +5,13 @@ from __future__ import annotations
 from typing import Any, ClassVar
 
 from django.db.models import Count, Q
+from django.http import HttpResponse
 from django.utils.translation import get_language_from_request
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.decorators import action
-from rest_framework.exceptions import MethodNotAllowed, PermissionDenied, ValidationError
+from rest_framework.exceptions import MethodNotAllowed, NotFound, PermissionDenied, ValidationError
 from rest_framework.parsers import MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -17,7 +19,7 @@ from rest_framework.response import Response
 from core.api import BaseModelSerializer, BaseModelViewSet, ScopedRelatedField
 from iam import rbac
 from iam.models import Folder
-from library import services
+from library import services, sheets
 from library.models import (
     Framework,
     LoadedLibrary,
@@ -184,6 +186,15 @@ class RiskMatrixSerializer(TranslatedSerializer):
 # --- viewsets -----------------------------------------------------------------------------
 
 
+class TemplateSerializer(serializers.Serializer[Any]):
+    key = serializers.CharField()
+    title = serializers.CharField()
+    edition = serializers.CharField()
+    provider = serializers.CharField()
+    requirements = serializers.IntegerField(help_text="Rows that are requirements (not headings).")
+    note = serializers.CharField()
+
+
 class StoredLibraryViewSet(BaseModelViewSet):
     """Upload, inspect and import library files. Creating goes through upload/, not POST /."""
 
@@ -207,7 +218,7 @@ class StoredLibraryViewSet(BaseModelViewSet):
             201: StoredLibrarySerializer,
             400: inline_serializer("LibraryErrors", {"errors": serializers.ListField()}),
         },
-        summary="Upload a YAML or JSON library file (FR-LIB-01, 02)",
+        summary="Upload a library file: YAML, JSON or an Excel workbook made from a template (FR-LIB-01, 02)",
     )
     @action(detail=False, methods=["post"], parser_classes=[MultiPartParser])
     def upload(self, request: Request) -> Response:
@@ -218,11 +229,51 @@ class StoredLibraryViewSet(BaseModelViewSet):
             raise ValidationError({"errors": ["Choose a library file to upload."]})
         if upload.size is not None and upload.size > services.MAX_UPLOAD_BYTES:
             raise ValidationError({"errors": ["The file is larger than 10 MB."]})
+        raw = upload.read(services.MAX_UPLOAD_BYTES + 1)
         try:
-            stored = services.store(upload.read(services.MAX_UPLOAD_BYTES + 1))
+            if sheets.is_workbook(raw):  # the import kit (§2.5): becomes an ordinary YAML library
+                raw = sheets.workbook_to_yaml(raw)
+            stored = services.store(raw)
         except services.LibraryError as exc:
             raise _library_error(exc) from exc
         return Response(self.get_serializer(stored).data, status=status.HTTP_201_CREATED)
+
+    def _require_upload(self, request: Request) -> None:
+        if not rbac.is_access_allowed(request.user, "add_storedlibrary", Folder.get_root_folder_id()):
+            raise PermissionDenied()
+
+    @extend_schema(
+        responses={200: TemplateSerializer(many=True)},
+        summary="Spreadsheet templates for frameworks that cannot be bundled (Spec §2.5)",
+    )
+    @action(detail=False, methods=["get"], pagination_class=None, filter_backends=[])
+    def templates(self, request: Request) -> Response:
+        self._require_upload(request)
+        rows = [
+            {
+                "key": t.key,
+                "title": t.title,
+                "edition": t.edition,
+                "provider": t.provider,
+                "requirements": t.requirements,
+                "note": t.note,
+            }
+            for t in sheets.TEMPLATES.values()
+        ]
+        return Response(TemplateSerializer(rows, many=True).data)
+
+    @extend_schema(
+        responses={(200, sheets.XLSX): OpenApiTypes.BINARY},
+        summary="Download a structure-only template workbook",
+    )
+    @action(detail=False, methods=["get"], url_path=r"templates/(?P<key>[a-z0-9.-]+)", filter_backends=[])
+    def template(self, request: Request, key: str) -> HttpResponse:
+        self._require_upload(request)
+        if key not in sheets.TEMPLATES:
+            raise NotFound()
+        response = HttpResponse(sheets.template_workbook(key), content_type=sheets.XLSX)
+        response["Content-Disposition"] = f'attachment; filename="trioptix-template-{key}.xlsx"'
+        return response
 
     @extend_schema(
         request=None,

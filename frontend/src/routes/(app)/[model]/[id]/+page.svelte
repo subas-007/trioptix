@@ -44,7 +44,7 @@
 </script>
 
 {#key data.obj.id}
-	<DetailView urlModel={data.urlModel} obj={data.obj} choices={data.choices}>
+	<DetailView urlModel={data.urlModel} obj={data.obj} choices={data.choices} schema={data.schema}>
 		{#snippet actions()}
 			{#if def.duplicate && objRights.duplicate}
 				<form method="POST" action="?/duplicate" {@attach fromAction(enhance, () => done(m.duplicated()))}>

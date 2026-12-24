@@ -1,7 +1,7 @@
 import { error, fail, type RequestEvent } from '@sveltejs/kit';
 import { m } from '#lib/paraglide/messages.js';
 import { api, readJson, splitErrors } from '#lib/server/backend.ts';
-import { deleteAction, getJson, loadChoices } from '#lib/server/crud.ts';
+import { deleteAction, getJson, loadChoices, loadFormSchema } from '#lib/server/crud.ts';
 import { getModel } from '#lib/utils/crud.ts';
 import type { ApiErrors, ApiObject, Choice } from '#lib/types.ts';
 import { sections, type AuditTreeNode } from '#lib/utils/tree.ts';
@@ -18,13 +18,14 @@ async function choices(event: RequestEvent, path: string): Promise<Choice[]> {
 export const load: PageServerLoad = async (event) => {
 	const id = event.params.id;
 	if (!UUID.test(id)) error(404, m.error_404_title());
-	const [obj, metricsRes, treeRes, auditChoices, results, statuses] = await Promise.all([
+	const [obj, metricsRes, treeRes, auditChoices, results, statuses, schema] = await Promise.all([
 		getJson<ApiObject>(event, `/compliance-assessments/${id}/`),
 		api(event, `/compliance-assessments/${id}/metrics/`),
 		api(event, `/compliance-assessments/${id}/tree/`),
 		loadChoices(event, def),
 		choices(event, 'requirement-assessments/result'),
-		choices(event, 'requirement-assessments/status')
+		choices(event, 'requirement-assessments/status'),
+		loadFormSchema(event, 'compliance-assessments')
 	]);
 	const frameworkId = (obj.framework as { id: string }).id;
 	const framework = await getJson<ApiObject>(event, `/frameworks/${frameworkId}/`);
@@ -33,6 +34,7 @@ export const load: PageServerLoad = async (event) => {
 	const assessIds = event.locals.user?.permissions?.change_requirementassessment ?? [];
 	return {
 		obj,
+		schema,
 		choices: auditChoices,
 		metrics: metricsRes.ok ? await readJson<Record<string, unknown>>(metricsRes) : null,
 		sections: tree ? sections(tree.children) : null,

@@ -6,6 +6,7 @@
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
+	import FairAnalysis from '#lib/components/FairAnalysis.svelte';
 	import RiskLevelChip from '#lib/components/RiskLevelChip.svelte';
 	import AutocompleteSelect from '#lib/components/fields/AutocompleteSelect.svelte';
 	import DateField from '#lib/components/fields/DateField.svelte';
@@ -13,7 +14,9 @@
 	import TextArea from '#lib/components/fields/TextArea.svelte';
 	import TextField from '#lib/components/fields/TextField.svelte';
 	import DeleteConfirmModal from '#lib/components/Modals/DeleteConfirmModal.svelte';
-	import GapControlModal from '#lib/components/Modals/GapControlModal.svelte';
+	import GapControlForm from '#lib/components/GapControlForm.svelte';
+	import InlineDrawer from '#lib/components/InlineDrawer.svelte';
+	import { drawers, toggleDrawer } from '#lib/utils/drawers.svelte.ts';
 	import { isDrawable } from '#lib/components/RiskMatrixGrid.svelte';
 	import { getModel, labelOf, type UrlModel } from '#lib/utils/crud.ts';
 	import type { GapMessage } from '#lib/utils/gap.ts';
@@ -26,7 +29,7 @@
 	 */
 	let { data } = $props();
 	let formElement = $state<HTMLFormElement | null>(null);
-	let gapOpen = $state(false);
+	const GAP = 'gap-drawer';
 	let deleteOpen = $state(false);
 
 	// svelte-ignore state_referenced_locally
@@ -220,7 +223,7 @@
 				{#if residualHigh}
 					<p
 						role="status"
-						class="mt-4 rounded-md border border-high-fg/30 bg-high-bg px-4 py-3 text-sm text-high-fg"
+						class="mt-4 rounded-md border border-warning-fg/30 bg-warning-bg px-4 py-3 text-sm text-warning-fg"
 					>
 						{m.rs_residual_warning()}
 					</p>
@@ -254,7 +257,13 @@
 				/>
 				{#if canChange && rights.create_control}
 					<div>
-						<button type="button" class="btn-secondary" onclick={() => (gapOpen = true)}>
+						<button
+							type="button"
+							class="btn-secondary"
+							aria-expanded={drawers.active === GAP}
+							aria-controls={GAP}
+							onclick={() => toggleDrawer(GAP)}
+						>
 							{m.gap_open()}
 						</button>
 					</div>
@@ -323,17 +332,31 @@
 			</div>
 		{/if}
 	</form>
-</div>
-
-{#if rights.create_control}
-	<GapControlModal
-		bind:open={gapOpen}
-		data={data.gapForm}
-		action="?/gap"
-		priorities={data.priorities}
-		onsaved={onGapSaved}
+	<!-- Outside the scenario form (forms do not nest). -->
+	{#if rights.create_control}
+		<InlineDrawer id={GAP} framed title={m.gap_title()} description={m.gap_body()}>
+			{#snippet children({ close })}
+				<GapControlForm
+					data={data.gapForm}
+					action="?/gap"
+					priorities={data.priorities}
+					oncancel={close}
+					onsaved={(msg) => {
+						close();
+						onGapSaved(msg);
+					}}
+				/>
+			{/snippet}
+		</InlineDrawer>
+	{/if}
+	<FairAnalysis
+		scenarioId={String(data.scenario.id)}
+		analysis={data.fair}
+		currency={data.currency}
+		data={data.fairForm}
+		canChange={canChange && !data.assessment.is_locked}
 	/>
-{/if}
+</div>
 
 <DeleteConfirmModal
 	bind:open={deleteOpen}

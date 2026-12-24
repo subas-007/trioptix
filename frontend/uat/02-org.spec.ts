@@ -27,7 +27,7 @@ test('UAT-ORG-01 Create domain', async ({ page }) => {
 	await login(page, ADMIN.email);
 	await page.goto('/folders');
 	await page.getByRole('button', { name: 'Add domain' }).first().click();
-	const dialog = page.getByRole('dialog');
+	const dialog = page.locator('section[data-drawer]');
 	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(TEMP);
 	await dialog.getByRole('button', { name: 'Save' }).click();
 	await expect(dialog).toBeHidden();
@@ -45,7 +45,7 @@ test('UAT-ORG-02 Duplicate sibling name', async ({ page }) => {
 	await login(page, ADMIN.email);
 	await page.goto('/folders');
 	await page.getByRole('button', { name: 'Add domain' }).first().click();
-	const dialog = page.getByRole('dialog');
+	const dialog = page.locator('section[data-drawer]');
 	const name = dialog.getByRole('textbox', { name: 'Name', exact: true });
 	await name.fill(TEMP);
 	await dialog.getByRole('button', { name: 'Save' }).click();
@@ -62,7 +62,7 @@ test('UAT-ORG-03 Nested domain', async ({ page }) => {
 	await login(page, ADMIN.email);
 	await page.goto('/folders');
 	await page.getByRole('button', { name: 'Add domain' }).first().click();
-	const dialog = page.getByRole('dialog');
+	const dialog = page.locator('section[data-drawer]');
 	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(`Payroll ${RUN}`);
 	await pick(dialog, 'Parent', TEMP, TEMP);
 	await dialog.getByRole('button', { name: 'Save' }).click();
@@ -129,7 +129,7 @@ test('UAT-ORG-06 Create user & grant Analyst', async ({ page }) => {
 	if (!existing) {
 		await page.goto('/users');
 		await page.getByRole('button', { name: 'Add user' }).first().click();
-		const dialog = page.getByRole('dialog');
+		const dialog = page.locator('section[data-drawer]');
 		await dialog.getByRole('textbox', { name: 'Email', exact: true }).fill(NEW_ANALYST);
 		await dialog.getByLabel('Password').fill(PASSWORD);
 		await dialog.getByRole('button', { name: 'Save' }).click();

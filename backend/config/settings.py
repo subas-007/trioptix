@@ -36,6 +36,10 @@ INSTALLED_APPS = [
     "core",
     "global_settings",
     "library",
+    "customization",
+    "secops",
+    "integrations",
+    "vendors",
 ]
 
 MIDDLEWARE = [
@@ -163,6 +167,8 @@ SPECTACULAR_SETTINGS = {
         "AssignmentStatusEnum": "core.models.RequirementAssignment.Status",
         "VulnerabilityStatusEnum": "core.models.Vulnerability.Status",
         "AssessmentStatusEnum": "core.models.ComplianceAssessment.Status",
+        "VendorCategoryEnum": "vendors.models.Vendor.Category",
+        "ControlCategoryEnum": "library.models.ReferenceControl.Category",
     },
 }
 
@@ -178,6 +184,15 @@ E2E_CLOCK_ENABLED = env_bool("E2E_CLOCK_ENABLED", False)
 ATTACHMENT_MAX_SIZE_MB = env_int("ATTACHMENT_MAX_SIZE_MB", 25)
 # Private storage: outside STATIC_ROOT and never routed by Caddy or Django URLs.
 ATTACHMENT_ROOT = Path(env_str("ATTACHMENT_ROOT", str(BASE_DIR / "db" / "attachments")))
+
+# --- API integration hub (release 2, request 4) ----------------------------------
+# Key for the stored connection secrets (Fernet, urlsafe base64 of 32 bytes). Empty: derived from
+# DJANGO_SECRET_KEY, so changing that key makes saved secrets unreadable (re-enter them).
+INTEGRATIONS_KEY = env_str("INTEGRATIONS_KEY")
+# Off: connections may not reach loopback, link-local, private or reserved addresses (SSRF guard).
+INTEGRATIONS_ALLOW_PRIVATE_NETWORKS = env_bool("INTEGRATIONS_ALLOW_PRIVATE_NETWORKS", False)
+INTEGRATIONS_TIMEOUT_SECONDS = env_int("INTEGRATIONS_TIMEOUT_SECONDS", 10)
+INTEGRATIONS_MAX_RESPONSE_KB = env_int("INTEGRATIONS_MAX_RESPONSE_KB", 2048)
 
 # --- Logging -------------------------------------------------------------------
 LOGGING = build_logging(env_str("LOG_LEVEL", "INFO").upper(), env_str("LOG_FORMAT", "plain").lower())

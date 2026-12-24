@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { FieldGuide } from '#lib/utils/fieldHelp.ts';
+	import type { HTMLTextareaAttributes } from 'svelte/elements';
 	import FieldShell from './FieldShell.svelte';
 
 	let {
@@ -7,21 +9,25 @@
 		value = $bindable(''),
 		errors,
 		hint,
-		required = false
+		guide,
+		required = false,
+		...rest
 	}: {
 		name: string;
 		label: string;
 		value?: unknown;
 		errors?: string[] | null;
 		hint?: string;
+		/** Field Help (release 2): the expected type, format and checks. */
+		guide?: FieldGuide;
 		required?: boolean;
-	} = $props();
+	} & Omit<HTMLTextareaAttributes, 'value'> = $props();
 	// Unique per instance: a dialog field never shares an id with the page form behind it (D-17).
 	const uid = $props.id();
 	const id = $derived(`f-${name}-${uid}`);
 </script>
 
-<FieldShell {id} {label} {required} {hint} {errors}>
+<FieldShell {id} {label} {required} {hint} {errors} {guide}>
 	{#snippet children({ describedBy, invalid })}
 		<textarea
 			{id}
@@ -31,6 +37,7 @@
 			bind:value
 			aria-required={required || undefined}
 			aria-invalid={invalid || undefined}
-			aria-describedby={describedBy}></textarea>
+			aria-describedby={describedBy}
+			{...rest}></textarea>
 	{/snippet}
 </FieldShell>

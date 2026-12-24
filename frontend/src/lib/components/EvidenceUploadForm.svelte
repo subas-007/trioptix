@@ -24,7 +24,8 @@
 		submitLabel,
 		onuploaded,
 		oncancel,
-		invalidate = true
+		invalidate = true,
+		sticky = false
 	}: {
 		action: string;
 		withName?: boolean;
@@ -35,6 +36,8 @@
 		oncancel?: () => void;
 		/** Reload the page after an upload; off where the page holds unsaved answers. */
 		invalidate?: boolean;
+		/** In an inline drawer: the action bar stays at the bottom of the screen. */
+		sticky?: boolean;
 	} = $props();
 
 	let files = $state<FileList | null>(null);
@@ -99,7 +102,13 @@
 		bind:value={observation}
 		errors={errors?.fields.observation}
 	/>
-	<div class="flex justify-end gap-2">
+	<div
+		class={[
+			'flex justify-end gap-2',
+			sticky &&
+				'sticky bottom-0 z-10 -mx-4 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6'
+		]}
+	>
 		{#if oncancel}
 			<button type="button" class="btn-secondary" onclick={oncancel}>{m.cancel()}</button>
 		{/if}

@@ -17,7 +17,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from core import risk
+from core import fair, risk
 from core.api import BaseModelSerializer, BaseModelViewSet, Conflict, ScopedRelatedField, csv_rows
 from core.compliance_views import DUE_DATE_PAST
 from core.control_views import AppliedControlSerializer, GapControlSerializer, create_gap_control
@@ -31,6 +31,7 @@ from core.models import (
     Vulnerability,
 )
 from core.services import create_with_ref
+from global_settings.models import GlobalSettings
 from iam import rbac
 from iam.models import Folder, User
 from library.models import RiskMatrix, Threat
@@ -115,6 +116,14 @@ class RiskAssessmentSerializer(BaseModelSerializer):
         if clash.exists():
             raise ValidationError({"name": [risk.NAME_VERSION_TAKEN]})
         return attrs
+
+
+class FairSummarySerializer(serializers.Serializer[Any]):
+    currency = serializers.CharField()
+    scenarios = serializers.IntegerField(help_text="Scenarios in the assessment.")
+    quantified = serializers.IntegerField(help_text="Scenarios with a FAIR analysis.")
+    current_ale = serializers.FloatField(help_text="Sum of the scenarios' expected annual loss, now.")
+    residual_ale = serializers.FloatField(help_text="The same after treatment (current where none is given).")
 
 
 class RiskAssessmentViewSet(BaseModelViewSet):
@@ -238,6 +247,27 @@ class RiskAssessmentViewSet(BaseModelViewSet):
         )
 
     @extend_schema(
+        responses={200: FairSummarySerializer},
+        summary="Total expected annual loss of the scenarios with a FAIR analysis",
+    )
+    @action(detail=True, methods=["get"], url_path="fair-summary")
+    def fair_summary(self, request: Request, pk: str | None = None) -> Response:
+        assessment = self.get_object()
+        analyses = list(assessment.risk_scenarios.values_list("fair", flat=True))
+        done = [a for a in analyses if a]
+        current = sum(a["current"]["results"]["mean"] for a in done)
+        residual = sum((a.get("residual") or a["current"])["results"]["mean"] for a in done)
+        return Response(
+            {
+                "currency": str(GlobalSettings.load().value.get("currency") or ""),
+                "scenarios": len(analyses),
+                "quantified": len(done),
+                "current_ale": round(current, 2),
+                "residual_ale": round(residual, 2),
+            }
+        )
+
+    @extend_schema(
         responses={(200, "text/csv"): OpenApiResponse(OpenApiTypes.STR, description="CSV with a header row")},
         summary="Export the scenarios of the risk assessment",
         operation_id="risk_assessments_export_scenarios_csv",
@@ -262,6 +292,76 @@ class RiskAssessmentViewSet(BaseModelViewSet):
 # --- risk scenarios --------------------------------------------------------------------------------
 
 
+# --- FAIR (quantitative analysis, Release 3) -----------------------------------------------------
+
+
+class FairRangeSerializer(serializers.Serializer[Any]):
+    min = serializers.FloatField(min_value=0)
+    likely = serializers.FloatField(min_value=0)
+    max = serializers.FloatField(min_value=0)
+
+
+class FairStageSerializer(serializers.Serializer[Any]):
+    """One stage's estimates: LEF directly, or TEF x vulnerability (%); losses in the workspace currency."""
+
+    lef = FairRangeSerializer(required=False, help_text="Loss events a year.")
+    tef = FairRangeSerializer(required=False, help_text="Threat events a year.")
+    vulnerability = FairRangeSerializer(
+        required=False, help_text="% of threat events that become loss events."
+    )
+    primary_loss = FairRangeSerializer(help_text="Loss per event.")
+    secondary_probability = FairRangeSerializer(
+        required=False, help_text="% of loss events with a secondary loss."
+    )
+    secondary_loss = FairRangeSerializer(required=False)
+
+
+class FairInputSerializer(serializers.Serializer[Any]):
+    current = FairStageSerializer()
+    residual = FairStageSerializer(required=False, allow_null=True)
+
+    def to_internal_value(self, data: Any) -> Any:
+        if not isinstance(data, dict):
+            raise ValidationError({"non_field_errors": ["Send the estimates as an object."]})
+        errors = [
+            e for stage in fair.STAGES if data.get(stage) for e in fair.stage_errors(data[stage], stage)
+        ]
+        if not data.get("current"):
+            errors.insert(0, "current: the estimates for the current risk are required.")
+        if errors:
+            raise ValidationError({"errors": errors})
+        return {stage: data[stage] for stage in fair.STAGES if data.get(stage)}
+
+
+class FairResultsSerializer(serializers.Serializer[Any]):
+    mean = serializers.FloatField(help_text="Expected (average) annual loss.")
+    p10 = serializers.FloatField()
+    p50 = serializers.FloatField()
+    p90 = serializers.FloatField(help_text="A loss this large or larger happens one year in ten.")
+    p95 = serializers.FloatField()
+    p99 = serializers.FloatField()
+    max = serializers.FloatField()
+    loss_year_probability = serializers.FloatField(help_text="Share of simulated years with any loss.")
+    lef_mean = serializers.FloatField()
+    loss_per_event_mean = serializers.FloatField()
+    exceedance = serializers.ListField(
+        child=serializers.ListField(child=serializers.FloatField()),
+        help_text="[annual loss, probability of a year with a larger loss] points.",
+    )
+
+
+class FairStageResultSerializer(serializers.Serializer[Any]):
+    inputs = FairStageSerializer()
+    results = FairResultsSerializer()
+
+
+class FairAnalysisSerializer(serializers.Serializer[Any]):
+    currency = serializers.CharField()
+    iterations = serializers.IntegerField()
+    current = FairStageResultSerializer()
+    residual = FairStageResultSerializer(required=False)
+
+
 class RiskScenarioSerializer(BaseModelSerializer):
     folder = ScopedRelatedField(read_only=True)
     risk_assessment = ScopedRelatedField(model=RiskAssessment)
@@ -276,6 +376,7 @@ class RiskScenarioSerializer(BaseModelSerializer):
     )
     risk_levels = serializers.SerializerMethodField()
     warnings = serializers.SerializerMethodField()
+    fair = FairAnalysisSerializer(read_only=True, allow_null=True)
 
     class Meta:
         model = RiskScenario
@@ -303,6 +404,7 @@ class RiskScenarioSerializer(BaseModelSerializer):
             "target_treatment_date",
             "qualifications",
             "warnings",
+            "fair",
             "created_at",
             "updated_at",
         )
@@ -412,7 +514,10 @@ class RiskScenarioViewSet(BaseModelViewSet):
         "created_at",
     ]
     ordering: ClassVar = ["created_at"]
-    permission_overrides: ClassVar = {"create_applied_control": "change_riskscenario"}
+    permission_overrides: ClassVar = {
+        "create_applied_control": "change_riskscenario",
+        "fair": "change_riskscenario",
+    }
 
     def get_queryset(self) -> Any:
         return (
@@ -431,7 +536,7 @@ class RiskScenarioViewSet(BaseModelViewSet):
 
     def check_object_permissions(self, request: Request, obj: Any) -> None:
         super().check_object_permissions(request, obj)
-        writes = {"update", "partial_update", "destroy", "create_applied_control"}
+        writes = {"update", "partial_update", "destroy", "create_applied_control", "fair"}
         if self.action in writes and obj.risk_assessment.is_locked:
             raise PermissionDenied(risk.LOCKED)
 
@@ -461,6 +566,31 @@ class RiskScenarioViewSet(BaseModelViewSet):
     def perform_update(self, serializer: Any) -> None:
         super().perform_update(serializer)
         serializer.instance = self.get_queryset().get(pk=serializer.instance.pk)
+
+    @extend_schema(
+        methods=["PUT"],
+        request=FairInputSerializer,
+        responses={
+            200: RiskScenarioSerializer,
+            400: inline_serializer("FairErrors", {"errors": serializers.ListField()}),
+        },
+        summary="Save the FAIR estimates and run the simulation (10,000 simulated years)",
+    )
+    @extend_schema(
+        methods=["DELETE"], request=None, responses={204: None}, summary="Remove the FAIR analysis"
+    )
+    @action(detail=True, methods=["put", "delete"])
+    def fair(self, request: Request, pk: str | None = None) -> Response:
+        scenario = self.get_object()
+        if request.method == "DELETE":
+            RiskScenario.objects.filter(pk=scenario.pk).update(fair=None, updated_at=timezone.now())
+            return Response(status=204)
+        serializer = FairInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        currency = str(GlobalSettings.load().value.get("currency") or "")
+        scenario.fair = fair.analyse(scenario.pk, serializer.validated_data, currency)
+        scenario.save(update_fields=["fair", "updated_at"])
+        return Response(self.get_serializer(self.get_queryset().get(pk=scenario.pk)).data)
 
     @extend_schema(
         request=GapControlSerializer,

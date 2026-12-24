@@ -10,7 +10,7 @@
 {#if list.length}
 	<div
 		role="alert"
-		class="flex items-start gap-3 rounded-md border border-critical-fg/30 bg-critical-bg px-4 py-3 text-sm text-critical-fg"
+		class="flex items-start gap-3 rounded-md border border-danger-fg/30 bg-danger-bg px-4 py-3 text-sm text-danger-fg"
 	>
 		<div class="flex-1">
 			{#each list as text (text)}

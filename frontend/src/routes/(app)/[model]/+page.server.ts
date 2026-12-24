@@ -4,6 +4,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { api, readJson } from '#lib/server/backend.ts';
 import {
 	deleteAction,
+	effectiveModel,
 	loadChoices,
 	loadFilterOptions,
 	loadPermissionOptions,
@@ -18,7 +19,7 @@ import type { Actions, PageServerLoad } from './$types';
 const PASSTHROUGH = ['search', 'ordering', 'limit', 'offset'];
 
 export const load: PageServerLoad = async (event) => {
-	const def = modelOr404(event.params.model);
+	const { def, schema } = await effectiveModel(event, event.params.model);
 	const user = event.locals.user!;
 	const query = new URLSearchParams();
 	for (const key of PASSTHROUGH) {
@@ -63,6 +64,7 @@ export const load: PageServerLoad = async (event) => {
 		choices,
 		filterOptions,
 		canAdd,
+		schema,
 		// A ?folder= the user can't see was not applied, so no chip shows it as a filter.
 		ignoredFilters: asked && asked !== folder ? ['folder'] : [],
 		exportHref: `/fe-api/${def.endpoint}/export/csv/?${exportQuery}`,
@@ -73,6 +75,6 @@ export const load: PageServerLoad = async (event) => {
 };
 
 export const actions: Actions = {
-	create: (event) => saveAction(event, modelOr404(event.params.model), 'create'),
+	create: async (event) => saveAction(event, (await effectiveModel(event, event.params.model)).def, 'create'),
 	delete: (event) => deleteAction(event, modelOr404(event.params.model))
 };

@@ -15,7 +15,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core import analytics, clock, demo
+from core import analytics, clock, demo, executive
 from core.api import NOT_ACCESSIBLE, request_payload
 from iam import rbac
 from iam.models import Folder
@@ -37,6 +37,41 @@ class AnalyticsOverviewView(APIView):
             if folder is None:
                 raise ValidationError({"folder": [NOT_ACCESSIBLE]})
         return Response(analytics.overview(request.user, folder))
+
+
+class ExecutiveOverviewView(APIView):
+    """Release 2, request 7: the executive charts (core.executive)."""
+
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(
+        operation_id="analytics_executive",
+        parameters=[
+            OpenApiParameter("folder", OpenApiTypes.UUID, description="Only this folder and below"),
+            OpenApiParameter(
+                "days",
+                OpenApiTypes.INT,
+                enum=list(executive.RANGES),
+                description=f"Risk trend range in days (default {executive.DEFAULT_RANGE})",
+            ),
+        ],
+        responses={200: OpenApiTypes.OBJECT},
+        summary="Risk trend, vulnerability aging, patch compliance and vendor tiers",
+    )
+    def get(self, request: Request) -> Response:
+        folder = None
+        raw = request.query_params.get("folder")
+        if raw:
+            folder = _viewable_folder(request.user, raw)
+            if folder is None:
+                raise ValidationError({"folder": [NOT_ACCESSIBLE]})
+        raw_days = request.query_params.get("days")
+        days = executive.DEFAULT_RANGE
+        if raw_days:
+            if not raw_days.isdigit() or int(raw_days) not in executive.RANGES:
+                raise ValidationError({"days": [f"One of {', '.join(map(str, executive.RANGES))}."]})
+            days = int(raw_days)
+        return Response(executive.executive(request.user, folder, days))
 
 
 def _viewable_folder(user: Any, raw: str) -> Folder | None:

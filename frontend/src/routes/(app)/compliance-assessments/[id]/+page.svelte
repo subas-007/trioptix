@@ -87,7 +87,7 @@
 </script>
 
 {#key data.obj.id}
-	<DetailView urlModel="compliance-assessments" obj={data.obj} choices={data.choices}>
+	<DetailView urlModel="compliance-assessments" obj={data.obj} choices={data.choices} schema={data.schema}>
 		{#snippet actions()}
 			<a class="btn-secondary" href="/fe-api/compliance-assessments/{data.obj.id}/export/csv/" download>
 				{m.export_csv()}

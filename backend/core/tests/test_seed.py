@@ -41,9 +41,15 @@ EXPECTED = {
     "applied_controls": 12,
     "evidences": 8,
     "assets": 8,
-    "vulnerabilities": 1,
+    "vulnerabilities": 6,
+    "patches": 6,
+    "threat_indicators": 4,
+    "vendors": 6,
+    "vendor_findings": 3,
     "risk_assessments": 1,
     "risk_scenarios": 8,
+    "risk_snapshot_days": 365,
+    "fair_scenarios": 3,
 }
 
 

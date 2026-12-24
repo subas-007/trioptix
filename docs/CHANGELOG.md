@@ -1,5 +1,125 @@
 # Changelog
 
+## Release 3 — 2026-12-24
+
+The product owner asked for every relevant cybersecurity framework and library: NIST CSF 2.0, RMF (SP 800-37) and SP 800-53, SP 800-61, COBIT, FAIR, ISO/IEC 27001 and 27701, SOC 2, GDPR, CIS Controls v8.1, CSA CCM, PCI DSS 4.0.1, the HIPAA Security Rule, HITRUST CSF, FISMA, CMMC, NERC CIP, NIS2 and DORA. Answers given at the start: for copyrighted frameworks, an **import kit** (no copyrighted text bundled; a spreadsheet importer and structure-only templates); for FAIR, a **quantitative analysis** built on the method's general concepts. Built on branch `release-3`, cut from `release-2`.
+
+**Decision (supersedes SRS line 37, "ship only the synthetic demo library"):** frameworks whose text may be redistributed are now bundled, each with its `provider` and `copyright` (Spec §2.5). U.S. Government works are in the public domain in the U.S.; EU law on EUR-Lex is reused under Commission Decision 2011/833/EU. See `NOTICE.md`.
+
+**1 — Bundled libraries** (`backend/library/bundled/`, built by `tools/libraries/build.py` from the publishers' files; the URL and SHA-256 of each source are in the file)
+
+| Library | Requirements (assessable) | Implementation groups (default) |
+|---|---|---|
+| NIST CSF 2.0 | 106 subcategories | — |
+| NIST SP 800-53 Rev. 5 | 1014 controls and enhancements | low, moderate, high, privacy, none (moderate) |
+| CMMC 2.0 | 149 practices | Level 1 (15), Level 2 (110), Level 3 (24) (Level 2) |
+| NIST SP 800-37 Rev. 2 (RMF) | 47 tasks | organization, system |
+| NIST SP 800-61 Rev. 3 | 106 CSF subcategories for incident response | high, medium, low priority (high and medium) |
+| HIPAA Security Rule | 48 standards and implementation specifications | — |
+| GDPR | 40 articles | — |
+| NIS2 | 14 articles and Art. 21(2) points | — |
+| DORA | 23 articles | — |
+
+- **800-53:** a control in no baseline gets the group `none`, because a requirement without groups is always selected. Withdrawn controls are left out. Assignment parameters read `[Assignment: organization-defined …]`.
+- **FISMA** is covered by 800-53 with its baselines and by the RMF tasks (800-37); it has no requirement text of its own.
+- **CMMC:** Level 1 is the 15 FAR 52.204-21 requirements, Level 2 the 110 SP 800-171 Rev. 2 requirements, Level 3 the 24 SP 800-172 requirements listed in 32 CFR 170.14.
+- **HIPAA:** "Required" specifications are mandatory and "Addressable" ones recommended, with a note on 164.306(d)(3). A standard without specifications is assessed itself.
+- **GDPR, NIS2, DORA:** articles that put obligations on the organisation are assessable; definitions, scope and articles addressed to authorities are reference only (GDPR Articles 1–4, 23 and 40–43; DORA Article 15, addressed to the ESAs).
+- Bundled files are registered on `migrate` and re-registered only when their content changes.
+
+**2 — Import kit for licensed frameworks**
+- The Libraries upload accepts an Excel workbook (`.xlsx`) as well as YAML. Sheets: Library (fields; `ref_id`, `name`, `provider` and `copyright` are required), Requirements (one row per heading or requirement), Groups (optional) and Read me. Every problem is listed with its sheet and row. The workbook is read with openpyxl in read-only mode with defusedxml; it is capped at 20,000 rows, 20,000 characters per cell and 60 MB unpacked.
+- Templates with the numbering only, no titles or text: ISO/IEC 27001:2022 (clauses 4–10 and the 93 Annex A controls), ISO/IEC 27701 (blank: its numbering depends on the edition), SOC 2 Trust Services Criteria (61, tagged by category), CIS Controls v8.1 (153 safeguards, IG1–IG3), CSA CCM v4 (197), PCI DSS v4.0.1 (1–12 and A1–A3), COBIT 2019 (40 objectives), HITRUST CSF (control categories 00–13), NERC CIP (CIP-002 to CIP-014), and a blank one.
+
+**3 — FAIR quantitative risk analysis**
+- On a risk scenario, "Quantitative analysis (FAIR)": for the current and, optionally, the residual risk, give minimum, most likely and maximum for the loss event frequency (or threat event frequency × vulnerability), the loss per event and, optionally, the share of events with a secondary loss and its size. Money is in the workspace currency.
+- The API simulates 10,000 years (PERT-distributed ranges, Poisson-distributed events; above 50 events a year the annual loss uses the normal approximation). It returns the expected annual loss, P10/P50/P90/P95/P99, the chance of a year with a loss, and a 26-point loss exceedance curve. The seed is derived from the scenario and its inputs, so the same estimates always give the same numbers.
+- The page shows the expected annual loss, the 1-in-10 and 1-in-20-year losses and the chance of a loss, each with the residual value under it, and the loss exceedance curve (current solid in the first chart colour, residual dashed in the second, orange; the light orange is under 3:1 on white, so the chart has a legend and a table view). The qualitative rating is unchanged.
+- The risk assessment shows the sum of the expected annual losses now and after treatment, when any scenario is quantified.
+- Demo data quantifies three scenarios with **made-up figures**, for illustration only.
+
+**Also:** long requirement descriptions are folded to three lines with "Show more".
+
+
+The product owner asked for seven changes. Answers given at the start: build minimal registers where a module was missing; the integration hub does configuration, a live test and a manual import (the polling interval is stored, nothing runs on a schedule); build all seven in order on branch `release-2` without stopping, test after each, and record the decisions here.
+
+**1 — Inline forms instead of Add dialogs**
+- The generic list, risk scenarios, "create control from gap" and evidence upload open their form inline (`InlineDrawer`). It expands under the toolbar and pushes the rows down. Save and Cancel stay in a sticky bar. One form is open per view; Esc cancels and focus returns to the button. `CreateModal` is removed.
+- **Decision (UAT-A11Y-01):** an inline form is part of the page, not a dialog, so it does not trap focus. It moves focus to its first field once it opens, and Tab reaches the rest of the page as usual.
+
+**2 — Form schema engine and Form customizer**
+- Each module's Add and Edit form has a JSON definition (`customization` app, `/api/form-schemas/<module>/`). Administrators can relabel, explain, require, hide or reorder built-in fields, and add custom fields: text, number, select, multi-select, date, long text, toggle, URL, email and file.
+- Custom values live in the record's `custom_fields`, and the API checks them on every save. Fields are archived, never deleted. A change applies from the next request.
+
+**3 — Field help ON/OFF**
+- A switch in the top bar. When on, every field shows its expected type, help text, format with an example, and the checks it must pass. When off, fields show plain labels with an (i) tooltip.
+- The choice is kept in the user's preferences (`field_help`) and in local storage. It is on by default.
+
+**4 — API integration and troubleshooting hub** (administrators only)
+- Connections for patch, vulnerability, asset, risk and threat-intelligence sources, plus an "other sources" slot (applied controls, perimeters). Each connection holds a URL and method, authentication (none, bearer, API key, basic, or OAuth 2.0 client credentials), headers, TLS checking, a records path, a field mapping with transforms, and a match field.
+- **Secrets** are encrypted at rest with Fernet, write-only in the API, shown masked (`••••1234`), and left out of the audit log.
+  - The key is `INTEGRATIONS_KEY`. When it is empty, the key is derived from `DJANGO_SECRET_KEY`, so a fresh install works, but changing that key makes saved secrets unreadable. Set `INTEGRATIONS_KEY` to keep the two apart (`.env.example` shows how to generate one).
+- **Test** calls the API from the server, so CORS cannot apply; the troubleshooter says so. It shows the status, latency, request and response headers, searchable formatted JSON, and plain-language diagnostics: DNS, blocked address, timeout, TLS, 401/403/404/405/429/5xx, not JSON, schema mismatch, and unmapped required fields.
+- **Address guard (SSRF):** private, loopback, link-local, reserved and multicast addresses are refused, and the connected peer is checked again. Cloud metadata addresses are always refused. Redirects are not followed, and responses have a timeout and a size cap.
+  - `INTEGRATIONS_ALLOW_PRIVATE_NETWORKS=True` allows internal scanners on a closed network.
+  - Single-label hosts such as `http://scanner:8080/` are valid URLs; the guard decides whether they may be called.
+- **Import** creates or updates records (at most 1000 per run) through the target module's own API. Permissions, feature flags, references and the form schema therefore apply as if the records were typed in. Choice labels map to their stored values.
+- New minimal registers: Patches (PAT) and Threat intelligence (TI). Vulnerabilities gain a CVSS score and a detection date. They sit in a new Security operations menu group, with demo data.
+
+**5 — Product tour**
+- Built with driver.js (MIT). It starts once, on the first sign-in, with up to eight steps: welcome, navigation, inline Add, Field help, the Form customizer (administrators), the API hub (with permission), third parties, and the dashboard charts.
+  - A step whose target the user cannot see is dropped or shown centred.
+  - Skip is on every step. *Restart product tour* is in the account menu and on the Help page.
+- **Decision:** "done" is stored on the account (`preferences.tour_completed`), so the tour does not reappear in another browser. It is also stored in local storage (`trioptix.tourDone`), so it does not flash before the account is read. Both Playwright configurations preset the local-storage flag; the tour's own E2E test starts without it.
+
+**6 — Third-party governance**
+- Vendors (VEN): category, service, criticality tier, data classification, owners, contract dates, risk score 0–100, and an annual or semi-annual review frequency.
+- Vendor reviews (VR) follow a checked workflow: Not started → Questionnaire sent → Under review → Remediation required → Approved / Rejected.
+- Vendor findings (VF): severity, owner, due date, and links to risk scenarios.
+- `/third-party` shows Total vendors, Overdue reviews, High-risk vendors and Open findings, the tier mix, findings by severity, and alerts: overdue review, contract ended, finding overdue, renewal within 60 days, review due within 30 days.
+- **Decisions:**
+  - Approving a review needs the evidence it relied on: SOC 2, ISO 27001, pentest, NDA, DPA, questionnaire or other, as a reference or an attached evidence record.
+  - An active vendor that was never reviewed counts as overdue.
+  - "High risk" means tier critical or high, or a score of 70 or more.
+  - The next review date is the last approved review plus 365 or 182 days.
+
+**7 — Design system and charts**
+- **Status colours are separate from severity.**
+  - New status pairs (success, warning, danger, info; light and dark; text contrast 6.3:1 or more) mark the state of a record: list statuses, audit results, assignment states, errors and the dashboard's attention tiles.
+  - The severity scale (low → critical) is now for risk only: risk levels, the heatmap, and the "high risks" tile.
+  - Status pills are rounded with a dot, and risk chips stay square, so the two never read alike.
+- Elevation tokens (card, raised) replace one-off shadows. Layout follows an 8 px grid. Inter stays the text face. Dark mode re-points every new token.
+- **Executive overview** on the dashboard, built with Apache ECharts (Apache-2.0, SVG renderer, loaded on first use):
+  - risk trend (stacked areas: high, other rated, not rated) with a 30-day / 90-day / 6-month / 12-month range;
+  - vulnerability aging (open vulnerabilities by days since detection, stacked by severity);
+  - patch compliance (a donut of deployed, overdue and pending, with the share in the centre);
+  - third parties by tier.
+  - Each chart has tooltips, legend toggles, transitions (off under reduced motion), an empty state, a description for screen readers, and a table view.
+  - The charts follow the domain picked in the top bar.
+- **Chart colours** were checked with the data-viz palette validator in each scheme.
+  - Severity is a single red hue, ordered from darkest (critical) on light and brightest on dark.
+  - The trend uses the severity "high" for high risks and the first categorical blue for the rest.
+  - Patch states use green and amber with a context grey.
+  - The light amber is under 3:1 against white, so the donut labels its values and has the table view.
+- **Risk history:** `RiskSnapshot` stores one row per domain per day.
+  - A row is written by the first analytics request of each day; today's point is always counted live.
+  - The demo seed backfills a year of synthetic history, so the trend has a shape on a fresh install. It is marked synthetic in `core/demo.py`.
+  - New endpoint: `GET /api/analytics/executive/?folder=&days=`, scoped like the rest of the dashboard. A chart whose register the user cannot view is left out.
+
+**Other changes**
+- OpenAPI: two enum names were pinned to stop a collision: `VendorCategoryEnum`, and `ControlCategoryEnum` for reference and applied control categories. API clients generated from the old schema see the control category enum under its new name.
+- Demo summary counts gain `patches`, `threat_indicators`, `vendors`, `vendor_findings` and `risk_snapshot_days`.
+- NOTICE lists httpx, cryptography, driver.js, ECharts, ZRender and tslib, and reproduces the ECharts notice.
+
+**Checks**
+- Backend: 584 tests (full suite, including OpenAPI without warnings), ruff, mypy (82 files).
+- Frontend: svelte-check (no errors or warnings), eslint, prettier, 185 unit tests.
+- On a fresh stack built from the branch: UAT 131 passed and 2 skipped (the manual cases, as on `main`); E2E 16 passed. The E2E flows include the hub (create, dry run blocked by the address guard, mapping, masked secret), the vendor review workflow, the product tour and the executive overview.
+- Found and fixed during these runs:
+  - at 360 px the top bar's title collapsed once the Field help switch was added (UAT-A11Y-04); the bar now wraps;
+  - the hub refused single-label internal hosts as invalid URLs;
+  - the "Add connection" button's accessible name had a stray space.
+
 ## Merged into main — 2026-12-23
 
 Pull request #1 brought Phases 1–3 and the UI review from `phase-1-foundation` into `main`. A plain clone now gets the whole release, so the README no longer says to check out `phase-1-foundation`.

@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { DropdownMenu } from 'bits-ui';
+	import CircleHelp from '@lucide/svelte/icons/circle-question-mark';
+	import { FIELD_HELP_STORAGE, useFieldHelp } from '#lib/utils/fieldHelpState.svelte.ts';
+	import { startTour } from '#lib/utils/tour.ts';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
@@ -37,7 +40,14 @@
 		['system', m.theme_system()]
 	]);
 
-	async function savePreference(prefs: Partial<{ theme: Theme; lang: Lang }>) {
+	const fieldHelp = useFieldHelp();
+	function toggleFieldHelp() {
+		fieldHelp.on = !fieldHelp.on;
+		localStorage.setItem(FIELD_HELP_STORAGE, fieldHelp.on ? '1' : '0');
+		void savePreference({ field_help: fieldHelp.on });
+	}
+
+	async function savePreference(prefs: Partial<{ theme: Theme; lang: Lang; field_help: boolean }>) {
 		await fetch('/fe-api/iam/current-user/', {
 			method: 'PATCH',
 			headers: { 'Content-Type': 'application/json' },
@@ -73,14 +83,18 @@
 	}
 </script>
 
-<header class="flex min-h-14 items-center gap-3 border-b border-border bg-surface px-4">
+<!-- Wraps on a narrow screen (release 2: the Field help switch made the row too long at 360 px):
+     the title keeps at least 10rem, and the controls move to a second row. -->
+<header
+	class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface px-4 py-1"
+>
 	<button type="button" class="btn-ghost lg:hidden" aria-label={m.nav_open()} onclick={onmenu}>
 		<svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 fill-none stroke-current stroke-2">
 			<path d="M4 6h16M4 12h16M4 18h16" />
 		</svg>
 	</button>
 
-	<div class="flex min-w-0 flex-1 flex-col justify-center py-2">
+	<div class="flex min-w-40 flex-1 basis-0 flex-col justify-center py-1">
 		<!-- A trail of one is the page itself, already the heading below. -->
 		<Breadcrumbs items={crumbs.length > 1 ? crumbs : []} />
 		<h1 class="truncate text-lg font-semibold text-text">{title}</h1>
@@ -97,6 +111,36 @@
 			</select>
 		</label>
 	{/if}
+
+	<!-- Field Help ON / OFF (release 2, request 3): type badges, formats and checks on every form. -->
+	<button
+		type="button"
+		role="switch"
+		aria-checked={fieldHelp.on}
+		data-tour="field-help"
+		class={[
+			'inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-sm font-medium transition-colors',
+			fieldHelp.on
+				? 'border-primary/40 bg-primary-subtle text-primary-hover'
+				: 'border-border-input bg-surface text-text-muted hover:text-text'
+		]}
+		title={m.fh_toggle_hint()}
+		onclick={toggleFieldHelp}
+	>
+		<CircleHelp aria-hidden="true" class="size-4" />
+		<span class="hidden sm:inline">{m.fh_toggle()}</span><span class="sr-only sm:hidden">
+			{m.fh_toggle()}
+		</span>
+		<span
+			aria-hidden="true"
+			class={[
+				'rounded-sm px-1 text-[0.6875rem] font-semibold',
+				fieldHelp.on ? 'bg-primary text-on-primary' : 'bg-page text-text-muted'
+			]}
+		>
+			{fieldHelp.on ? m.fh_on() : m.fh_off()}
+		</span>
+	</button>
 
 	<!-- Theme: its own control in the top bar (§11.1). -->
 	<DropdownMenu.Root>
@@ -122,7 +166,7 @@
 			<DropdownMenu.Content
 				align="end"
 				sideOffset={4}
-				class="z-50 w-44 rounded-lg border border-border bg-surface p-1 text-sm text-text shadow-lg"
+				class="z-50 w-44 rounded-lg border border-border bg-surface p-1 text-sm text-text shadow-raised"
 			>
 				<DropdownMenu.RadioGroup value={activeTheme} onValueChange={chooseTheme}>
 					<DropdownMenu.GroupHeading class="px-3 py-1 text-xs font-semibold text-text-muted">
@@ -158,7 +202,7 @@
 			<DropdownMenu.Content
 				align="end"
 				sideOffset={4}
-				class="z-50 w-64 rounded-lg border border-border bg-surface p-1 text-sm text-text shadow-lg"
+				class="z-50 w-64 rounded-lg border border-border bg-surface p-1 text-sm text-text shadow-raised"
 			>
 				<div class="px-3 py-2">
 					<p class="font-medium">{`${user.first_name} ${user.last_name}`.trim() || user.email}</p>
@@ -176,6 +220,9 @@
 				</DropdownMenu.Item>
 				<DropdownMenu.Item class="menu-item" onSelect={() => goto('/settings/tokens')}>
 					{m.access_tokens()}
+				</DropdownMenu.Item>
+				<DropdownMenu.Item class="menu-item" onSelect={() => void startTour(user)}>
+					{m.tour_restart()}
 				</DropdownMenu.Item>
 				<DropdownMenu.Separator class="my-1 h-px bg-border" />
 				<DropdownMenu.RadioGroup value={getLocale()} onValueChange={chooseLang}>

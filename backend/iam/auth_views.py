@@ -140,14 +140,21 @@ class CurrentUserView(APIView):
     @extend_schema(
         request=inline_serializer("PreferencesUpdate", {"preferences": serializers.DictField()}),
         responses={200: None},
-        summary="Update own preferences {lang, theme}",
+        summary="Update own preferences {lang, theme, field_help, tour_completed}",
     )
     def patch(self, request: Request) -> Response:
         prefs = request_payload(request).get("preferences", {})
         user = request_user(request)
-        allowed = {"lang": {"en", "fr"}, "theme": {"light", "dark", "system"}}
+        # Release 2: Field Help on/off (request 3) and the product tour seen (request 5).
+        allowed: dict[str, set[Any]] = {
+            "lang": {"en", "fr"},
+            "theme": {"light", "dark", "system"},
+            "field_help": {True, False},
+            "tour_completed": {True, False},
+        }
         if not isinstance(prefs, dict) or any(
-            k not in allowed or v not in allowed[k] for k, v in prefs.items()
+            k not in allowed or type(v) is not type(next(iter(allowed[k]))) or v not in allowed[k]
+            for k, v in prefs.items()
         ):
             raise ValidationError({"preferences": ["Unsupported preference value."]})
         user.preferences = {**user.preferences, **prefs}

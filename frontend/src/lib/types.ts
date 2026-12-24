@@ -12,7 +12,7 @@ export interface CurrentUser {
 	roles: string[];
 	/** LG-23: `{codename: [folder_ids]}` — the same rule the API applies. */
 	permissions: Record<string, string[]>;
-	preferences: { lang?: Lang; theme?: Theme };
+	preferences: { lang?: Lang; theme?: Theme; field_help?: boolean; tour_completed?: boolean };
 	first_login: boolean;
 }
 

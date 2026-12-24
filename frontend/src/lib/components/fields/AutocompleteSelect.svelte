@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { FieldGuide } from '#lib/utils/fieldHelp.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Choice } from '#lib/types.ts';
 	import FieldShell from './FieldShell.svelte';
@@ -18,6 +19,7 @@
 		refs = {},
 		errors,
 		hint,
+		guide,
 		required = false,
 		onpick
 	}: {
@@ -33,6 +35,8 @@
 		refs?: Record<string, string>;
 		errors?: string[] | null;
 		hint?: string;
+		/** Field Help (release 2): the expected type, format and checks. */
+		guide?: FieldGuide;
 		required?: boolean;
 		/** Called with the chosen row as the API returned it (an endpoint search only). */
 		onpick?: (row: Record<string, unknown>) => void;
@@ -146,7 +150,7 @@
 	}
 </script>
 
-<FieldShell {id} {label} {required} {hint} {errors}>
+<FieldShell {id} {label} {required} {hint} {errors} {guide}>
 	{#snippet children({ describedBy, invalid })}
 		<div class="relative">
 			<div
@@ -198,7 +202,7 @@
 					role="listbox"
 					aria-label={label}
 					aria-multiselectable={multiple || undefined}
-					class="absolute z-40 mt-1 max-h-60 w-full overflow-auto rounded-md border border-border bg-surface py-1 text-sm shadow-lg"
+					class="absolute z-40 mt-1 max-h-60 w-full overflow-auto rounded-md border border-border bg-surface py-1 text-sm shadow-raised"
 				>
 					{#if loading}
 						<li class="px-3 py-2 text-text-muted" role="presentation">{m.loading()}</li>

@@ -35,6 +35,8 @@ from core.services import next_ref_id
 from iam import rbac
 from iam.models import Folder
 from library.models import ReferenceControl, RequirementNode
+from secops.models import Patch, ThreatIndicator
+from vendors.models import Vendor, VendorFinding, VendorReview
 
 
 class PerimeterSerializer(BaseModelSerializer):
@@ -228,6 +230,20 @@ CHOICE_FIELDS: dict[str, tuple[Any, str]] = {
     "assets/criticality": (Asset, "criticality"),
     "vulnerabilities/status": (Vulnerability, "status"),
     "vulnerabilities/severity": (Vulnerability, "severity"),
+    "patches/status": (Patch, "status"),
+    "patches/severity": (Patch, "severity"),
+    "threat-intel/indicator_type": (ThreatIndicator, "indicator_type"),
+    "threat-intel/confidence": (ThreatIndicator, "confidence"),
+    "threat-intel/severity": (ThreatIndicator, "severity"),
+    "threat-intel/status": (ThreatIndicator, "status"),
+    "vendors/category": (Vendor, "category"),
+    "vendors/criticality": (Vendor, "criticality"),
+    "vendors/data_classification": (Vendor, "data_classification"),
+    "vendors/status": (Vendor, "status"),
+    "vendors/review_frequency": (Vendor, "review_frequency"),
+    "vendor-reviews/status": (VendorReview, "status"),
+    "vendor-findings/severity": (VendorFinding, "severity"),
+    "vendor-findings/status": (VendorFinding, "status"),
     "risk-assessments/status": (RiskAssessment, "status"),
     "risk-scenarios/treatment": (RiskScenario, "treatment"),
     "risk-scenarios/strength_of_knowledge": (RiskScenario, "strength_of_knowledge"),
@@ -239,6 +255,7 @@ CHOICE_FIELDS: dict[str, tuple[Any, str]] = {
 
 # Computed values with a fixed vocabulary (no model field behind them).
 STATIC_CHOICES: dict[str, list[tuple[str, str]]] = {
+    "vendor-reviews/evidence_kind": [(str(v), str(label)) for v, label in VendorReview.EvidenceKind.choices],
     "applied-controls/quadrant": [
         ("quick_win", "Quick win"),
         ("major_project", "Major project"),

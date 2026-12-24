@@ -64,7 +64,7 @@
 					<FileInput
 						name="file"
 						label={m.library_file()}
-						accept=".yaml,.yml,.json,application/json,application/x-yaml,text/yaml"
+						accept=".yaml,.yml,.json,.xlsx,application/json,application/x-yaml,text/yaml,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 						required
 						errors={fileErrors}
 						bind:files
@@ -74,6 +74,52 @@
 					</button>
 				</div>
 			</form>
+		</section>
+	{/if}
+
+	{#if data.can.upload && data.templates.length}
+		<section aria-labelledby="library-templates" class="card">
+			<div class="border-b border-border px-4 py-3">
+				<h2 id="library-templates" class="text-base font-semibold text-text">{m.library_templates()}</h2>
+				<p class="mt-1 text-sm text-text-muted">{m.library_templates_hint()}</p>
+			</div>
+			<div class="relative overflow-x-auto">
+				<table class="w-full text-left text-sm">
+					<thead class="border-b border-border bg-page text-text-muted">
+						<tr>
+							<th scope="col" class="h-10 px-4 font-medium">{m.library_template_framework()}</th>
+							<th scope="col" class="h-10 px-4 font-medium">{m.f_provider()}</th>
+							<th scope="col" class="h-10 px-4 font-medium">{m.library_template_rows()}</th>
+							<th scope="col" class="h-10 px-4 text-right font-medium">
+								<span class="sr-only">{m.actions()}</span>
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.templates as template (template.key)}
+							<tr class="border-b border-border last:border-0">
+								<td class="h-11 px-4 py-2 text-text">
+									<span class="font-medium">{template.title}</span>
+									{#if template.edition}<span class="text-text-muted"> · {template.edition}</span>{/if}
+									<span class="block text-text-muted">{template.note}</span>
+								</td>
+								<td class="h-11 px-4 text-text">{template.provider}</td>
+								<td class="h-11 px-4 text-text">{template.requirements}</td>
+								<td class="h-11 px-4 text-right whitespace-nowrap">
+									<a
+										class="btn-ghost h-8"
+										href="/fe-api/stored-libraries/templates/{template.key}/"
+										download="trioptix-template-{template.key}.xlsx"
+										aria-label="{m.library_template_download()}: {template.title}"
+									>
+										{m.library_template_download()}
+									</a>
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
 		</section>
 	{/if}
 

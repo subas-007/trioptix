@@ -11,7 +11,7 @@ test('upload and download an evidence file', async ({ page }) => {
 	await createAudit(page, w, `Evidence audit ${w.run}`);
 	await page.locator('a[href^="/requirement-assessments/"]').first().click();
 	await page.getByRole('button', { name: 'Upload new evidence' }).click();
-	const dialog = page.getByRole('dialog');
+	const dialog = page.locator('section[data-drawer]');
 	const name = `Signed policy ${w.run}`;
 	await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
 	await dialog

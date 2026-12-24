@@ -8,11 +8,14 @@
 	import DetailView from '#lib/components/DetailView.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
-	import CreateModal from '#lib/components/Modals/CreateModal.svelte';
+	import InlineDrawer from '#lib/components/InlineDrawer.svelte';
+	import ModelForm from '#lib/components/ModelForm.svelte';
+	import { drawers, toggleDrawer } from '#lib/utils/drawers.svelte.ts';
 	import RiskHeatmap from '#lib/components/RiskHeatmap.svelte';
 	import RiskLevelChip from '#lib/components/RiskLevelChip.svelte';
 	import { isDrawable } from '#lib/components/RiskMatrixGrid.svelte';
 	import { getModel } from '#lib/utils/crud.ts';
+	import { formatMoney } from '#lib/utils/fair.ts';
 	import { formatValue } from '#lib/utils/format.ts';
 	import type { RiskLevel } from '#lib/utils/risk.ts';
 	import type { ApiObject } from '#lib/types.ts';
@@ -25,7 +28,7 @@
 
 	type Stage = 'current' | 'residual';
 	let selected = $state<{ stage: Stage; probability: number; impact: number } | null>(null);
-	let createOpen = $state(false);
+	const DRAWER = 'scenario-drawer';
 
 	const scenarioDef = getModel('risk-scenarios')!;
 	const locked = $derived(Boolean(data.obj.is_locked));
@@ -66,13 +69,19 @@
 </script>
 
 {#key data.obj.id}
-	<DetailView urlModel="risk-assessments" obj={data.obj} choices={data.choices}>
+	<DetailView urlModel="risk-assessments" obj={data.obj} choices={data.choices} schema={data.schema}>
 		{#snippet actions()}
 			<a class="btn-secondary" href="/fe-api/risk-assessments/{data.obj.id}/export/csv/" download>
 				{m.export_csv()}
 			</a>
 			{#if data.canAdd && !locked}
-				<button type="button" class="btn-secondary" onclick={() => (createOpen = true)}>
+				<button
+					type="button"
+					class="btn-secondary"
+					aria-expanded={drawers.active === DRAWER}
+					aria-controls={DRAWER}
+					onclick={() => toggleDrawer(DRAWER)}
+				>
 					{m.add_model({ name: m.model_riskscenario() })}
 				</button>
 			{/if}
@@ -129,10 +138,59 @@
 			{/if}
 		</section>
 
+		{#if data.fair && data.fair.quantified > 0}
+			<section aria-labelledby="fair-heading" class="card">
+				<h2 id="fair-heading" class="border-b border-border px-4 py-3 text-base font-semibold text-text">
+					{m.fair_summary_title()}
+				</h2>
+				<div class="p-4">
+					<p class="mb-4 text-sm text-text-muted">
+						{m.fair_summary_body({ quantified: data.fair.quantified, scenarios: data.fair.scenarios })}
+					</p>
+					<dl class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<div>
+							<dt class="text-sm font-medium text-text-muted">{m.fair_summary_current()}</dt>
+							<dd class="font-heading text-2xl font-semibold text-text tabular-nums">
+								{formatMoney(data.fair.current_ale, data.fair.currency)}
+							</dd>
+						</div>
+						<div>
+							<dt class="text-sm font-medium text-text-muted">{m.fair_summary_residual()}</dt>
+							<dd class="font-heading text-2xl font-semibold text-text tabular-nums">
+								{formatMoney(data.fair.residual_ale, data.fair.currency)}
+							</dd>
+						</div>
+					</dl>
+				</div>
+			</section>
+		{/if}
+
 		<section aria-labelledby="scenarios-heading" class="card min-w-0">
 			<h2 id="scenarios-heading" class="border-b border-border px-4 py-3 text-base font-semibold text-text">
 				{m.model_riskscenario_plural()}
 			</h2>
+			{#if data.createForm && !locked}
+				<InlineDrawer id={DRAWER} title={m.add_model({ name: m.model_riskscenario() })}>
+					{#snippet children({ close })}
+						<ModelForm
+							urlModel="risk-scenarios"
+							mode="create"
+							data={data.createForm!}
+							action="?/create"
+							choices={data.choices}
+							refs={{ [String(data.obj.id)]: String(data.obj.name) }}
+							schema={data.scenarioSchema}
+							sticky
+							oncancel={close}
+							onsaved={(msg) => {
+								close();
+								toast.success(msg.text);
+								if (msg.id) goto(`/risk-scenarios/${msg.id}`);
+							}}
+						/>
+					{/snippet}
+				</InlineDrawer>
+			{/if}
 			{#if selected}
 				<ul
 					class="flex flex-wrap items-center gap-2 border-b border-border p-4"
@@ -208,14 +266,3 @@
 		<td class="h-11 px-4 text-text">{formatValue(col('treatment'), scenario.treatment, data.choices)}</td>
 	</tr>
 {/snippet}
-
-{#if data.createForm}
-	<CreateModal
-		bind:open={createOpen}
-		urlModel="risk-scenarios"
-		data={data.createForm}
-		choices={data.choices}
-		refs={{ [String(data.obj.id)]: String(data.obj.name) }}
-		onsaved={(id) => id && goto(`/risk-scenarios/${id}`)}
-	/>
-{/if}

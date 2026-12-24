@@ -88,7 +88,10 @@ def reset() -> None:
     owned(RiskAssessment).delete()
     RequirementAssignment.objects.filter(folder__in=folders).delete()
     owned(ComplianceAssessment).delete()
-    for model in (Vulnerability, AppliedControl, Evidence, Asset, Perimeter):
+    from secops.models import Patch, ThreatIndicator
+    from vendors.models import Vendor
+
+    for model in (Vendor, Patch, ThreatIndicator, Vulnerability, AppliedControl, Evidence, Asset, Perimeter):
         owned(model).delete()
     for folder in sorted(folders, key=lambda f: -len(list(f.get_ancestors()))):
         folder.delete()
@@ -403,11 +406,15 @@ def seed(*, reset_first: bool = False) -> dict[str, int]:
         folder=cloud,
         status="exploitable",
         severity=2,
+        cvss_score=7.4,
+        detected_at=today - datetime.timedelta(days=12),
         references=[
             {"ref_id": "CVE-2026-00001", "reference_link": "", "is_cve": True, "is_kev": False},
         ],
         assets=[assets["Online shop"]],
     )
+    _secops(labelled, corp, cloud, assets, vulnerability, today)
+    _vendors(labelled, corp, cloud, users, today)
 
     assessment = labelled(
         RiskAssessment,
@@ -446,7 +453,257 @@ def seed(*, reset_first: bool = False) -> dict[str, int]:
         if name.startswith("Misconfigured"):
             scenario.vulnerabilities.set([vulnerability])
     risk.recompute(assessment.risk_scenarios.all())
+    _fair(assessment)
+    _risk_history([corp, cloud], today)
     return summary()
+
+
+def _est(low: float, likely: float, high: float) -> dict[str, float]:
+    return {"min": low, "likely": likely, "max": high}
+
+
+# Release 3: illustrative FAIR estimates (made-up demo figures, in the workspace currency).
+FAIR_ESTIMATES = {
+    "Ransomware encrypts the database": {
+        "current": {
+            "tef": _est(1, 3, 8),
+            "vulnerability": _est(5, 15, 30),
+            "primary_loss": _est(50_000, 250_000, 1_500_000),
+            "secondary_probability": _est(20, 40, 60),
+            "secondary_loss": _est(20_000, 150_000, 800_000),
+        },
+        "residual": {
+            "tef": _est(1, 3, 8),
+            "vulnerability": _est(1, 4, 10),
+            "primary_loss": _est(30_000, 120_000, 600_000),
+            "secondary_probability": _est(10, 25, 40),
+            "secondary_loss": _est(10_000, 80_000, 400_000),
+        },
+    },
+    "Stolen admin credentials": {
+        "current": {"lef": _est(0.1, 0.4, 1.5), "primary_loss": _est(10_000, 80_000, 500_000)},
+        "residual": {"lef": _est(0.02, 0.1, 0.4), "primary_loss": _est(10_000, 60_000, 300_000)},
+    },
+    "Phishing of payroll staff": {
+        "current": {
+            "tef": _est(20, 50, 120),
+            "vulnerability": _est(1, 3, 6),
+            "primary_loss": _est(2_000, 15_000, 90_000),
+        },
+    },
+}
+
+
+def _fair(assessment: RiskAssessment) -> None:
+    from core import fair
+    from global_settings.models import GlobalSettings
+
+    currency = str(GlobalSettings.load().value.get("currency") or "")
+    for scenario in assessment.risk_scenarios.filter(name__in=FAIR_ESTIMATES):
+        scenario.fair = fair.analyse(scenario.pk, FAIR_ESTIMATES[scenario.name], currency)
+        scenario.save(update_fields=["fair"])
+
+
+# Release 2 (request 4): findings of different ages for the aging chart, patches, indicators.
+VULNS = (
+    # name, domain, status, severity, cvss, days since detected
+    ("OpenSSL heap overflow on the VPN", "corp", "exploitable", 3, 9.1, 4),
+    ("Weak SSH ciphers on bastion hosts", "cloud", "potential", 1, 5.3, 23),
+    ("Unpatched hypervisor", "corp", "exploitable", 2, 7.8, 47),
+    ("Default SNMP community", "corp", "mitigated", 1, 4.3, 80),
+    ("Legacy SMBv1 on file server", "corp", "fixed", 2, 8.1, 140),
+)
+PATCHES = (
+    # name, vendor, product, status, severity, released (days ago), due (days from today)
+    ("KB5048667 cumulative update", "Microsoft", "Windows Server 2022", "deployed", 2, 40, -25),
+    ("OpenSSL 3.4.1", "OpenSSL", "openssl", "scheduled", 3, 6, 4),
+    ("ESXi 8.0 U3c", "Broadcom", "VMware ESXi", "approved", 2, 18, -3),
+    ("Kernel 6.12.9", "Linux", "kernel", "pending", 1, 9, 21),
+    ("Chrome 132 stable", "Google", "Chrome", "deployed", 1, 30, -20),
+    ("Firmware 7.2.4", "Fortinet", "FortiGate", "failed", 3, 12, -2),
+)
+INDICATORS = (
+    # name, type, value, confidence, severity, status
+    ("Botnet C2 address", "ip", "203.0.113.45", "high", 3, "active"),
+    ("Phishing domain", "domain", "login-payrol1.example", "medium", 2, "active"),
+    (
+        "Loader sample",
+        "hash",
+        "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+        "high",
+        2,
+        "under_review",
+    ),
+    ("Old scanner range", "ip", "198.51.100.0/24", "low", 0, "expired"),
+)
+
+
+def _secops(
+    labelled: Any, corp: Folder, cloud: Folder, assets: dict[str, Any], first: Any, today: Any
+) -> None:
+    from secops.models import Patch, ThreatIndicator
+
+    domains = {"corp": corp, "cloud": cloud}
+    vulns = [first]
+    for name, dom, status, severity, cvss, age in VULNS:
+        vulns.append(
+            labelled(
+                Vulnerability,
+                name=name,
+                folder=domains[dom],
+                status=status,
+                severity=severity,
+                cvss_score=cvss,
+                detected_at=today - datetime.timedelta(days=age),
+            )
+        )
+    for i, (name, vendor, product, status, severity, released, due) in enumerate(PATCHES):
+        labelled(
+            Patch,
+            name=name,
+            folder=corp if i % 3 else cloud,
+            vendor=vendor,
+            product=product,
+            status=status,
+            severity=severity,
+            release_date=today - datetime.timedelta(days=released),
+            due_date=today + datetime.timedelta(days=due),
+            deployed_date=today - datetime.timedelta(days=released // 2) if status == "deployed" else None,
+            vulnerabilities=[vulns[1]] if name.startswith("OpenSSL") else [],
+        )
+    for name, kind, value, confidence, severity, status in INDICATORS:
+        labelled(
+            ThreatIndicator,
+            name=name,
+            folder=corp,
+            indicator_type=kind,
+            value=value,
+            confidence=confidence,
+            severity=severity,
+            status=status,
+            source="Demo feed",
+            first_seen=today - datetime.timedelta(days=30),
+            last_seen=today - datetime.timedelta(days=2),
+        )
+
+
+# Release 2 (request 6): vendors in every tier and state, so the KPIs and alerts have something to say.
+VENDORS = (
+    # name, domain, category, tier, data, score, frequency, approved (days ago), contract end (days)
+    ("Northwind Payroll", "corp", "saas", "critical", "restricted", 72, "semi_annual", 200, 45),
+    ("Contoso Cloud", "cloud", "cloud", "critical", "confidential", 38, "annual", 120, 400),
+    ("Fabrikam Managed SOC", "corp", "it_services", "high", "confidential", 55, "annual", 380, 180),
+    ("Tailspin Couriers", "corp", "logistics", "medium", "internal", 30, "annual", 90, 20),
+    ("Adatum Legal", "corp", "professional", "low", "confidential", 15, "annual", None, 700),
+    ("Litware Print", "cloud", "hardware", "low", "public", 10, "annual", 300, -10),
+)
+
+
+def _vendors(labelled: Any, corp: Folder, cloud: Folder, users: dict[str, User], today: Any) -> None:
+    from vendors.models import Vendor, VendorFinding, VendorReview
+
+    domains = {"corp": corp, "cloud": cloud}
+    made = {}
+    for name, dom, category, tier, data, score, frequency, approved, ends in VENDORS:
+        vendor = labelled(
+            Vendor,
+            name=name,
+            folder=domains[dom],
+            category=category,
+            criticality=tier,
+            data_classification=data,
+            risk_score=score,
+            review_frequency=frequency,
+            contract_start=today - datetime.timedelta(days=500),
+            contract_end=today + datetime.timedelta(days=ends),
+            owner=[users["manager"]],
+        )
+        made[name] = vendor
+        if approved is not None:
+            create_with_ref(
+                VendorReview,
+                {
+                    "vendor": vendor,
+                    "folder": vendor.folder,
+                    "name": "Previous review",
+                    "status": VendorReview.Status.APPROVED,
+                    "completed_date": today - datetime.timedelta(days=approved),
+                    "evidence_refs": [
+                        {"kind": "soc2", "reference": "SOC 2 Type II", "valid_until": None},
+                        {"kind": "dpa", "reference": "Signed DPA", "valid_until": None},
+                    ],
+                    "conclusion": "Approved with no conditions.",
+                },
+            )
+    current = create_with_ref(
+        VendorReview,
+        {
+            "vendor": made["Fabrikam Managed SOC"],
+            "folder": corp,
+            "name": f"{today.year} annual review",
+            "status": VendorReview.Status.REMEDIATION_REQUIRED,
+            "due_date": today + datetime.timedelta(days=14),
+            "reviewers": [users["analyst"]],
+            "evidence_refs": [
+                {"kind": "iso27001", "reference": "ISO/IEC 27001 certificate", "valid_until": None},
+                {"kind": "pentest", "reference": "External pentest summary", "valid_until": None},
+            ],
+        },
+    )
+    for name, vendor, severity, days in (
+        ("No MFA on the analyst console", "Fabrikam Managed SOC", 2, 10),
+        ("Log retention below 12 months", "Fabrikam Managed SOC", 1, -5),
+        ("Sub-processor list not shared", "Northwind Payroll", 1, 30),
+    ):
+        create_with_ref(
+            VendorFinding,
+            {
+                "vendor": made[vendor],
+                "folder": made[vendor].folder,
+                "review": current if vendor == "Fabrikam Managed SOC" else None,
+                "name": name,
+                "severity": severity,
+                "due_date": today + datetime.timedelta(days=days),
+                "owner": [users["manager"]],
+            },
+        )
+
+
+def _count(label: str, folders: list[Folder]) -> int:
+    from django.apps import apps
+
+    return int(apps.get_model(label).objects.filter(folder__in=folders).count())
+
+
+HISTORY_DAYS = 365
+
+
+def _risk_history(folders: list[Folder], today: Any) -> None:
+    """A synthetic year of risk counts ending at today's (release 2, request 7), so the trend chart
+    has a shape on a fresh install: more scenarios unrated and more of them high further back, in
+    steps, as a programme that is being worked would show. Today itself is always counted live."""
+    from core.executive import risk_counts
+    from core.models import RiskSnapshot
+
+    now = risk_counts(RiskScenario.objects.filter(risk_assessment__folder__in=folders))
+    rows = []
+    for days_back in range(1, HISTORY_DAYS + 1):
+        day = today - datetime.timedelta(days=days_back)
+        for folder, (n, rated, high) in now.items():
+            older = days_back // 120  # a scenario added every four months
+            scenarios = max(1, n - older)
+            unrated = min(scenarios, (n - rated) + days_back // 150)
+            extra_high = days_back // 60 + (1 if days_back % 30 < 7 else 0)
+            rows.append(
+                RiskSnapshot(
+                    date=day,
+                    folder_id=folder,
+                    scenarios=scenarios,
+                    rated=scenarios - unrated,
+                    high=min(scenarios - unrated, high + extra_high),
+                )
+            )
+    RiskSnapshot.objects.bulk_create(rows, ignore_conflicts=True)
 
 
 def summary() -> dict[str, int]:
@@ -460,6 +717,18 @@ def summary() -> dict[str, int]:
         "evidences": Evidence.objects.filter(folder__in=folders).count(),
         "assets": Asset.objects.filter(folder__in=folders).count(),
         "vulnerabilities": Vulnerability.objects.filter(folder__in=folders).count(),
+        "patches": _count("secops.Patch", folders),
+        "threat_indicators": _count("secops.ThreatIndicator", folders),
+        "vendors": _count("vendors.Vendor", folders),
+        "vendor_findings": _count("vendors.VendorFinding", folders),
         "risk_assessments": RiskAssessment.objects.filter(folder__in=folders).count(),
         "risk_scenarios": RiskScenario.objects.filter(folder__in=folders).count(),
+        "risk_snapshot_days": _count_days(folders),
+        "fair_scenarios": RiskScenario.objects.filter(folder__in=folders, fair__isnull=False).count(),
     }
+
+
+def _count_days(folders: list[Folder]) -> int:
+    from core.models import RiskSnapshot
+
+    return RiskSnapshot.objects.filter(folder__in=folders).values("date").distinct().count()

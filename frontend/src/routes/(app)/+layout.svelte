@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Dialog } from 'bits-ui';
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
@@ -14,6 +14,8 @@
 		type GroupState
 	} from '#lib/utils/navData.ts';
 	import type { Crumb } from '#lib/types.ts';
+	import { FIELD_HELP_STORAGE, FieldHelpState, provideFieldHelp } from '#lib/utils/fieldHelpState.svelte.ts';
+	import { shouldAutoStart, startTour } from '#lib/utils/tour.ts';
 
 	let { data, children } = $props();
 	let drawerOpen = $state(false);
@@ -21,6 +23,16 @@
 	// Read once: after that the toggles own the state (and write the cookies).
 	let mini = $state(untrack(() => data.nav.mini));
 	let groupState = $state<GroupState>(untrack(() => data.nav.groups));
+	// Field Help (release 2, request 3): on for new users until they turn it off.
+	const fieldHelp = provideFieldHelp(
+		new FieldHelpState(untrack(() => data.user.preferences.field_help ?? true))
+	);
+	$effect(() => {
+		// A choice made before the preference existed on the server (this browser only) still counts.
+		if (data.user.preferences.field_help !== undefined) return;
+		const local = localStorage.getItem(FIELD_HELP_STORAGE);
+		if (local === '0' || local === '1') fieldHelp.on = local === '1';
+	});
 	const remember = (name: string, value: string) =>
 		(document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax`);
 
@@ -42,6 +54,13 @@
 	const crumbs = $derived((page.data.crumbs as Crumb[] | undefined) ?? []);
 
 	afterNavigate(() => (drawerOpen = false));
+
+	// The product tour (release 2, request 5): once, on the first sign-in, after the page has settled.
+	onMount(() => {
+		if (!shouldAutoStart(data.user, localStorage)) return;
+		const timer = setTimeout(() => void startTour(data.user), 600);
+		return () => clearTimeout(timer);
+	});
 </script>
 
 <svelte:head><title>{title} · {m.product_name()}</title></svelte:head>
