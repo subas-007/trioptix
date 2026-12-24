@@ -1,9 +1,23 @@
 # Trioptix
 
-Self-hosted, API-first governance, risk and compliance (GRC) platform: domains and roles, framework
-libraries, audits with assignments and evidence, applied controls, assets, risk assessments with
-heatmaps, vulnerabilities, patches and threat intelligence, third-party governance (vendors, reviews,
-findings), an API integration hub, customisable forms, and a dashboard with an executive overview.
+Self-hosted, API-first governance, risk and compliance (GRC) platform: domains, roles and teams,
+framework libraries, audits with assignments and evidence, applied controls, assets, risk assessments
+with heatmaps, vulnerabilities, patches and threat intelligence, third-party governance (vendors,
+reviews, findings), an API integration hub, customisable forms, and a dashboard with an executive
+overview.
+
+- **People:** invitations, password reset by email, teams that can own controls and take
+  assignments; in-app and email notifications, and webhooks for other tools.
+- **Risk:** risk acceptances, security exceptions, incidents with a timeline, findings assessments.
+- **Compliance:** questions with a computed score, assessment reviews, campaigns, and audit reports
+  in CSV, Excel and PDF (results per section, gaps with their controls).
+- **Libraries:** updates that carry existing results across, and mapping sets that infer results
+  from one framework to another.
+- **Controls and evidence:** policies, a Kanban board, a calendar of due dates, upload links for
+  people without an account, and a zip of evidence files.
+- **Quality checks:** records that look done but miss something, such as a compliant requirement
+  with no evidence or a control with no owner.
+- **Languages:** English and French.
 
 **Frameworks:** NIST CSF 2.0, SP 800-53 Rev. 5 (with its baselines, for FISMA), SP 800-37 (RMF),
 SP 800-61, CMMC 2.0, the HIPAA Security Rule, GDPR, NIS2 and DORA are bundled. Copyrighted standards
@@ -11,9 +25,10 @@ SP 800-61, CMMC 2.0, the HIPAA Security Rule, GDPR, NIS2 and DORA are bundled. C
 spreadsheet templates to fill from your licensed copy and upload. Risk scenarios can also be
 quantified with a FAIR analysis (expected annual loss and a loss exceedance curve).
 
-**Status:** release 1 (phases 1–3), release 2 (seven product-owner requests) and release 3
-(frameworks, import kit, FAIR) are on `main`. Release 1 acceptance is recorded in
-[`docs/uat/r1-signoff.md`](docs/uat/r1-signoff.md).
+**Status:** on `main`: release 1 (phases 1–3), the seven product-owner requests, release 3
+(frameworks, import kit, FAIR) and the specification's release 2, phases R2-1…R2-7
+([plan](docs/13-R2-Plan.md)). Release 1 acceptance is recorded in
+[`docs/uat/r1-signoff.md`](docs/uat/r1-signoff.md) and waits on the owner's signature.
 See [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 The engineering documents are in [`docs/`](docs/00-INDEX.md) and the API reference in
 [`docs/api.md`](docs/api.md).
@@ -47,6 +62,11 @@ Demo data can also be loaded or reset from the command line: `make seed`. It nee
 (`manager@demo.local`, `analyst@demo.local`, …). Demo data lives in its own **Demo –** domains;
 reloading replaces it and leaves everything else alone.
 
+**Email.** With `EMAIL_HOST` empty (the default) no mail is sent; notifications still appear in the
+app, and invitation and upload links are shown once on screen. To read mail locally, set
+`EMAIL_HOST=mailpit` and start with `docker compose --profile dev up -d`: mail then shows at
+<http://localhost:8025>.
+
 ## Commands
 
 | Command | What it does |
@@ -58,7 +78,7 @@ reloading replaces it and leaves everything else alone.
 | `make db` / `make migrate` | PostgreSQL only (port 5432 on localhost), then migrations, for local development |
 | `make dev` | API on :8000 and the web app with hot reload on :5173 (after `make db migrate`) |
 | `make test` | backend tests with the coverage gate, then frontend unit tests |
-| `make e2e` | the Playwright flows E2E-1…6 and the axe accessibility suite against the stack; set `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` to an administrator |
+| `make e2e` | the Playwright flows (16, the axe accessibility suite among them) against the stack; set `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` to an administrator |
 | `make uat` | the UAT dry run of docs/10 on a fresh, separate stack (`https://localhost:9443`, removed afterwards); writes `docs/uat/uat-log.md` |
 | `make lint` | ruff, mypy, prettier, eslint, svelte-check |
 | `make schema` | export and validate the OpenAPI schema to `docs/openapi.yaml` |
@@ -67,9 +87,12 @@ reloading replaces it and leaves everything else alone.
 
 ```
 backend/    Django 6 + DRF API: iam (users, domains, roles), library, core (audits, controls,
-            evidence, assets, risk, analytics), secops (patches, threat intelligence), vendors,
-            integrations (API hub), customization (form schemas), global_settings
-frontend/   SvelteKit web app; the browser talks only to it, and it proxies the API (/fe-api)
+            evidence, assets, risk, analytics, reports), governance (risk acceptances, exceptions,
+            incidents), notifications (in-app, email, webhooks), secops (patches, threat
+            intelligence), vendors, integrations (API hub), customization (form schemas),
+            global_settings; a Huey worker runs the background jobs
+frontend/   SvelteKit web app; the browser talks only to it, and it proxies the API (/fe-api);
+            its text is in messages/en.json and messages/fr.json
 docs/       specification pack, ADRs, API reference, changelog
 ```
 
@@ -77,7 +100,8 @@ docs/       specification pack, ADRs, API reference, changelog
 
 Every setting is in `.env` (see `.env.example`). Production checklist: `DJANGO_DEBUG=False`
 (the default), a long random `DJANGO_SECRET_KEY`, real `POSTGRES_PASSWORD`, `APP_URL`/`ORIGIN` and
-`CADDY_SITE` set to the public host name, `DEMO_DATA_ENABLED=False`. `E2E_CLOCK_ENABLED` must stay
+`CADDY_SITE` set to the public host name, `DEMO_DATA_ENABLED=False`, and `EMAIL_HOST` with its
+`EMAIL_*` settings and `DEFAULT_FROM_EMAIL` pointed at your mail server. `E2E_CLOCK_ENABLED` must stay
 off outside test stacks. Set `INTEGRATIONS_KEY` so the API hub's stored secrets do not depend on
 `DJANGO_SECRET_KEY`, and leave `INTEGRATIONS_ALLOW_PRIVATE_NETWORKS=False` unless the hub must reach
 internal scanners.

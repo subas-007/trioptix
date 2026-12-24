@@ -40,7 +40,7 @@ test-backend:
 test-frontend:
 	cd frontend && pnpm run test:unit -- --run
 
-e2e: env  ## E2E flows 1-6 + axe; needs E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD
+e2e: env  ## the Playwright flows (axe included); needs E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD
 	E2E_CLOCK_ENABLED=True $(COMPOSE) up -d --build --wait && cd frontend && pnpm exec playwright test
 
 uat: env  ## UAT dry run of docs/10 on a FRESH separate stack (:9443), log in docs/uat/uat-log.md, stack removed
