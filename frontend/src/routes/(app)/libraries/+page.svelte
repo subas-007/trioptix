@@ -10,6 +10,8 @@
 	import DeleteConfirmModal from '#lib/components/Modals/DeleteConfirmModal.svelte';
 	import ModalFrame from '#lib/components/Modals/ModalFrame.svelte';
 	import FileInput from '#lib/components/fields/FileInput.svelte';
+	import TextField from '#lib/components/fields/TextField.svelte';
+	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import type { UpdatePlan } from './+page.server';
 
 	/** Libraries (Spec §11.3.9): upload a file, load it into the catalog, unload it again. */
@@ -24,6 +26,8 @@
 	let planOpen = $state(false);
 	let updating = $state(false);
 	let updateErrors = $state<string[] | null>(null);
+	let starting = $state(false);
+	const draftErrors = $derived(form && 'draftErrors' in form ? (form.draftErrors as string[]) : null);
 	const p = $derived(plan?.plan);
 
 	const uploadErrors = $derived(form && 'uploadErrors' in form ? (form.uploadErrors as string[]) : null);
@@ -143,6 +147,55 @@
 		</section>
 	{/if}
 
+	{#if data.can.build}
+		<section aria-labelledby="library-builder" class="card">
+			<div class="border-b border-border px-4 py-3">
+				<h2 id="library-builder" class="text-base font-semibold text-text">{m.lb_title()}</h2>
+				<p class="mt-1 text-sm text-text-muted">{m.lb_hint()}</p>
+			</div>
+			<form
+				method="POST"
+				action="?/newDraft"
+				class="grid grid-cols-1 items-start gap-4 border-b border-border p-4 sm:grid-cols-[1fr_1fr_auto]"
+				{@attach fromAction(enhance, () => () => {
+					starting = true;
+					return async ({ update }) => {
+						starting = false;
+						await update({ reset: false });
+					};
+				})}
+			>
+				{#if draftErrors}<div class="sm:col-span-3"><ErrorBanner messages={draftErrors} /></div>{/if}
+				<TextField name="name" label={m.f_name()} required maxlength={255} />
+				<TextField name="provider" label={m.f_provider()} maxlength={200} />
+				<button type="submit" class="btn-primary sm:mt-6" disabled={starting}>
+					{starting ? m.saving() : m.lb_new()}
+				</button>
+			</form>
+			{#if data.drafts.length}
+				<ul class="divide-y divide-border">
+					{#each data.drafts as draft (draft.id)}
+						<li class="flex flex-wrap items-center gap-3 px-4 py-3">
+							<div class="min-w-48 flex-1">
+								<a class="link font-medium" href="/libraries/drafts/{draft.id}">{draft.name}</a>
+								<p class="text-xs text-text-muted">
+									{draft.based_on ? m.lb_based_on({ name: draft.based_on.str }) : m.lb_from_scratch()}
+									{#if draft.next_version}· {m.lb_next_version({ version: draft.next_version })}{/if}
+								</p>
+							</div>
+							<StatusBadge
+								value={draft.errors.length ? 'pending' : 'ok'}
+								label={draft.errors.length ? m.lb_problems({ count: draft.errors.length }) : m.lb_ready()}
+							/>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="px-4 py-6 text-sm text-text-muted">{m.lb_none()}</p>
+			{/if}
+		</section>
+	{/if}
+
 	<section aria-labelledby="library-list" class="card">
 		<h2 id="library-list" class="border-b border-border px-4 py-3 text-base font-semibold text-text">
 			{m.libraries_title()}
@@ -189,6 +242,19 @@
 								<td class="h-11 px-4 text-text">{objects(library.objects_meta)}</td>
 								<td class="h-11 px-4 text-text">{library.is_loaded ? m.yes() : m.no()}</td>
 								<td class="h-11 px-4 text-right whitespace-nowrap">
+									{#if data.can.build}
+										<form method="POST" action="?/newDraft" class="inline">
+											<input type="hidden" name="id" value={library.id} />
+											<input type="hidden" name="name" value={library.name} />
+											<button
+												type="submit"
+												class="btn-ghost h-8"
+												aria-label="{m.lb_edit_copy()} {library.name}"
+											>
+												{m.lb_edit_copy()}
+											</button>
+										</form>
+									{/if}
 									{#if !library.is_loaded && data.can.update && (loadedVersion(library.urn) ?? Infinity) < library.version}
 										<form
 											method="POST"

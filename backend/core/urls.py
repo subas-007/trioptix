@@ -77,6 +77,7 @@ from iam.views import (
 )
 from integrations.ticket_views import TicketViewSet
 from integrations.views import ConnectionViewSet, TargetsView
+from library.draft_views import LibraryDraftViewSet
 from library.views import (
     FrameworkViewSet,
     LoadedLibraryViewSet,
@@ -165,6 +166,7 @@ router.register("iam/auth-tokens", PersonalAccessTokenViewSet, basename="auth-to
 router.register("notifications", NotificationViewSet, basename="notifications")
 router.register("webhooks", WebhookViewSet, basename="webhooks")
 router.register("stored-libraries", StoredLibraryViewSet, basename="stored-libraries")
+router.register("library-drafts", LibraryDraftViewSet, basename="library-drafts")
 router.register("loaded-libraries", LoadedLibraryViewSet, basename="loaded-libraries")
 router.register("frameworks", FrameworkViewSet, basename="frameworks")
 router.register("requirement-nodes", RequirementNodeViewSet, basename="requirement-nodes")

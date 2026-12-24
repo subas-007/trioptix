@@ -21,9 +21,9 @@ test('metrics: built from a list and its filters, on the dashboard, and fed with
 	const w = world();
 	const api = await adminApi();
 	const marker = `Metric control ${w.run}`;
-	for (const status of ['active', 'active', 'to_do']) {
+	for (const [i, status] of ['active', 'active', 'to_do'].entries()) {
 		const made = await api.post('/api/applied-controls/', {
-			data: { name: marker, folder: w.domain.id, status }
+			data: { name: `${marker} ${i + 1}`, folder: w.domain.id, status }
 		});
 		expect(made.status(), await made.text()).toBe(201);
 	}
@@ -71,7 +71,7 @@ test('metrics: built from a list and its filters, on the dashboard, and fed with
 		extraHTTPHeaders: { Authorization: `Token ${token}` }
 	});
 	const rows = (await (await feed.get('/api/feeds/applied-controls/')).json()) as { name: string }[];
-	expect(rows.filter((r) => r.name === marker)).toHaveLength(3);
+	expect(rows.filter((r) => r.name.startsWith(marker))).toHaveLength(3);
 	expect((await api.get('/api/feeds/applied-controls/')).status()).toBe(401);
 	await feed.dispose();
 	await api.dispose();

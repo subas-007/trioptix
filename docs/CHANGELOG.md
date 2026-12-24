@@ -1,5 +1,37 @@
 # Changelog
 
+## R3-6 Library builder — 2026-12-24
+
+Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3p](api.md).
+
+**Done**
+- **Library builder.** Libraries → Library builder: start a library from scratch, or edit a copy
+  of a stored one, either as its next version or as a library of its own. The editor covers the
+  library's details, the requirement tree (add, move up and down, indent, outdent, remove), the
+  reference controls and threats and which requirements use them, implementation groups, and an
+  optional 3×3, 4×4 or 5×5 risk matrix to rename.
+- **Checks before publishing.** The draft shows the problems the upload would report. Publish is
+  allowed once there are none, and stores the draft as the next version. A loaded library is
+  then updated from the libraries page, keeping audit results (R2-5).
+- **Export.** The draft downloads as the YAML file it would publish.
+
+**Decided**
+- Drafts are for administrators only, like uploads: a draft becomes a library everyone can load.
+- Publishing goes through the upload's path, so a published draft and the same file uploaded
+  can't differ.
+- A copy as a new library moves every URN it defines under the new library's key, so it loads
+  beside the original without a clash.
+- Text left empty is left out of the saved document, as in a file written by hand.
+
+**Checks**
+- backend: library drafts 5 passed (a published draft equals the same upload; an invalid draft
+  says why and is not stored; a new version keeps audit results through the update; a copy as new
+  gets its own URNs and publishes; only administrators). FULL_RESULT_R36. ruff, mypy (138 files)
+  and OpenAPI `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint and prettier clean, 258 unit tests passed (6 new: the tree
+  operations, URNs, the default matrix, and leaving out empty text).
+- browser: BROWSER_RESULT_R36
+
 ## R3-5 Custom metrics, Power BI feeds — 2026-12-24
 
 Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3o](api.md).

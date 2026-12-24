@@ -1,4 +1,4 @@
-import { fail, type RequestEvent } from '@sveltejs/kit';
+import { fail, redirect, type RequestEvent } from '@sveltejs/kit';
 import { m } from '#lib/paraglide/messages.js';
 import { api, readJson, splitErrors } from '#lib/server/backend.ts';
 import { holdsAnywhere } from '#lib/utils/crud.ts';
@@ -39,6 +39,16 @@ export interface LibraryTemplate {
 	note: string;
 }
 
+/** R3-6: a library draft as the list shows it. */
+export interface DraftRow {
+	id: string;
+	name: string;
+	errors: string[];
+	next_version: number | null;
+	based_on: { id: string; str: string } | null;
+	updated_at: string;
+}
+
 const UUID = /^[0-9a-f-]{36}$/i;
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -59,10 +69,13 @@ function idFrom(data: FormData): string | null {
 export const load: PageServerLoad = async (event) => {
 	const user = event.locals.user!;
 	const canUpload = holdsAnywhere(user.permissions, 'add_storedlibrary');
-	const [stored, loaded, templates] = await Promise.all([
+	// R3-6: the library builder's drafts, for those who write libraries (administrators).
+	const canBuild = holdsAnywhere(user.permissions, 'add_librarydraft');
+	const [stored, loaded, templates, drafts] = await Promise.all([
 		api(event, '/stored-libraries/?limit=500&ordering=name'),
 		api(event, '/loaded-libraries/?limit=500'),
-		canUpload ? api(event, '/stored-libraries/templates/') : null
+		canUpload ? api(event, '/stored-libraries/templates/') : null,
+		canBuild ? api(event, '/library-drafts/?limit=200&ordering=name') : null
 	]);
 	const storedPage = stored.ok ? await readJson<Page<StoredLibrary>>(stored) : null;
 	const loadedPage = loaded.ok
@@ -77,13 +90,15 @@ export const load: PageServerLoad = async (event) => {
 		// R2-5: a newer stored version of a loaded library is updated to, not loaded.
 		loadedVersions: Object.fromEntries((loadedPage?.results ?? []).map((l) => [l.urn, l.version])),
 		templates: templates?.ok ? ((await readJson<LibraryTemplate[]>(templates)) ?? []) : [],
+		drafts: drafts?.ok ? ((await readJson<Page<DraftRow>>(drafts))?.results ?? []) : [],
 		loadError: stored.ok && loaded.ok ? null : m.load_failed(),
 		can: {
 			upload: canUpload,
 			load: holdsAnywhere(user.permissions, 'add_loadedlibrary'),
 			unload: holdsAnywhere(user.permissions, 'delete_loadedlibrary'),
 			update: holdsAnywhere(user.permissions, 'change_loadedlibrary'),
-			remove: holdsAnywhere(user.permissions, 'delete_storedlibrary')
+			remove: holdsAnywhere(user.permissions, 'delete_storedlibrary'),
+			build: canBuild
 		}
 	};
 };
@@ -135,6 +150,20 @@ export const actions: Actions = {
 		const res = await api(event, `/stored-libraries/${id}/update/`, { method: 'POST' });
 		if (!res.ok) return fail(res.status >= 500 ? 502 : 400, { updateErrors: await reasons(res) });
 		return { updated: String(data.get('name') ?? '') };
+	},
+	// R3-6: a new draft, blank or a copy of a stored library, edited on its own page.
+	newDraft: async (event) => {
+		const data = await event.request.formData();
+		const library = idFrom(data);
+		const json = {
+			name: String(data.get('name') ?? '').trim(),
+			provider: String(data.get('provider') ?? '').trim(),
+			...(library ? { library } : {})
+		};
+		const res = await api(event, '/library-drafts/', { method: 'POST', json });
+		if (!res.ok) return fail(res.status >= 500 ? 502 : 400, { draftErrors: await reasons(res) });
+		const made = await readJson<{ id: string }>(res);
+		redirect(303, `/libraries/drafts/${made!.id}`);
 	},
 	unload: (event) => remove(event, 'loaded-libraries'),
 	delete: (event) => remove(event, 'stored-libraries')

@@ -455,6 +455,19 @@ Feeds take a **personal access token** only (`Authorization: Token <token>`). A 
 `401`, and so is no token. A dataset whose module is off is `403`. The metric history lists the
 metrics whose history the token's user may see.
 
+## 3p. Library builder (R3-6)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Drafts | `/api/library-drafts/` | Administrators only. Create with `name`, optional `provider`, optional `library` (a stored library to copy) and `as_new` (the copy becomes a library of its own: every URN it defines moves under `urn:custom:risk:…:<key>`). Read-only `errors` (the upload's checks on the draft as it would be published), `next_version`, `based_on`, `published` ([{id, version, created_at}]) |
+| One draft | `/api/library-drafts/<id>/` | `PATCH` `name` and `content`: the library document, the same structure as a YAML file. Content is limited to the upload's size |
+| Publish | `POST /api/library-drafts/<id>/publish/` | Needs `add_storedlibrary` on the root domain. Stores the draft as the next version of its URN, through the upload's path: `201` {stored_library, version, loaded}, or `400` {errors} |
+| Export | `GET /api/library-drafts/<id>/export/yaml/` | The draft as a library file, as it would be published |
+
+A published draft is the same library as its YAML uploaded: the same checks and the same storage.
+When the library is loaded, the new version is applied with R2-5's update
+(`POST /api/stored-libraries/<id>/update/`), which keeps audit results.
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.
