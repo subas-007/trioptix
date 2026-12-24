@@ -26,7 +26,7 @@ Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3p](api.
 **Checks**
 - backend: library drafts 5 passed (a published draft equals the same upload; an invalid draft
   says why and is not stored; a new version keeps audit results through the update; a copy as new
-  gets its own URNs and publishes; only administrators). FULL_RESULT_R36. ruff, mypy (138 files)
+  gets its own URNs and publishes; only administrators). Full suite 867 passed. ruff, mypy (138 files)
   and OpenAPI `--fail-on-warn` clean.
 - frontend: svelte-check 0/0, eslint and prettier clean, 258 unit tests passed (6 new: the tree
   operations, URNs, the default matrix, and leaving out empty text).
@@ -70,7 +70,8 @@ Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3o](api.
   `--fail-on-warn` clean.
 - frontend: svelte-check 0/0, eslint and prettier clean, 252 unit tests passed (4 new: values,
   the trend, the draft and its payload, and the Power Query).
-- browser: BROWSER_RESULT
+- browser: UAT 131 passed, 2 skipped. E2E 34 passed; flow21 failed in its own setup (three
+  controls with one name, refused as duplicates in a domain) and was fixed with R3-6.
 
 ## R3-4 Jira and ServiceNow tickets — 2026-12-24
 

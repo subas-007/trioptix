@@ -70,6 +70,7 @@
 		};
 		return doc.objects.framework;
 	}
+	const fw = $derived(doc.objects.framework);
 	const nodes = $derived(doc.objects.framework?.requirement_nodes ?? []);
 	const rows = $derived(withDepth(nodes));
 	const groups = $derived(doc.objects.framework?.implementation_groups_definition ?? []);
@@ -236,30 +237,50 @@
 			{m.lb_about()}
 		</h2>
 		<div class="grid gap-4 p-4 sm:grid-cols-2">
-			<TextField name="lib_name" label={m.lb_library_name()} required bind:value={doc.name} />
-			<TextField name="lib_ref" label={m.f_ref_id()} required class="font-mono" bind:value={doc.ref_id} />
-			<TextField name="lib_provider" label={m.f_provider()} bind:value={doc.provider} />
+			<TextField
+				name="lib_name"
+				label={m.lb_library_name()}
+				required
+				bind:value={() => doc.name ?? '', (v) => (doc.name = v)}
+			/>
+			<TextField
+				name="lib_ref"
+				label={m.f_ref_id()}
+				required
+				class="font-mono"
+				bind:value={() => doc.ref_id ?? '', (v) => (doc.ref_id = v)}
+			/>
+			<TextField
+				name="lib_provider"
+				label={m.f_provider()}
+				bind:value={() => doc.provider ?? '', (v) => (doc.provider = v)}
+			/>
 			<TextField
 				name="lib_copyright"
 				label={m.lb_copyright()}
 				hint={m.lb_copyright_hint()}
-				bind:value={doc.copyright}
+				bind:value={() => doc.copyright ?? '', (v) => (doc.copyright = v)}
 			/>
 			<div class="sm:col-span-2">
-				<TextArea name="lib_description" label={m.f_description()} rows={2} bind:value={doc.description} />
+				<TextArea
+					name="lib_description"
+					label={m.f_description()}
+					rows={2}
+					bind:value={() => doc.description ?? '', (v) => (doc.description = v)}
+				/>
 			</div>
 			{#if doc.objects.framework}
 				<TextField
 					name="fw_name"
 					label={m.lb_framework_name()}
 					required
-					bind:value={doc.objects.framework.name}
+					bind:value={() => fw?.name ?? '', (v) => (framework().name = v)}
 				/>
 				<TextField
 					name="fw_ref"
 					label={m.lb_framework_ref()}
 					class="font-mono"
-					bind:value={doc.objects.framework.ref_id}
+					bind:value={() => fw?.ref_id ?? '', (v) => (framework().ref_id = v)}
 				/>
 			{/if}
 		</div>
@@ -345,7 +366,11 @@
 					<p class="hint">{m.lb_matrix_hint()}</p>
 				</div>
 				{#if matrix}
-					<TextField name="matrix_name" label={m.f_name()} bind:value={matrix.name} />
+					<TextField
+						name="matrix_name"
+						label={m.f_name()}
+						bind:value={() => matrix.name ?? '', (v) => (matrix.name = v)}
+					/>
 					<div class="grid gap-3 sm:grid-cols-3">
 						{@render scale(m.lb_probability(), matrix.probability, 'p')}
 						{@render scale(m.lb_impact(), matrix.impact, 'i')}
@@ -434,7 +459,12 @@
 		</div>
 		{#if open === node.urn}
 			<div class="mt-2 flex flex-col gap-3 rounded-md bg-page p-3">
-				<TextArea name="desc-{node.urn}" label={m.f_description()} rows={2} bind:value={node.description} />
+				<TextArea
+					name="desc-{node.urn}"
+					label={m.f_description()}
+					rows={2}
+					bind:value={() => node.description ?? '', (v) => (node.description = v)}
+				/>
 				{#if groups.length}
 					{@render picks(
 						m.lb_groups(),
