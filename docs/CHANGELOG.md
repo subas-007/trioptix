@@ -1,5 +1,38 @@
 # Changelog
 
+## R3-0 Hardening: visitor address, notification choices — 2026-12-24
+
+Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`.
+
+**Done**
+- **Visitor address.** The web app's server stamps every call to the API with the visitor's
+  address (`handleFetch` in `hooks.server.ts`), taken from Caddy's `X-Forwarded-For` by
+  adapter-node (`ADDRESS_HEADER`, `XFF_DEPTH=1` in compose), so a header sent by the browser
+  can't choose it. The API now reads the **last** forwarded hop (the one our proxy wrote) instead
+  of the first, which a client could forge. Sign-in, password-reset, invitation and upload-link
+  throttles therefore count per visitor, not per web-app container. This fixes the note in the
+  R2 report.
+- **Notification choices per event.** Settings → Preferences has a table of every event kind
+  with *In the app* and *By email*; `notification_choices` in the user's preferences, merged on
+  save, validated (known kinds and channels, booleans only). Unset means on, so nothing changes
+  for anyone who doesn't choose. The email master switch still stops every email.
+
+**Decided**
+- **No more French** (owner, 2026-12-24). Server text (API errors, emails, report files) stays
+  English, and new screens get English messages only. `fr.json` is kept as it is; a message with
+  no French falls back to English (checked in the compiled Paraglide output), and
+  `tests/i18n.test.ts` now allows that while still checking the French that exists. The one
+  English message whose meaning changed (`nt_email_pref_hint`) had its French removed, so it
+  falls back rather than saying something no longer true.
+
+**Checks**
+- backend: 783 tests passed (7 new: the throttle counts the visitor behind the web app and a
+  forged first hop doesn't help; per-event choices for each channel, merged on save, listed by
+  `status/`; five refused values); ruff, mypy (105 files), OpenAPI `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint and prettier clean, 225 unit tests passed (4 new:
+  `handleFetch` sets the address, replaces one already there, drops a forged one when the address
+  is unknown, leaves other hosts alone).
+
 ## Release 1 accepted — 2026-12-24
 
 - **Signed:** the product owner (subas-007) accepted release 1 on 2026-12-24

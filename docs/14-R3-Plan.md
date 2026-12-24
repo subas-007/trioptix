@@ -27,7 +27,7 @@ the third-party portal).
 
 | Phase | Area (§1.4 row) | Scope |
 |---|---|---|
-| R3-0 | Hardening (carry-over) | Visitor IP to the API, server text in French, notification choices per event |
+| R3-0 | Hardening (carry-over) | Visitor IP to the API, notification choices per event |
 | R3-1 | IAM | Two-factor sign-in (TOTP, security keys/passkeys), SSO (OIDC, SAML), SCIM provisioning |
 | R3-2 | Compliance | Quick forms, third-party portal, auditor pre-read |
 | R3-3 | Risk | Business impact analysis (BIA), EBIOS RM studies |
@@ -48,20 +48,17 @@ parts (R3-7).
   `ADDRESS_HEADER=X-Forwarded-For`, `XFF_DEPTH=1`). The API is not published outside the compose
   network, so only Caddy and the web app can set the header. Login, password-reset, invitation and
   upload-link throttles then count per visitor.
-- **Server text in French.** Django i18n for what the server writes: its own API error messages,
-  the emails and the report files (XLSX/PDF headings, CSV headers stay machine-stable in English).
-  The language comes from `Accept-Language` (the web app already sends the chosen language) for
-  requests, and from the recipient's saved language for emails and worker jobs. Switching the
-  language in the account menu saves it to the user's preferences.
 - **Notification choices.** Per event kind, a user chooses in-app and email separately
   (preferences); defaults keep today's behaviour.
+- **Not in R3:** more French. On the owner's decision (2026-12-24) server text (API errors,
+  emails, report files) stays in English, and new screens get English text only; the web app's
+  existing French catalogue is kept but not extended or reviewed.
 
 **Exit gate**
 1. Through the web app, two visitors with different addresses have separate login throttles; a
    header sent by a browser to the web app cannot choose the address (`XFF_DEPTH=1`).
-2. An API error, an email and an XLSX report come out in French for a French user; a test fails
-   if a French catalogue entry is missing.
-3. Turning off email for one event stops that email only; in-app stays.
+2. Turning off email for one event stops that email only; in-app stays; turning off in-app for
+   one event stops that notification only.
 
 ## R3-1 Sign-in (IAM)
 

@@ -1,4 +1,8 @@
-/** R2-7 exit gate: French covers every message, with the same placeholders as English. */
+/**
+ * French messages (R2-7). Since R3 (owner's decision, 2026-12-24) French is not extended: a new
+ * message may exist in English only, and the French screen then shows the English text (Paraglide
+ * falls back to the base locale). What French does have must still match English.
+ */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -19,9 +23,8 @@ const placeholders = (m: Message) =>
 	[...new Set(texts(m).flatMap((t) => [...t.matchAll(/\{(\w+)\}/g)].map((x) => x[1])))].sort();
 
 describe('French messages (R2-7)', () => {
-	it('has every English key and no other', () => {
+	it('has no key that English lacks', () => {
 		expect(keys(fr).filter((k) => !(k in en))).toEqual([]);
-		expect(keys(en).filter((k) => !(k in fr))).toEqual([]);
 	});
 
 	it('keeps the placeholders and leaves nothing empty', () => {
@@ -35,7 +38,7 @@ describe('French messages (R2-7)', () => {
 	});
 
 	it('has the same plural shapes', () => {
-		const plural = keys(en).filter((k) => typeof en[k] !== 'string');
+		const plural = keys(en).filter((k) => typeof en[k] !== 'string' && k in fr);
 		for (const k of plural) {
 			expect(typeof fr[k], k).toBe('object');
 			const enMatch = Object.keys((en[k] as { match: object }[])[0]!.match);

@@ -20,6 +20,7 @@ from core.compliance import create_audit
 from core.models import AppliedControl, Evidence, Perimeter, RequirementAssessment, RequirementAssignment
 from library import services
 from library.models import Framework, StoredLibrary
+from notifications import events as ev
 from notifications import tasks
 from notifications.models import Notification, Webhook, WebhookDelivery
 
@@ -178,6 +179,76 @@ def test_email_opt_out_keeps_in_app(
 def test_preference_must_be_boolean(people: dict[str, Any], client_for: Any) -> None:
     res = client_for(people["auditee"]).patch(
         "/api/iam/current-user/", {"preferences": {"email_notifications": "no"}}, format="json"
+    )
+    assert res.status_code == 400
+
+
+def test_choice_per_event_and_channel(
+    assignment: Any,
+    people: dict[str, Any],
+    client_for: Any,
+    settings: Any,
+    django_capture_on_commit_callbacks: Any,
+) -> None:
+    """R3-0: no email for "started", no in-app for "changes requested"; everything else as before."""
+    settings.MAIL_ENABLED, settings.MAILERS = True, LOCMEM
+    manager, auditee = client_for(people["manager"]), client_for(people["auditee"])
+    cap = django_capture_on_commit_callbacks
+    choices = {
+        "assignment.started": {"email": False},
+        "assignment.changes_requested": {"in_app": False},
+    }
+    res = auditee.patch(
+        "/api/iam/current-user/", {"preferences": {"notification_choices": choices}}, format="json"
+    )
+    assert res.status_code == 200
+    # A later change to one channel keeps the other choices.
+    res = auditee.patch(
+        "/api/iam/current-user/",
+        {"preferences": {"notification_choices": {"assignment.started": {"in_app": True}}}},
+        format="json",
+    )
+    saved = res.data["preferences"]["notification_choices"]
+    assert saved["assignment.started"] == {"email": False, "in_app": True}
+    assert saved["assignment.changes_requested"] == {"in_app": False}
+
+    _act(manager, assignment, "start", cap)
+    RequirementAssessment.objects.filter(assignments=assignment).update(result="compliant")
+    _act(auditee, assignment, "submit", cap)
+    _act(manager, assignment, "request-changes", cap, notes="More")
+
+    assert _kinds(people["auditee"]) == ["assignment.started"]  # no in-app for changes requested
+    to_auditee = [m.subject for m in mail.outbox if m.to == [people["auditee"].email]]
+    assert len(to_auditee) == 1 and "New assignment" not in to_auditee[0]  # only changes requested
+    # The manager chose nothing: told in app and by email, as in R2.
+    assert _kinds(people["manager"]) == ["assignment.submitted"]
+    assert [m.to for m in mail.outbox].count([people["manager"].email]) == 1
+
+    status = {c["kind"]: c for c in auditee.get("/api/notifications/status/").data["choices"]}
+    assert set(status) == set(ev.EVENTS)
+    assert status["assignment.started"]["email"] is False and status["assignment.started"]["in_app"] is True
+    assert status["assignment.changes_requested"]["in_app"] is False
+    assert status["assignment.closed"] == {
+        "kind": "assignment.closed",
+        "label": ev.EVENTS["assignment.closed"],
+        "in_app": True,
+        "email": True,
+    }
+
+
+@pytest.mark.parametrize(
+    "choices",
+    [
+        {"no.such.event": {"email": False}},
+        {"assignment.started": {"sms": False}},
+        {"assignment.started": {"email": "no"}},
+        {"assignment.started": False},
+        ["assignment.started"],
+    ],
+)
+def test_choices_are_validated(people: dict[str, Any], client_for: Any, choices: Any) -> None:
+    res = client_for(people["auditee"]).patch(
+        "/api/iam/current-user/", {"preferences": {"notification_choices": choices}}, format="json"
     )
     assert res.status_code == 400
 

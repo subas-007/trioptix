@@ -1207,7 +1207,7 @@
 	"nt_open": "Open",
 	"nt_mark_read": "Mark as read",
 	"nt_email_pref": "Email me my notifications",
-	"nt_email_pref_hint": "In-app notifications are always kept. Email copies go to the address on your account.",
+	"nt_email_pref_hint": "Email copies go to the address on your account. Turned off, no email is sent for any event.",
 	"nt_email_off_server": "Email is not set up on this server, so notifications appear here only.",
 	"settings_webhooks_body": "Send events to other systems as signed HTTP requests.",
 	"wh_title": "Webhooks",
@@ -1492,5 +1492,12 @@
 	"xray_none": "None found.",
 	"xray_more": "Showing the first {shown} of {total}.",
 	"xray_clean_title": "Nothing to fix",
-	"xray_clean_body": "Every check passes on what you can view."
+	"xray_clean_body": "Every check passes on what you can view.",
+	"nt_choices_title": "Notifications per event",
+	"nt_choices_hint": "Choose how each kind of event reaches you. Email also needs the switch above.",
+	"nt_col_event": "Event",
+	"nt_col_in_app": "In the app",
+	"nt_col_email": "By email",
+	"nt_choice_in_app": "{event} in the app",
+	"nt_choice_email": "{event} by email"
 }

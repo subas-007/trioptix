@@ -6,6 +6,11 @@ import type { ApiErrors } from '#lib/types.ts';
 export const TOKEN_COOKIE = 'token';
 export const THEME_COOKIE = 'theme';
 
+/** A request to the API (it gets the visitor's address in hooks.server.ts). */
+export function isApiRequest(url: string): boolean {
+	return url === PUBLIC_BACKEND_API_URL || url.startsWith(`${PUBLIC_BACKEND_API_URL}/`);
+}
+
 export function apiUrl(path: string): string {
 	return `${PUBLIC_BACKEND_API_URL}${path.startsWith('/') ? path : `/${path}`}`;
 }

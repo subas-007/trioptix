@@ -51,6 +51,51 @@
 			hint={data.emailConfigured ? m.nt_email_pref_hint() : m.nt_email_off_server()}
 			bind:checked={emailOn}
 		/>
+		{#if data.choices.length}
+			<fieldset class="flex flex-col gap-2" aria-describedby="choices-hint">
+				<legend class="text-sm font-medium text-text">{m.nt_choices_title()}</legend>
+				<p id="choices-hint" class="hint">{m.nt_choices_hint()}</p>
+				<div class="overflow-x-auto rounded-md border border-border">
+					<table class="w-full text-left text-sm">
+						<thead class="border-b border-border bg-page text-text-muted">
+							<tr>
+								<th scope="col" class="h-10 px-4 font-medium">{m.nt_col_event()}</th>
+								<th scope="col" class="h-10 px-4 text-center font-medium">{m.nt_col_in_app()}</th>
+								<th scope="col" class="h-10 px-4 text-center font-medium">{m.nt_col_email()}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each data.choices as choice (choice.kind)}
+								<tr class="border-b border-border last:border-0">
+									<th scope="row" class="h-11 px-4 py-2 font-normal text-text">
+										<input type="hidden" name="kind" value={choice.kind} />
+										{choice.label}
+									</th>
+									<td class="h-11 px-4 py-2 text-center">
+										<input
+											type="checkbox"
+											name="in_app:{choice.kind}"
+											class="size-4 rounded-sm border-border-input accent-primary"
+											checked={choice.in_app}
+											aria-label={m.nt_choice_in_app({ event: choice.label })}
+										/>
+									</td>
+									<td class="h-11 px-4 py-2 text-center">
+										<input
+											type="checkbox"
+											name="email:{choice.kind}"
+											class="size-4 rounded-sm border-border-input accent-primary"
+											checked={choice.email}
+											aria-label={m.nt_choice_email({ event: choice.label })}
+										/>
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</fieldset>
+		{/if}
 		<div class="flex justify-end">
 			<button type="submit" class="btn-primary" disabled={saving}>{saving ? m.saving() : m.save()}</button>
 		</div>

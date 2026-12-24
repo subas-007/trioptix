@@ -70,6 +70,10 @@ services:
     environment:
       PUBLIC_BACKEND_API_URL: http://backend:8000/api
       PORT: "3000"
+      # R3-0: the visitor's address is the last X-Forwarded-For hop, the one Caddy writes (it
+      # ignores the browser's own header); the web app passes it on to the API.
+      ADDRESS_HEADER: X-Forwarded-For
+      XFF_DEPTH: "1"
       # adapter-node derives url.origin from ORIGIN: the BFF Origin check (LG-22) compares against it.
       ORIGIN: ${APP_URL:-https://localhost:8443}
       # Library uploads are up to 10 MB (FR-LIB-01); the headroom lets a larger file reach

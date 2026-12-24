@@ -95,3 +95,28 @@ test('an administrator adds a webhook; internal addresses are refused', async ({
 	await row.getByRole('link', { name: hook }).click();
 	await expect(page.getByRole('row').filter({ hasText: 'webhook.ping' })).toContainText('Failed');
 });
+
+test('a user turns off one kind of email and keeps the rest (R3-0)', async ({ page }) => {
+	const w = world();
+	await login(page, w.users.reader);
+	await page.goto('/settings/preferences');
+	const row = page.getByRole('row', { name: /Evidence expired/ });
+	const email = row.getByRole('checkbox', { name: 'Evidence expired by email' });
+	const inApp = row.getByRole('checkbox', { name: 'Evidence expired in the app' });
+	await expect(email).toBeChecked();
+	try {
+		await email.uncheck();
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(page.getByText('Preferences saved')).toBeVisible();
+		await page.reload();
+		await expect(email).not.toBeChecked();
+		await expect(inApp).toBeChecked();
+		await expect(
+			page.getByRole('checkbox', { name: 'Assignment started by email', exact: true })
+		).toBeChecked();
+	} finally {
+		await email.check();
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(page.getByText('Preferences saved')).toBeVisible();
+	}
+});

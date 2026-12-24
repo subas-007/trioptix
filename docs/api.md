@@ -192,7 +192,7 @@ Writes on a scenario are refused with `403 {"detail": "Risk assessment is locked
 
 | Resource | Path | Notes |
 |---|---|---|
-| Notifications | `/api/notifications/` | Yours only (owner-only like tokens; nobody else, administrators included, sees them). Newest first; `?unread=true`. Each has `kind`, `title`, `body`, `link` (a path in the web app), `read_at`. `POST /<id>/read/`, `POST /read-all/` → `{"updated": n}`. `GET /status/` → `{"unread", "email_configured", "email_enabled"}` |
+| Notifications | `/api/notifications/` | Yours only (owner-only like tokens; nobody else, administrators included, sees them). Newest first; `?unread=true`. Each has `kind`, `title`, `body`, `link` (a path in the web app), `read_at`. `POST /<id>/read/`, `POST /read-all/` → `{"updated": n}`. `GET /status/` → `{"unread", "email_configured", "email_enabled", "choices"}`; `choices` lists every event kind as `{kind, label, in_app, email}` (R3-0) |
 | Webhooks | `/api/webhooks/` | Administrators only. `events` (at least one) from `GET /events/`: `assignment.started`, `assignment.submitted`, `assignment.changes_requested`, `assignment.closed`, `evidence.expired`, `controls.overdue`. `secret` is write-only; left out on create, one is generated and returned once in the `201` response; `secret_set` shows it masked. `GET /<id>/deliveries/` lists the last 50. `POST /<id>/ping/` sends a `webhook.ping` now and returns the delivery |
 
 **When notifications are sent.** Assignment start, request changes and close → the assignees;
@@ -200,8 +200,12 @@ submit → whoever started it and the audit's reviewers. The person who acted is
 their own action. Daily at 02:00 UTC, evidence past its expiry date is stored as `expired` and its
 owners are told; at 06:00 UTC each owner of overdue applied controls gets one digest, and the
 `controls.overdue` webhook event lists them all. A user can turn email copies off
-(`PATCH /api/iam/current-user/` with `{"preferences": {"email_notifications": false}}`); in-app
-notifications are always kept. A failed email or webhook never fails the request that caused it.
+(`PATCH /api/iam/current-user/` with `{"preferences": {"email_notifications": false}}`), and
+since R3-0 choose per event kind and channel:
+`{"preferences": {"notification_choices": {"evidence.expired": {"email": false}}}}`. Either
+channel may be left out; what is sent is merged into the saved choices; an unknown kind or channel,
+or a value that is not `true`/`false`, is a `400`. Unset means on. A failed email or webhook never
+fails the request that caused it.
 
 **A webhook delivery** is a `POST` with a JSON body
 `{"event", "title", "link", …event fields}` and the headers `X-Trioptix-Event`,
@@ -357,5 +361,11 @@ Errors use DRF's standard shapes.
 - Writing to a locked audit, or to any of its requirement assessments, returns `403` with `{"detail": "Audit is locked."}` for everyone, administrators included (OQ-04). Only `POST /api/compliance-assessments/{id}/unlock/` is accepted.
 
 ## 6. The web app's proxy
+
+**Visitor address (R3-0).** The API reads the caller's address from the last hop of
+`X-Forwarded-For`, else the connection. Caddy writes that header for `/api/` (it ignores one sent
+by the browser), and the web app's server sets it to the visitor's address on every call it makes,
+so per-address throttles (sign-in, password reset, invitations, upload links) count each visitor.
+The API port must not be published past Caddy and the web app.
 
 The browser never holds an API token. The SvelteKit server keeps the session token in an `HttpOnly` cookie and forwards requests from `/fe-api/<path>` to `/api/<path>`. It accepts a method other than `GET`, `HEAD` and `OPTIONS` only when the request's `Origin` is the app's own origin (LG-22). Scripts should call `/api/` with a token, not `/fe-api/`.
