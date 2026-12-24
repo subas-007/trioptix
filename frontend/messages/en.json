@@ -161,8 +161,13 @@
 	"detail_fields": "Details",
 	"detail_empty_fields": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} empty field",
 				"countPlural=*": "{count} empty fields"
@@ -308,8 +313,13 @@
 	"metric_score": "Score",
 	"metric_distribution": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Results of {count} requirement",
 				"countPlural=*": "Results of {count} requirements"
@@ -512,8 +522,13 @@
 	"ra_heatmap_caption": "{stage}: scenarios per probability and impact. Select a cell to list its scenarios.",
 	"ra_unrated": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} scenario is not rated yet.",
 				"countPlural=*": "{count} scenarios are not rated yet."
@@ -591,8 +606,13 @@
 	"fc_export": "Export JSON",
 	"fc_fields": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} field",
 				"countPlural=*": "{count} fields"
@@ -852,8 +872,13 @@
 	"ih_only_matches": "Matching lines only",
 	"ih_matches": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} matching line",
 				"countPlural=*": "{count} matching lines"
@@ -862,8 +887,13 @@
 	],
 	"ih_lines": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} line",
 				"countPlural=*": "{count} lines"
@@ -879,8 +909,13 @@
 	"ih_automap": "Auto-map",
 	"ih_automapped": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} field mapped by name.",
 				"countPlural=*": "{count} fields mapped by name."
@@ -903,8 +938,13 @@
 	"ih_match_on_hint": "A record whose value already exists in the domain is updated instead of created again.",
 	"ih_preview": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Preview of {count} mapped record",
 				"countPlural=*": "Preview of {count} mapped records"
@@ -987,8 +1027,13 @@
 	"tp_kind_review_due": "Review due",
 	"tp_alert_review_overdue": [
 		{
-			"declarations": ["input days", "local p = days: plural"],
-			"selectors": ["p"],
+			"declarations": [
+				"input days",
+				"local p = days: plural"
+			],
+			"selectors": [
+				"p"
+			],
 			"match": {
 				"p=one": "{days} day late",
 				"p=*": "{days} days late"
@@ -997,8 +1042,13 @@
 	],
 	"tp_alert_contract_expired": [
 		{
-			"declarations": ["input days", "local p = days: plural"],
-			"selectors": ["p"],
+			"declarations": [
+				"input days",
+				"local p = days: plural"
+			],
+			"selectors": [
+				"p"
+			],
 			"match": {
 				"p=one": "ended {days} day ago",
 				"p=*": "ended {days} days ago"
@@ -1007,8 +1057,13 @@
 	],
 	"tp_alert_finding_overdue": [
 		{
-			"declarations": ["input days", "local p = days: plural"],
-			"selectors": ["p"],
+			"declarations": [
+				"input days",
+				"local p = days: plural"
+			],
+			"selectors": [
+				"p"
+			],
 			"match": {
 				"p=one": "{days} day late",
 				"p=*": "{days} days late"
@@ -1017,8 +1072,13 @@
 	],
 	"tp_alert_renewal": [
 		{
-			"declarations": ["input days", "local p = days: plural"],
-			"selectors": ["p"],
+			"declarations": [
+				"input days",
+				"local p = days: plural"
+			],
+			"selectors": [
+				"p"
+			],
 			"match": {
 				"p=one": "contract ends in {days} day",
 				"p=*": "contract ends in {days} days"
@@ -1027,8 +1087,13 @@
 	],
 	"tp_alert_review_due": [
 		{
-			"declarations": ["input days", "local p = days: plural"],
-			"selectors": ["p"],
+			"declarations": [
+				"input days",
+				"local p = days: plural"
+			],
+			"selectors": [
+				"p"
+			],
 			"match": {
 				"p=one": "due in {days} day",
 				"p=*": "due in {days} days"
@@ -1086,8 +1151,13 @@
 	"exec_aging_empty": "No open vulnerabilities.",
 	"exec_aging_alt": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Vulnerability aging: {count} open vulnerability, by age and severity.",
 				"countPlural=*": "Vulnerability aging: {count} open vulnerabilities, by age and severity."
@@ -1096,8 +1166,13 @@
 	],
 	"exec_aging_link": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "View the vulnerability",
 				"countPlural=*": "View all {count} open vulnerabilities"
@@ -1118,8 +1193,13 @@
 	"exec_patch_alt": "Patch compliance {percent}: {deployed} of {total} deployed, {overdue} overdue.",
 	"exec_patch_link": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "View the patch",
 				"countPlural=*": "View all {count} patches"
@@ -1285,5 +1365,60 @@
 	"f_teams": "Teams",
 	"f_owner_teams": "Owner teams",
 	"asg_teams": "Teams",
-	"asg_teams_hint": "Every member of a chosen team works on the assignment."
+	"asg_teams_hint": "Every member of a chosen team works on the assignment.",
+	"model_riskacceptance": "Risk acceptance",
+	"model_riskacceptance_plural": "Risk acceptances",
+	"model_securityexception": "Security exception",
+	"model_securityexception_plural": "Security exceptions",
+	"model_incident": "Incident",
+	"model_incident_plural": "Incidents",
+	"model_findingsassessment": "Findings assessment",
+	"model_findingsassessment_plural": "Findings assessments",
+	"model_finding": "Finding",
+	"model_finding_plural": "Findings",
+	"f_state": "State",
+	"f_approver": "Approver",
+	"f_owners": "Owners",
+	"f_requested_by": "Requested by",
+	"f_justification": "Justification",
+	"f_submitted_at": "Submitted",
+	"f_accepted_at": "Accepted",
+	"f_rejected_at": "Rejected",
+	"f_revoked_at": "Revoked",
+	"f_approved_at": "Approved",
+	"f_requirements": "Requirements",
+	"f_detection": "Detection",
+	"f_reported_at": "Reported",
+	"f_performed_by": "Performed by",
+	"f_report_date": "Report date",
+	"f_findings_count": "Findings",
+	"f_open_only": "Open only",
+	"findings_empty": "No findings recorded for this assessment yet.",
+	"hint_acceptance_scenarios": "The risk scenarios whose risk is accepted, from this domain.",
+	"hint_approver": "Someone allowed to approve in this domain. Only they can decide.",
+	"hint_acceptance_expiry": "Needed before submitting. The acceptance lapses after this date.",
+	"hint_exception_status": "Only the approver can approve, with the Approve button.",
+	"hint_exception_expiry": "Needed before approval. The exception expires after this date.",
+	"hint_performed_by": "The firm or team that carried out the assessment.",
+	"wf_submit": "Submit for approval",
+	"wf_accept": "Accept risk",
+	"wf_reject": "Reject",
+	"wf_revoke": "Revoke",
+	"wf_approve": "Approve",
+	"wf_accept_note": "Say why the risk is accepted. The requester sees this.",
+	"wf_reject_note": "Say why the request is rejected. The requester sees this.",
+	"wf_revoke_confirm": "The risk is no longer accepted. This cannot be undone.",
+	"wf_note_required": "Enter a justification.",
+	"timeline_title": "Timeline",
+	"timeline_when": "When",
+	"timeline_type": "Type",
+	"timeline_entry": "Entry",
+	"timeline_author": "By",
+	"timeline_system": "System",
+	"timeline_empty": "No entries yet. Add what was detected, observed or done.",
+	"timeline_add": "Add entry",
+	"timeline_added": "Entry added",
+	"timeline_observation_hint": "Optional details.",
+	"rs_accepted_until": "until {date}",
+	"rs_not_accepted": "Not accepted"
 }

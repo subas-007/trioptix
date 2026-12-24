@@ -172,6 +172,16 @@ export interface ModelDef {
 	 * with an "Open" action, and has no Add, Edit, Delete or detail page of its own.
 	 */
 	openAt?: (row: Record<string, unknown>) => string;
+	/**
+	 * Workflow actions (release 2): header buttons for the actions the API lists in
+	 * `permissions.actions`, each a `POST /{id}/{action}/`; `note` asks for a justification first, `confirm` for a yes.
+	 */
+	workflow?: Record<
+		string,
+		{ label: () => string; primary?: boolean; note?: () => string; confirm?: () => string }
+	>;
+	/** Incidents: the timeline of entries and the form to add one. */
+	timeline?: boolean;
 	/** Set once a form definition is applied (formSchema.applySchema): `<module>:<version>`. */
 	schemaVersion?: string;
 }
@@ -262,7 +272,12 @@ export const URL_MODELS = [
 	'vendor-reviews',
 	'vendor-findings',
 	'risk-assessments',
-	'risk-scenarios'
+	'risk-scenarios',
+	'risk-acceptances',
+	'security-exceptions',
+	'incidents',
+	'findings-assessments',
+	'findings'
 ] as const;
 
 export type UrlModel = (typeof URL_MODELS)[number];
@@ -2080,6 +2095,493 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		],
 		search: true,
 		defaultOrdering: 'created_at'
+	},
+	'risk-acceptances': {
+		urlModel: 'risk-acceptances',
+		endpoint: 'risk-acceptances',
+		model: 'riskacceptance',
+		singular: () => m.model_riskacceptance(),
+		plural: () => m.model_riskacceptance_plural(),
+		nameField: 'name',
+		columns: [
+			nameCol,
+			{
+				field: 'state',
+				label: () => m.f_state(),
+				kind: 'choice',
+				choices: 'risk-acceptances/state',
+				sort: 'state',
+				danger: { field: 'expired', label: () => m.expired_marker() }
+			},
+			{ field: 'approver', label: () => m.f_approver(), kind: 'fk' },
+			{ field: 'risk_scenarios', label: () => m.model_riskscenario_plural(), kind: 'm2m' },
+			{ field: 'expiry_date', label: () => m.f_expiry_date(), kind: 'day', sort: 'expiry_date' },
+			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' }
+		],
+		detail: [
+			{ field: 'name', label: () => m.f_name() },
+			{ field: 'description', label: () => m.f_description() },
+			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
+			{
+				field: 'state',
+				label: () => m.f_state(),
+				kind: 'choice',
+				choices: 'risk-acceptances/state',
+				danger: { field: 'expired', label: () => m.expired_marker() }
+			},
+			{ field: 'risk_scenarios', label: () => m.model_riskscenario_plural(), kind: 'm2m' },
+			{ field: 'requested_by', label: () => m.f_requested_by(), kind: 'fk' },
+			{ field: 'approver', label: () => m.f_approver(), kind: 'fk' },
+			{ field: 'expiry_date', label: () => m.f_expiry_date(), kind: 'day' },
+			{ field: 'justification', label: () => m.f_justification() },
+			{ field: 'submitted_at', label: () => m.f_submitted_at(), kind: 'date' },
+			{ field: 'accepted_at', label: () => m.f_accepted_at(), kind: 'date' },
+			{ field: 'rejected_at', label: () => m.f_rejected_at(), kind: 'date' },
+			{ field: 'revoked_at', label: () => m.f_revoked_at(), kind: 'date' },
+			created,
+			updated
+		],
+		fields: [
+			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
+			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
+			{ ...domainField, createOnly: true },
+			{
+				name: 'risk_scenarios',
+				label: () => m.model_riskscenario_plural(),
+				kind: 'm2m',
+				target: 'risk-scenarios',
+				required: true,
+				hint: () => m.hint_acceptance_scenarios()
+			},
+			{
+				name: 'approver',
+				label: () => m.f_approver(),
+				kind: 'fk',
+				target: 'users',
+				nullable: true,
+				hint: () => m.hint_approver()
+			},
+			{
+				name: 'expiry_date',
+				label: () => m.f_expiry_date(),
+				kind: 'date',
+				hint: () => m.hint_acceptance_expiry()
+			}
+		],
+		filters: [
+			domainFilter,
+			{ field: 'state', label: () => m.f_state(), kind: 'choice', choices: 'risk-acceptances/state' },
+			{ field: 'approver', label: () => m.f_approver(), kind: 'fk', target: 'users' },
+			{ field: 'expired', label: () => m.f_expired(), kind: 'bool' }
+		],
+		search: true,
+		defaultOrdering: '-created_at',
+		workflow: {
+			submit: { label: () => m.wf_submit(), primary: true },
+			accept: { label: () => m.wf_accept(), primary: true, note: () => m.wf_accept_note() },
+			reject: { label: () => m.wf_reject(), note: () => m.wf_reject_note() },
+			revoke: { label: () => m.wf_revoke(), confirm: () => m.wf_revoke_confirm() }
+		}
+	},
+	'security-exceptions': {
+		urlModel: 'security-exceptions',
+		endpoint: 'security-exceptions',
+		model: 'securityexception',
+		singular: () => m.model_securityexception(),
+		plural: () => m.model_securityexception_plural(),
+		nameField: 'name',
+		columns: [
+			refId,
+			nameCol,
+			{
+				field: 'severity',
+				label: () => m.f_severity(),
+				kind: 'choice',
+				choices: 'security-exceptions/severity',
+				sort: 'severity'
+			},
+			{
+				field: 'status',
+				label: () => m.f_status(),
+				kind: 'choice',
+				choices: 'security-exceptions/status',
+				sort: 'status'
+			},
+			{ field: 'approver', label: () => m.f_approver(), kind: 'fk' },
+			{ field: 'expiration_date', label: () => m.f_expiry_date(), kind: 'day', sort: 'expiration_date' }
+		],
+		detail: [
+			{ field: 'ref_id', label: () => m.f_ref_id() },
+			{ field: 'name', label: () => m.f_name() },
+			{ field: 'description', label: () => m.f_description() },
+			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
+			{
+				field: 'severity',
+				label: () => m.f_severity(),
+				kind: 'choice',
+				choices: 'security-exceptions/severity'
+			},
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'security-exceptions/status' },
+			{ field: 'owners', label: () => m.f_owners(), kind: 'm2m' },
+			{ field: 'approver', label: () => m.f_approver(), kind: 'fk' },
+			{ field: 'expiration_date', label: () => m.f_expiry_date(), kind: 'day' },
+			{ field: 'approved_at', label: () => m.f_approved_at(), kind: 'date' },
+			{ field: 'requirement_assessments', label: () => m.f_requirements(), kind: 'm2m' },
+			{ field: 'applied_controls', label: () => m.model_appliedcontrol_plural(), kind: 'm2m' },
+			{ field: 'assets', label: () => m.model_asset_plural(), kind: 'm2m' },
+			{ field: 'risk_scenarios', label: () => m.model_riskscenario_plural(), kind: 'm2m' },
+			{ field: 'vulnerabilities', label: () => m.model_vulnerability_plural(), kind: 'm2m' },
+			created,
+			updated
+		],
+		fields: [
+			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
+			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
+			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
+			{ ...domainField, createOnly: true },
+			{
+				name: 'severity',
+				label: () => m.f_severity(),
+				kind: 'select',
+				choices: 'security-exceptions/severity'
+			},
+			{
+				name: 'status',
+				label: () => m.f_status(),
+				kind: 'select',
+				choices: 'security-exceptions/status',
+				hint: () => m.hint_exception_status()
+			},
+			{ name: 'owners', label: () => m.f_owners(), kind: 'm2m', target: 'users' },
+			{
+				name: 'approver',
+				label: () => m.f_approver(),
+				kind: 'fk',
+				target: 'users',
+				nullable: true,
+				hint: () => m.hint_approver()
+			},
+			{
+				name: 'expiration_date',
+				label: () => m.f_expiry_date(),
+				kind: 'date',
+				hint: () => m.hint_exception_expiry()
+			},
+			{
+				name: 'applied_controls',
+				label: () => m.model_appliedcontrol_plural(),
+				kind: 'm2m',
+				target: 'applied-controls'
+			},
+			{ name: 'assets', label: () => m.model_asset_plural(), kind: 'm2m', target: 'assets' },
+			{
+				name: 'risk_scenarios',
+				label: () => m.model_riskscenario_plural(),
+				kind: 'm2m',
+				target: 'risk-scenarios'
+			},
+			{
+				name: 'vulnerabilities',
+				label: () => m.model_vulnerability_plural(),
+				kind: 'm2m',
+				target: 'vulnerabilities'
+			}
+		],
+		filters: [
+			domainFilter,
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'security-exceptions/status' },
+			{
+				field: 'severity',
+				label: () => m.f_severity(),
+				kind: 'choice',
+				choices: 'security-exceptions/severity'
+			},
+			{ field: 'approver', label: () => m.f_approver(), kind: 'fk', target: 'users' }
+		],
+		search: true,
+		defaultOrdering: 'ref_id',
+		workflow: { approve: { label: () => m.wf_approve(), primary: true } }
+	},
+	incidents: {
+		urlModel: 'incidents',
+		endpoint: 'incidents',
+		model: 'incident',
+		singular: () => m.model_incident(),
+		plural: () => m.model_incident_plural(),
+		nameField: 'name',
+		columns: [
+			refId,
+			nameCol,
+			{
+				field: 'severity',
+				label: () => m.f_severity(),
+				kind: 'choice',
+				choices: 'incidents/severity',
+				sort: 'severity'
+			},
+			{
+				field: 'status',
+				label: () => m.f_status(),
+				kind: 'choice',
+				choices: 'incidents/status',
+				sort: 'status'
+			},
+			{ field: 'owners', label: () => m.f_owners(), kind: 'm2m' },
+			{ field: 'reported_at', label: () => m.f_reported_at(), kind: 'date', sort: 'reported_at' }
+		],
+		detail: [
+			{ field: 'ref_id', label: () => m.f_ref_id() },
+			{ field: 'name', label: () => m.f_name() },
+			{ field: 'description', label: () => m.f_description() },
+			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
+			{ field: 'severity', label: () => m.f_severity(), kind: 'choice', choices: 'incidents/severity' },
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'incidents/status' },
+			{ field: 'detection', label: () => m.f_detection(), kind: 'choice', choices: 'incidents/detection' },
+			{
+				field: 'qualifications',
+				label: () => m.rs_qualifications(),
+				kind: 'option',
+				choices: 'risk-scenarios/qualifications'
+			},
+			{ field: 'reported_at', label: () => m.f_reported_at(), kind: 'date' },
+			{ field: 'owners', label: () => m.f_owners(), kind: 'm2m' },
+			{ field: 'assets', label: () => m.model_asset_plural(), kind: 'm2m' },
+			{ field: 'threats', label: () => m.model_threat_plural(), kind: 'm2m' },
+			{ field: 'risk_scenarios', label: () => m.model_riskscenario_plural(), kind: 'm2m' },
+			created,
+			updated
+		],
+		fields: [
+			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
+			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
+			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
+			{ ...domainField, createOnly: true },
+			{ name: 'severity', label: () => m.f_severity(), kind: 'select', choices: 'incidents/severity' },
+			{ name: 'status', label: () => m.f_status(), kind: 'select', choices: 'incidents/status' },
+			{ name: 'detection', label: () => m.f_detection(), kind: 'select', choices: 'incidents/detection' },
+			{
+				name: 'qualifications',
+				label: () => m.rs_qualifications(),
+				kind: 'multiselect',
+				choices: 'risk-scenarios/qualifications'
+			},
+			{ name: 'owners', label: () => m.f_owners(), kind: 'm2m', target: 'users' },
+			{ name: 'assets', label: () => m.model_asset_plural(), kind: 'm2m', target: 'assets' },
+			{ name: 'threats', label: () => m.model_threat_plural(), kind: 'm2m', target: 'threats' },
+			{
+				name: 'risk_scenarios',
+				label: () => m.model_riskscenario_plural(),
+				kind: 'm2m',
+				target: 'risk-scenarios'
+			}
+		],
+		filters: [
+			domainFilter,
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'incidents/status' },
+			{ field: 'severity', label: () => m.f_severity(), kind: 'choice', choices: 'incidents/severity' },
+			{ field: 'detection', label: () => m.f_detection(), kind: 'choice', choices: 'incidents/detection' }
+		],
+		search: true,
+		defaultOrdering: '-reported_at',
+		timeline: true
+	},
+	'findings-assessments': {
+		urlModel: 'findings-assessments',
+		endpoint: 'findings-assessments',
+		model: 'findingsassessment',
+		singular: () => m.model_findingsassessment(),
+		plural: () => m.model_findingsassessment_plural(),
+		nameField: 'name',
+		columns: [
+			nameCol,
+			{
+				field: 'category',
+				label: () => m.f_category(),
+				kind: 'choice',
+				choices: 'findings-assessments/category'
+			},
+			{
+				field: 'status',
+				label: () => m.f_status(),
+				kind: 'choice',
+				choices: 'findings-assessments/status',
+				sort: 'status'
+			},
+			{ field: 'performed_by', label: () => m.f_performed_by() },
+			{ field: 'open_findings', label: () => m.f_open_findings() },
+			{ field: 'report_date', label: () => m.f_report_date(), kind: 'day', sort: 'report_date' }
+		],
+		detail: [
+			{ field: 'ref_id', label: () => m.f_ref_id() },
+			{ field: 'name', label: () => m.f_name() },
+			{ field: 'description', label: () => m.f_description() },
+			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
+			{
+				field: 'category',
+				label: () => m.f_category(),
+				kind: 'choice',
+				choices: 'findings-assessments/category'
+			},
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'findings-assessments/status' },
+			{ field: 'performed_by', label: () => m.f_performed_by() },
+			{ field: 'report_date', label: () => m.f_report_date(), kind: 'day' },
+			{ field: 'owner', label: () => m.f_owner(), kind: 'm2m' },
+			{ field: 'findings_count', label: () => m.f_findings_count() },
+			{ field: 'open_findings', label: () => m.f_open_findings() },
+			created,
+			updated
+		],
+		fields: [
+			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
+			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
+			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
+			{ ...domainField, createOnly: true },
+			{
+				name: 'category',
+				label: () => m.f_category(),
+				kind: 'select',
+				choices: 'findings-assessments/category'
+			},
+			{ name: 'status', label: () => m.f_status(), kind: 'select', choices: 'findings-assessments/status' },
+			{
+				name: 'performed_by',
+				label: () => m.f_performed_by(),
+				kind: 'text',
+				maxLength: 200,
+				hint: () => m.hint_performed_by()
+			},
+			{ name: 'report_date', label: () => m.f_report_date(), kind: 'date' },
+			{ name: 'owner', label: () => m.f_owner(), kind: 'm2m', target: 'users' }
+		],
+		filters: [
+			domainFilter,
+			{
+				field: 'category',
+				label: () => m.f_category(),
+				kind: 'choice',
+				choices: 'findings-assessments/category'
+			},
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'findings-assessments/status' }
+		],
+		search: true,
+		defaultOrdering: '-created_at',
+		related: [
+			{
+				id: 'findings',
+				title: () => m.model_finding_plural(),
+				empty: () => m.findings_empty(),
+				endpoint: 'findings',
+				param: 'findings_assessment',
+				columns: [
+					refId,
+					nameCol,
+					{ field: 'severity', label: () => m.f_severity(), kind: 'choice', choices: 'findings/severity' },
+					{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'findings/status' },
+					{ field: 'due_date', label: () => m.f_due_date(), kind: 'day' }
+				],
+				href: '/findings'
+			}
+		]
+	},
+	findings: {
+		urlModel: 'findings',
+		endpoint: 'findings',
+		model: 'finding',
+		singular: () => m.model_finding(),
+		plural: () => m.model_finding_plural(),
+		nameField: 'name',
+		columns: [
+			refId,
+			nameCol,
+			{ field: 'findings_assessment', label: () => m.model_findingsassessment(), kind: 'fk' },
+			{
+				field: 'severity',
+				label: () => m.f_severity(),
+				kind: 'choice',
+				choices: 'findings/severity',
+				sort: 'severity'
+			},
+			{
+				field: 'status',
+				label: () => m.f_status(),
+				kind: 'choice',
+				choices: 'findings/status',
+				sort: 'status'
+			},
+			{ field: 'owner', label: () => m.f_owner(), kind: 'm2m' },
+			{
+				field: 'due_date',
+				label: () => m.f_due_date(),
+				kind: 'day',
+				sort: 'due_date',
+				danger: { field: 'overdue', label: () => m.overdue_marker() }
+			}
+		],
+		detail: [
+			{ field: 'ref_id', label: () => m.f_ref_id() },
+			{ field: 'name', label: () => m.f_name() },
+			{ field: 'description', label: () => m.f_description() },
+			{ field: 'findings_assessment', label: () => m.model_findingsassessment(), kind: 'fk' },
+			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
+			{ field: 'severity', label: () => m.f_severity(), kind: 'choice', choices: 'findings/severity' },
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'findings/status' },
+			{ field: 'owner', label: () => m.f_owner(), kind: 'm2m' },
+			{ field: 'eta', label: () => m.f_eta(), kind: 'day' },
+			{
+				field: 'due_date',
+				label: () => m.f_due_date(),
+				kind: 'day',
+				danger: { field: 'overdue', label: () => m.overdue_marker() }
+			},
+			{ field: 'applied_controls', label: () => m.model_appliedcontrol_plural(), kind: 'm2m' },
+			{ field: 'vulnerabilities', label: () => m.model_vulnerability_plural(), kind: 'm2m' },
+			created,
+			updated
+		],
+		fields: [
+			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
+			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
+			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
+			{
+				name: 'findings_assessment',
+				label: () => m.model_findingsassessment(),
+				kind: 'fk',
+				target: 'findings-assessments',
+				required: true,
+				createOnly: true
+			},
+			{ name: 'severity', label: () => m.f_severity(), kind: 'select', choices: 'findings/severity' },
+			{ name: 'status', label: () => m.f_status(), kind: 'select', choices: 'findings/status' },
+			{ name: 'owner', label: () => m.f_owner(), kind: 'm2m', target: 'users' },
+			{ name: 'eta', label: () => m.f_eta(), kind: 'date' },
+			{ name: 'due_date', label: () => m.f_due_date(), kind: 'date' },
+			{
+				name: 'applied_controls',
+				label: () => m.model_appliedcontrol_plural(),
+				kind: 'm2m',
+				target: 'applied-controls'
+			},
+			{
+				name: 'vulnerabilities',
+				label: () => m.model_vulnerability_plural(),
+				kind: 'm2m',
+				target: 'vulnerabilities'
+			}
+		],
+		filters: [
+			domainFilter,
+			{
+				field: 'findings_assessment',
+				label: () => m.model_findingsassessment(),
+				kind: 'fk',
+				target: 'findings-assessments'
+			},
+			{ field: 'severity', label: () => m.f_severity(), kind: 'choice', choices: 'findings/severity' },
+			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'findings/status' },
+			{ field: 'open', label: () => m.f_open_only(), kind: 'bool' }
+		],
+		search: true,
+		defaultOrdering: 'ref_id'
 	}
 };
 

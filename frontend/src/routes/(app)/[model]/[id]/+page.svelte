@@ -14,6 +14,10 @@
 	import { getModel, labelOf, type RelatedDef } from '#lib/utils/crud.ts';
 	import { formatBytes, formatDate, formatValue } from '#lib/utils/format.ts';
 	import EvidenceUploadForm from '#lib/components/EvidenceUploadForm.svelte';
+	import ModalFrame from '#lib/components/Modals/ModalFrame.svelte';
+	import Select from '#lib/components/fields/Select.svelte';
+	import TextArea from '#lib/components/fields/TextArea.svelte';
+	import TextField from '#lib/components/fields/TextField.svelte';
 	import type { ApiObject, Ref } from '#lib/types.ts';
 
 	let { data, form } = $props();
@@ -41,11 +45,57 @@
 	};
 	const relatedRows = (id: string) => data.related.find((r) => r.id === id);
 	const objRights = $derived((data.obj.permissions ?? {}) as Record<string, boolean>);
+
+	// Workflow actions the API offers this user on this object, in the model's order.
+	const offered = $derived(
+		new Set(
+			(
+				((data.obj.permissions as Record<string, unknown> | undefined)?.actions as string[] | undefined) ?? []
+			).map(String)
+		)
+	);
+	const steps = $derived(Object.entries(def.workflow ?? {}).filter(([name]) => offered.has(name)));
+	let stepOpen = $state(false);
+	let stepName = $state('');
+	let stepBusy = $state(false);
+	let stepError = $state<string | null>(null);
+	const step = $derived(def.workflow?.[stepName]);
+	const askStep = (name: string) => {
+		stepName = name;
+		stepError = null;
+		stepOpen = true;
+	};
+
+	// Incidents: entries a person adds; status and severity changes are recorded by the system.
+	const MANUAL_TYPES = new Set(['detection', 'mitigation', 'observation']);
+	const entryTypes = $derived(
+		(data.choices['timeline-entries/entry_type'] ?? []).filter((c) => MANUAL_TYPES.has(String(c.value)))
+	);
+	const timelineErrors = $derived(
+		(form && 'timelineErrors' in form ? form.timelineErrors : null) as Record<string, string[]> | null
+	);
+	let entryForm = $state<HTMLFormElement | null>(null);
 </script>
 
 {#key data.obj.id}
 	<DetailView urlModel={data.urlModel} obj={data.obj} choices={data.choices} schema={data.schema}>
 		{#snippet actions()}
+			{#each steps as [name, s] (name)}
+				{#if s.note || s.confirm}
+					<button
+						type="button"
+						class={s.primary ? 'btn-primary' : 'btn-secondary'}
+						onclick={() => askStep(name)}
+					>
+						{s.label()}
+					</button>
+				{:else}
+					<form method="POST" action="?/workflow" {@attach fromAction(enhance, () => done(m.updated()))}>
+						<input type="hidden" name="action" value={name} />
+						<button type="submit" class={s.primary ? 'btn-primary' : 'btn-secondary'}>{s.label()}</button>
+					</form>
+				{/if}
+			{/each}
 			{#if def.duplicate && objRights.duplicate}
 				<form method="POST" action="?/duplicate" {@attach fromAction(enhance, () => done(m.duplicated()))}>
 					<button type="submit" class="btn-secondary">{m.duplicate()}</button>
@@ -103,6 +153,10 @@
 
 		{#if def.revisions}
 			{@render revisionTable()}
+		{/if}
+
+		{#if def.timeline}
+			{@render timelineSection()}
 		{/if}
 
 		{#each (def.related ?? []).filter((rel) => relatedRows(rel.id)) as rel (rel.id)}
@@ -190,6 +244,135 @@
 		{/if}
 	</DetailView>
 {/key}
+
+{#if step}
+	<ModalFrame bind:open={stepOpen} title={step.label()} description={step.note?.() ?? step.confirm?.()}>
+		<form
+			method="POST"
+			action="?/workflow"
+			class="flex flex-col gap-4"
+			{@attach fromAction(enhance, () => () => {
+				stepBusy = true;
+				stepError = null;
+				return async ({ result, update }) => {
+					stepBusy = false;
+					if (result.type === 'success') {
+						stepOpen = false;
+						toast.success(m.updated());
+					} else if (result.type === 'failure') {
+						stepError = String((result.data as Record<string, unknown>)?.actionError ?? m.error_403_body());
+						return;
+					}
+					await update();
+				};
+			})}
+		>
+			{#if stepError}<ErrorBanner messages={stepError} />{/if}
+			<input type="hidden" name="action" value={stepName} />
+			{#if step.note}
+				<TextArea name="justification" label={m.f_justification()} maxlength={5000} required />
+			{/if}
+			<div class="flex justify-end gap-2">
+				<button type="button" class="btn-secondary" onclick={() => (stepOpen = false)}>{m.cancel()}</button>
+				<button type="submit" class="btn-primary" disabled={stepBusy}>
+					{stepBusy ? m.saving() : step.label()}
+				</button>
+			</div>
+		</form>
+	</ModalFrame>
+{/if}
+
+{#snippet timelineSection()}
+	<section aria-labelledby="timeline-heading" class="card">
+		<h2 id="timeline-heading" class="border-b border-border px-4 py-3 text-base font-semibold text-text">
+			{m.timeline_title()}
+		</h2>
+		{#if data.timelineFailed}
+			<div class="p-4">
+				<ErrorBanner messages={m.load_failed()} onretry={() => goto(page.url.href, { refreshAll: true })} />
+			</div>
+		{:else if data.timeline.length}
+			<div class="relative overflow-x-auto">
+				<table class="w-full text-left text-sm">
+					<thead class="border-b border-border bg-page text-text-muted">
+						<tr>
+							<th scope="col" class="h-10 px-4 font-medium">{m.timeline_when()}</th>
+							<th scope="col" class="h-10 px-4 font-medium">{m.timeline_type()}</th>
+							<th scope="col" class="h-10 px-4 font-medium">{m.timeline_entry()}</th>
+							<th scope="col" class="h-10 px-4 font-medium">{m.timeline_author()}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.timeline as row (row.id)}
+							<tr class="border-b border-border align-top last:border-0">
+								<td class="px-4 py-3 whitespace-nowrap text-text">{formatDate(row.timestamp)}</td>
+								<td class="px-4 py-3 text-text">
+									{(data.choices['timeline-entries/entry_type'] ?? []).find(
+										(c) => String(c.value) === String(row.entry_type)
+									)?.label ?? String(row.entry_type)}
+								</td>
+								<td class="px-4 py-3 text-text">
+									<p class="font-medium">{row.entry}</p>
+									{#if row.observation}
+										<p class="mt-1 break-words whitespace-pre-line text-text-muted">{row.observation}</p>
+									{/if}
+								</td>
+								<td class="px-4 py-3 text-text">{(row.author as Ref | null)?.str ?? m.timeline_system()}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{:else}
+			<EmptyState
+				title={m.empty_title({ name: m.timeline_title().toLowerCase() })}
+				body={objRights.change ? m.timeline_empty() : m.empty_cannot_add()}
+			/>
+		{/if}
+		{#if objRights.change}
+			<form
+				bind:this={entryForm}
+				method="POST"
+				action="?/timeline"
+				class="flex flex-col gap-4 border-t border-border p-4"
+				{@attach fromAction(enhance, () => () => async ({ result, update }) => {
+					if (result.type === 'success') {
+						toast.success(m.timeline_added());
+						entryForm?.reset();
+					}
+					await update({ reset: false });
+				})}
+			>
+				<h3 class="text-sm font-semibold text-text">{m.timeline_add()}</h3>
+				<div class="grid gap-4 sm:grid-cols-[12rem_1fr]">
+					<Select
+						name="entry_type"
+						label={m.timeline_type()}
+						value="observation"
+						options={entryTypes}
+						errors={timelineErrors?.entry_type}
+					/>
+					<TextField
+						name="entry"
+						label={m.timeline_entry()}
+						maxlength={300}
+						required
+						errors={timelineErrors?.entry}
+					/>
+				</div>
+				<TextArea
+					name="observation"
+					label={m.f_observation()}
+					hint={m.timeline_observation_hint()}
+					errors={timelineErrors?.observation}
+				/>
+				<div class="flex justify-end">
+					<button type="submit" class="btn-primary">{m.timeline_add()}</button>
+				</div>
+			</form>
+		{/if}
+	</section>
+{/snippet}
 
 {#snippet revisionTable()}
 	<section aria-labelledby="revisions-heading" class="card">

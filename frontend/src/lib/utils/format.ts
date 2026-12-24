@@ -140,7 +140,11 @@ export function formatValue(col: ColumnDef, value: unknown, choices: Record<stri
 					: [value];
 			if (!list.length) return m.none();
 			return list
-				.map((v) => col.options?.find((o) => String(o.value) === String(v))?.label ?? String(v))
+				.map(
+					(v) =>
+						(col.options ?? choices[col.choices ?? ''])?.find((o) => String(o.value) === String(v))?.label ??
+						String(v)
+				)
 				.join(', ');
 		}
 		case 'risk':

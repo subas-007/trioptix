@@ -13,7 +13,8 @@
 		risk: () => m.nav_group_risk(),
 		assets: () => m.flag_assets(),
 		vulnerabilities: () => m.flag_vulnerabilities(),
-		evidence: () => m.flag_evidence()
+		evidence: () => m.flag_evidence(),
+		incidents: () => m.model_incident_plural()
 	};
 </script>
 

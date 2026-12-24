@@ -20,6 +20,7 @@
 	import { isDrawable } from '#lib/components/RiskMatrixGrid.svelte';
 	import { getModel, labelOf, type UrlModel } from '#lib/utils/crud.ts';
 	import type { GapMessage } from '#lib/utils/gap.ts';
+	import { formatDay } from '#lib/utils/format.ts';
 	import { NOT_RATED, levelOf, residualAboveCurrent, STAGES, type Stage } from '#lib/utils/risk.ts';
 	import { scenarioSchema } from './schema.ts';
 
@@ -45,6 +46,14 @@
 	});
 
 	const rights = $derived((data.scenario.permissions ?? {}) as Record<string, boolean>);
+	const acceptance = $derived(
+		data.scenario.acceptance as {
+			id: string;
+			name: string;
+			expiry_date: string | null;
+			expired: boolean;
+		} | null
+	);
 	const canChange = $derived(Boolean(rights.change));
 	const definition = $derived(isDrawable(data.definition) ? data.definition : null);
 	const notRated = { value: String(NOT_RATED), label: m.risk_not_rated() };
@@ -120,6 +129,22 @@
 			</dd>
 			<dt class="text-sm font-medium text-text-muted">{m.f_ref_id()}</dt>
 			<dd class="text-sm text-text">{data.scenario.ref_id || m.none()}</dd>
+			<dt class="text-sm font-medium text-text-muted">{m.model_riskacceptance()}</dt>
+			<dd class="text-sm text-text">
+				{#if acceptance}
+					<a class="link" href="/risk-acceptances/{acceptance.id}">{acceptance.name}</a>
+					{#if acceptance.expiry_date}
+						<span class="text-text-muted">
+							· {m.rs_accepted_until({ date: formatDay(acceptance.expiry_date) })}
+						</span>
+					{/if}
+					{#if acceptance.expired}
+						<span class="font-medium text-danger-text">({m.expired_marker()})</span>
+					{/if}
+				{:else}
+					{m.rs_not_accepted()}
+				{/if}
+			</dd>
 		</dl>
 	</section>
 

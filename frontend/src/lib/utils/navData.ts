@@ -73,7 +73,26 @@ export const NAV: NavGroup[] = [
 				label: () => m.model_riskscenario_plural(),
 				model: 'riskscenario',
 				flag: 'risk'
-			}
+			},
+			{
+				href: '/risk-acceptances',
+				label: () => m.model_riskacceptance_plural(),
+				model: 'riskacceptance',
+				flag: 'risk'
+			},
+			{
+				href: '/security-exceptions',
+				label: () => m.model_securityexception_plural(),
+				model: 'securityexception',
+				flag: 'risk'
+			},
+			{
+				href: '/findings-assessments',
+				label: () => m.model_findingsassessment_plural(),
+				model: 'findingsassessment',
+				flag: 'risk'
+			},
+			{ href: '/findings', label: () => m.model_finding_plural(), model: 'finding', flag: 'risk' }
 		]
 	},
 	{
@@ -94,6 +113,7 @@ export const NAV: NavGroup[] = [
 				model: 'threatindicator',
 				flag: 'threat_intel'
 			},
+			{ href: '/incidents', label: () => m.model_incident_plural(), model: 'incident', flag: 'incidents' },
 			// Administrators only: connections hold credentials.
 			{ href: '/integrations', label: () => m.nav_integrations(), model: 'connection' }
 		]
