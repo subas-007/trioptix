@@ -26,13 +26,32 @@ export const load: PageServerLoad = async (event) => {
 export const actions: Actions = {
 	create: async (event) => {
 		const data = await event.request.formData();
+		const kind = String(data.get('kind') ?? 'import');
 		const values = {
 			name: String(data.get('name') ?? '').trim(),
+			kind,
 			module: String(data.get('module') ?? ''),
 			target_folder: String(data.get('target_folder') ?? ''),
-			base_url: String(data.get('base_url') ?? '').trim()
+			base_url: String(data.get('base_url') ?? '').trim(),
+			project_key: String(data.get('project_key') ?? '').trim(),
+			table: String(data.get('table') ?? '').trim()
 		};
-		const res = await api(event, '/integrations/connections/', { method: 'POST', json: values });
+		// R3-4: a ticket connection has no module or target domain; it has a project or a table.
+		const json =
+			kind === 'import'
+				? {
+						name: values.name,
+						module: values.module,
+						target_folder: values.target_folder,
+						base_url: values.base_url
+					}
+				: {
+						name: values.name,
+						kind,
+						base_url: values.base_url,
+						ticket_config: kind === 'jira' ? { project_key: values.project_key } : { table: values.table }
+					};
+		const res = await api(event, '/integrations/connections/', { method: 'POST', json });
 		if (res.ok) {
 			const made = await readJson<{ id: string }>(res);
 			redirect(303, `/integrations/${made!.id}?created=1`);

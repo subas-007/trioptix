@@ -186,6 +186,8 @@ export interface ModelDef {
 	questionnaire?: boolean;
 	/** R3-3: a part of an EBIOS RM study; its detail page links back to the study. */
 	studyPart?: boolean;
+	/** R3-4: tickets in Jira or ServiceNow, opened from the detail page; the API's target type. */
+	tickets?: 'applied_control' | 'finding' | 'incident';
 	/** Query values every list call carries and every create sends (policies: category=policy). */
 	fixed?: Record<string, string>;
 	/** Set once a form definition is applied (formSchema.applySchema): `<module>:<version>`. */
@@ -394,6 +396,7 @@ function studyPart(spec: {
 const appliedControls: ModelDef = {
 	urlModel: 'applied-controls',
 	endpoint: 'applied-controls',
+	tickets: 'applied_control',
 	model: 'appliedcontrol',
 	singular: () => m.model_appliedcontrol(),
 	plural: () => m.model_appliedcontrol_plural(),
@@ -2882,6 +2885,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 	incidents: {
 		urlModel: 'incidents',
 		endpoint: 'incidents',
+		tickets: 'incident',
 		model: 'incident',
 		singular: () => m.model_incident(),
 		plural: () => m.model_incident_plural(),
@@ -3063,6 +3067,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 	findings: {
 		urlModel: 'findings',
 		endpoint: 'findings',
+		tickets: 'finding',
 		model: 'finding',
 		singular: () => m.model_finding(),
 		plural: () => m.model_finding_plural(),

@@ -91,6 +91,24 @@ export const load: PageServerLoad = async (event) => {
 			forms = rows.map((r) => ({ value: String(r.id), label: String(r.name) }));
 		}
 	}
+	// R3-4: tickets in Jira or ServiceNow for this control, finding or incident.
+	let tickets: ApiObject[] = [];
+	let ticketsFailed = false;
+	let ticketConnections: Choice[] = [];
+	const canOpenTicket =
+		Boolean(def.tickets) &&
+		Boolean((obj.permissions as { change?: boolean } | undefined)?.change) &&
+		(event.locals.user?.permissions?.add_ticket ?? []).includes(evidenceFolder);
+	if (def.tickets) {
+		const [list, conns] = await Promise.all([
+			api(event, `/tickets/?target_id=${event.params.id}&limit=100`),
+			canOpenTicket ? api(event, '/tickets/connections/') : null
+		]);
+		tickets = list.ok ? ((await readJson<Page<ApiObject>>(list))?.results ?? []) : [];
+		ticketsFailed = !list.ok;
+		const rows = conns?.ok ? ((await readJson<{ id: string; name: string }[]>(conns)) ?? []) : [];
+		ticketConnections = rows.map((c) => ({ value: c.id, label: c.name }));
+	}
 	// Incidents: their timeline, newest first; a failure shows in that section only.
 	let timeline: ApiObject[] = [];
 	let timelineFailed = false;
@@ -112,6 +130,10 @@ export const load: PageServerLoad = async (event) => {
 		forms,
 		timeline,
 		timelineFailed,
+		tickets,
+		ticketsFailed,
+		ticketConnections,
+		canOpenTicket,
 		schema,
 		obj,
 		choices,
@@ -262,6 +284,33 @@ export const actions: Actions = {
 			sendErrors: fieldErrors,
 			sendError: formErrors.join(' ') || (Object.keys(fieldErrors).length ? '' : m.error_403_body())
 		});
+	},
+	// R3-4: open a ticket for this object; the API sends it and answers 502 with what went wrong.
+	openTicket: async (event) => {
+		const def = modelOr404(event.params.model);
+		if (!def.tickets) error(404, m.error_404_title());
+		const data = await event.request.formData();
+		const json = {
+			connection: String(data.get('connection') ?? ''),
+			target_type: def.tickets,
+			target_id: event.params.id,
+			summary: String(data.get('summary') ?? '').trim(),
+			description: String(data.get('description') ?? '').trim()
+		};
+		const res = await api(event, '/tickets/', { method: 'POST', json });
+		const body = await readJson<ApiErrors & { key?: string }>(res);
+		if (res.ok) return { ticketOpened: body?.key ?? '' };
+		const { formErrors, fieldErrors } = splitErrors(body);
+		return fail(res.status >= 500 ? 502 : 400, {
+			ticketErrors: fieldErrors,
+			ticketError: formErrors.join(' ') || (Object.keys(fieldErrors).length ? '' : m.error_403_body())
+		});
+	},
+	refreshTicket: async (event) => {
+		const data = await event.request.formData();
+		const id = String(data.get('ticket') ?? '');
+		if (!UUID.test(id)) error(404, m.error_404_title());
+		return post(event, `/tickets/${id}/refresh/`);
 	},
 	members: async (event) => {
 		const data = await event.request.formData();

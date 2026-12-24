@@ -1,5 +1,45 @@
 # Changelog
 
+## R3-4 Jira and ServiceNow tickets — 2026-12-24
+
+Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3n](api.md).
+
+**Done**
+- **Ticket systems in the API hub.** A new *Ticket systems* card adds a Jira connection (Cloud or
+  Data Center, REST API v2) or a ServiceNow connection (Table API). It takes the site's address
+  and a project key or a table. Its page has the hub's authentication, headers and TLS settings,
+  plus the ticket settings: issue type, done states, and *Set the control to Active when its
+  ticket is done*. *Check connection* reads the project or table with those credentials and
+  creates nothing.
+- **Tickets on controls, findings and incidents.** Their pages have a Tickets panel: choose a
+  ticket system, adjust the summary and the description, and *Open ticket*. A link back to the
+  record is always added. The panel lists each ticket with its key (a link to it), summary,
+  status, when that was read and the last error, and has *Refresh*. The worker reads open
+  tickets every 15 minutes.
+- Every call goes through the hub's guards: the address check before connecting and on the peer,
+  no redirects, the timeout, the response size limit and the encrypted secrets.
+
+**Decided**
+- A refused ticket is a `502` with the system's reason. Nothing is created, and the record is
+  unchanged. A failed refresh keeps the last known status and shows the error on the ticket.
+- Only a ticket opened from an applied control can change anything here, and only with the
+  connection's rule. Findings and incidents are never changed by a ticket.
+- Opening a ticket needs change on the record, so readers and approvers see tickets but don't
+  open them. Ticket connections are set up by administrators, like the rest of the hub.
+- Jira is done when its status category is *done*; ServiceNow when the state is one of the done
+  states.
+
+**Checks**
+- backend: 854 tests passed in the full suite, then the six ticket tests and the iam suite again
+  after the connection check was added (363 passed). The ticket tests cover Jira and ServiceNow
+  against recorded responses, create and refresh, a refused create (`502`, nothing created, the
+  control unchanged), a failed refresh, no connection or a disabled one, the address guard, the
+  connection settings, the check, the rule that activates the control, the periodic task, and
+  roles. ruff, mypy (129 files) and OpenAPI `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint and prettier clean, 248 unit tests passed (1 new: the
+  ticket settings a save sends).
+- browser: BROWSER_RESULT
+
 ## R3-3 Business impact analysis, EBIOS RM — 2026-12-24
 
 Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3m](api.md).

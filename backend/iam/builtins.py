@@ -181,6 +181,14 @@ MATRIX: dict[str, dict[str, str]] = {
         }
         for m in ("patch", "threatindicator", "vendor", "vendorreview", "vendorfinding")
     },
+    # R3-4: tickets follow the objects they are opened for (controls, findings, incidents).
+    "ticket": {
+        ADMINISTRATOR: "VACD",
+        DOMAIN_MANAGER: "VACD",
+        ANALYST: "VACD",
+        APPROVER: "V",
+        READER: "V",
+    },
     # R3-3: impact analyses and EBIOS RM studies are risk work, granted as risk assessments.
     **{
         m: {

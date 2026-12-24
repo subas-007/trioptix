@@ -25,6 +25,7 @@
 	import NumberField from '#lib/components/fields/NumberField.svelte';
 	import type { ApiObject, Ref } from '#lib/types.ts';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
+	import Tickets from '#lib/components/Tickets.svelte';
 
 	let { data, form } = $props();
 	const def = $derived(getModel(data.urlModel)!);
@@ -199,6 +200,17 @@
 
 		{#if def.timeline}
 			{@render timelineSection()}
+		{/if}
+
+		{#if def.tickets}
+			<Tickets
+				tickets={data.tickets}
+				failed={data.ticketsFailed}
+				canOpen={data.canOpenTicket}
+				connections={data.ticketConnections}
+				defaultSummary={String(data.title)}
+				form={form as Record<string, unknown> | null}
+			/>
 		{/if}
 
 		{#if def.questionnaire}

@@ -10,7 +10,8 @@ class IntegrationsConfig(AppConfig):
     def ready(self) -> None:
         from auditlog.registry import auditlog
 
-        from integrations.models import Connection
+        from integrations.models import Connection, Ticket
 
         # Secrets never reach the audit log (only that they changed is visible through updated_at).
         auditlog.register(Connection, exclude_fields=["secret_blob"])
+        auditlog.register(Ticket, include_fields=["key", "status", "is_done", "last_error"])

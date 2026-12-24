@@ -75,6 +75,7 @@ from iam.views import (
     UserGroupViewSet,
     UserViewSet,
 )
+from integrations.ticket_views import TicketViewSet
 from integrations.views import ConnectionViewSet, TargetsView
 from library.views import (
     FrameworkViewSet,
@@ -137,6 +138,7 @@ router.register(
 router.register("evidence-revisions", EvidenceRevisionViewSet, basename="evidence-revisions")
 router.register("evidence-requests", EvidenceRequestViewSet, basename="evidence-requests")
 router.register("questionnaires", QuestionnaireViewSet, basename="questionnaires")
+router.register("tickets", TicketViewSet, basename="tickets")
 router.register(
     "business-impact-analyses", BusinessImpactAnalysisViewSet, basename="business-impact-analyses"
 )

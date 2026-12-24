@@ -7,6 +7,7 @@ import {
 	highlight,
 	payloadOf,
 	sampleText,
+	ticketConfigOf,
 	type Connection,
 	type TargetField
 } from '../src/lib/utils/integrations.ts';
@@ -22,6 +23,8 @@ const FIELDS: TargetField[] = [
 const CONN: Connection = {
 	id: 'c1',
 	name: ' Scanner ',
+	kind: 'import',
+	ticket_config: {},
 	module: 'vulnerabilities',
 	target_folder: { id: 'd1', str: 'Corp' },
 	enabled: true,
@@ -95,6 +98,27 @@ describe('integration hub helpers', () => {
 			{ text: 'high', hit: true }
 		]);
 		expect(highlight('abc', '')).toEqual([{ text: 'abc', hit: false }]);
+	});
+
+	it('sends ticket settings for ticket connections only (R3-4)', () => {
+		expect(payloadOf(draftOf(CONN))).not.toHaveProperty('ticket_config');
+		expect(payloadOf(draftOf(CONN))).not.toHaveProperty('ticket');
+		const jira = draftOf({ ...CONN, kind: 'jira', ticket_config: { project_key: 'SEC' } });
+		expect(jira.ticket.issue_type).toBe('Task');
+		jira.ticket.project_key = ' OPS ';
+		expect(payloadOf(jira, 'jira').ticket_config).toEqual({
+			project_key: 'OPS',
+			issue_type: 'Task',
+			activate_control: false
+		});
+		const sn = draftOf({ ...CONN, kind: 'servicenow', ticket_config: { table: 'incident' } });
+		sn.ticket.done = 'Resolved, , Closed ';
+		sn.ticket.activate_control = true;
+		expect(ticketConfigOf('servicenow', sn.ticket)).toEqual({
+			table: 'incident',
+			done_statuses: ['Resolved', 'Closed'],
+			activate_control: true
+		});
 	});
 
 	it('shortens sample values', () => {

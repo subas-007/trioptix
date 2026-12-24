@@ -5,6 +5,24 @@
 import type { Choice, Ref } from '#lib/types.ts';
 
 export type AuthType = 'none' | 'bearer' | 'api_key' | 'basic' | 'oauth2';
+/** R3-4: a connection imports records, or opens tickets in Jira or ServiceNow. */
+export type ConnectionKind = 'import' | 'jira' | 'servicenow';
+export const TICKET_KINDS: ConnectionKind[] = ['jira', 'servicenow'];
+
+/** What the API keeps for a ticket connection (Jira: project and issue type; ServiceNow: table). */
+export interface TicketConfig {
+	project_key?: string;
+	issue_type?: string;
+	table?: string;
+	done_statuses?: string[];
+	activate_control?: boolean;
+}
+
+/** The check of a ticket connection: can tickets be opened with these settings? */
+export interface TicketCheck {
+	ok: boolean;
+	message: string;
+}
 export const AUTH_TYPES: AuthType[] = ['none', 'bearer', 'api_key', 'basic', 'oauth2'];
 export const TRANSFORMS = [
 	'none',
@@ -53,6 +71,8 @@ export interface ImportResult {
 export interface Connection {
 	id: string;
 	name: string;
+	kind: ConnectionKind;
+	ticket_config: TicketConfig;
 	module: string;
 	target_folder: Ref;
 	enabled: boolean;
@@ -196,6 +216,8 @@ export interface Draft {
 	records_path: string;
 	mapping: Rule[];
 	match_on: string;
+	/** Ticket connections only; done states as typed, one list separated by commas. */
+	ticket: { project_key: string; issue_type: string; table: string; done: string; activate_control: boolean };
 	/** Typed in this session only: a value sets the secret, null clears it, absent keeps it. */
 	secrets: Record<string, string | null>;
 }
@@ -216,15 +238,24 @@ export function draftOf(c: Connection): Draft {
 		records_path: c.records_path,
 		mapping: c.mapping.map((r) => ({ ...r })),
 		match_on: c.match_on,
+		ticket: {
+			project_key: c.ticket_config?.project_key ?? '',
+			issue_type: c.ticket_config?.issue_type ?? 'Task',
+			table: c.ticket_config?.table ?? 'incident',
+			done: (c.ticket_config?.done_statuses ?? []).join(', '),
+			activate_control: Boolean(c.ticket_config?.activate_control)
+		},
 		secrets: {}
 	};
 }
 
 /** What a save or a dry run sends: the draft without empty rows, and only the secrets typed. */
-export function payloadOf(d: Draft): Record<string, unknown> {
+export function payloadOf(d: Draft, kind: ConnectionKind = 'import'): Record<string, unknown> {
 	const keep = new Set(AUTH_KEYS[d.auth_type]);
+	const { ticket, ...rest } = d;
 	return {
-		...d,
+		...rest,
+		...(kind === 'import' ? {} : { ticket_config: ticketConfigOf(kind, ticket) }),
 		name: d.name.trim(),
 		base_url: d.base_url.trim(),
 		auth_config: Object.fromEntries(
@@ -233,6 +264,24 @@ export function payloadOf(d: Draft): Record<string, unknown> {
 		headers: d.headers.filter((h) => h.name.trim()),
 		mapping: d.mapping.filter((r) => r.target),
 		body: d.method === 'POST' ? d.body : ''
+	};
+}
+
+/** A ticket connection's settings as the API takes them. */
+export function ticketConfigOf(kind: ConnectionKind, t: Draft['ticket']): TicketConfig {
+	if (kind === 'jira')
+		return {
+			project_key: t.project_key.trim(),
+			issue_type: t.issue_type.trim() || 'Task',
+			activate_control: t.activate_control
+		};
+	return {
+		table: t.table.trim() || 'incident',
+		done_statuses: t.done
+			.split(',')
+			.map((s) => s.trim())
+			.filter(Boolean),
+		activate_control: t.activate_control
 	};
 }
 

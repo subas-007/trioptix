@@ -408,6 +408,31 @@ Both are in the Risk module (`risk` feature flag) and live in the perimeter's do
 Every part has `ref_id`, `name`, `description`, `study` (fixed after create), `is_selected` and
 `justification`. A part links only to parts of its own study (`400` otherwise).
 
+## 3n. Tickets in Jira and ServiceNow (R3-4)
+
+A ticket connection is a hub connection (§3h) with `kind` `jira` or `servicenow` (`import` is
+the default and the only kind that imports). The kind is fixed after create. A ticket connection
+has no `module`, and no `target_folder` to choose. It takes `ticket_config`:
+
+- Jira: `project_key` (capitals), `issue_type` (default `Task`), `activate_control`.
+- ServiceNow: `table` (default `incident`), `done_statuses` (state names; default Resolved,
+  Closed, Canceled), `activate_control`.
+
+Its `POST …/test/` is a check rather than a dry run. It reads the Jira project, or one row of the
+table, and answers `{ok, message}`. `…/import/` answers `409`.
+
+| Resource | Path | Notes |
+|---|---|---|
+| Tickets | `/api/tickets/` (`?target_id=`, `?target_type=`, `?connection=`, `?is_done=`) | GET, POST, DELETE. Read: `connection`, `target_type` (`applied_control`, `finding`, `incident`), `target_id`, `key`, `url`, `summary`, `status`, `is_done`, `last_synced_at`, `last_error`, `created_by`. Lives in the object's domain |
+| Open a ticket | `/api/tickets/` (POST) | `{connection, target_type, target_id, summary?, description?}`. Needs view and change on the object and add ticket in its domain. The summary defaults to the object's name. The description defaults to the object's description, and a link back is always added. The system's refusal is `502 {detail}`, and nothing is created |
+| Refresh | `/api/tickets/<id>/refresh/` (POST) | Reads the status now. A failure is kept in `last_error`, with the last known status |
+| Connections to choose | `/api/tickets/connections/` (GET) | The enabled ticket connections `[{id, name, kind}]`; empty without add ticket |
+
+The worker reads every open ticket's status every 15 minutes. When a ticket is done and its
+connection has `activate_control`, a ticket opened from an applied control sets that control to
+Active. Findings and incidents are never changed. Each call uses the hub's address guard, timeout,
+response size limit and encrypted secrets.
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.
