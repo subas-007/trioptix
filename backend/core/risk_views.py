@@ -377,6 +377,9 @@ class RiskScenarioSerializer(BaseModelSerializer):
     risk_levels = serializers.SerializerMethodField()
     warnings = serializers.SerializerMethodField()
     fair = FairAnalysisSerializer(read_only=True, allow_null=True)
+    acceptance = serializers.SerializerMethodField(
+        help_text="R2-3: the accepted risk acceptance covering it, or null"
+    )
 
     class Meta:
         model = RiskScenario
@@ -405,10 +408,28 @@ class RiskScenarioSerializer(BaseModelSerializer):
             "qualifications",
             "warnings",
             "fair",
+            "acceptance",
             "created_at",
             "updated_at",
         )
         read_only_fields = ("inherent_level", "current_level", "residual_level", "created_at", "updated_at")
+
+    @extend_schema_field(
+        inline_serializer(
+            "ScenarioAcceptance",
+            {
+                "id": serializers.UUIDField(),
+                "name": serializers.CharField(),
+                "expiry_date": serializers.DateField(allow_null=True),
+                "expired": serializers.BooleanField(),
+            },
+            allow_null=True,
+        )
+    )
+    def get_acceptance(self, obj: RiskScenario) -> dict[str, Any] | None:
+        from governance.views import acceptance_of
+
+        return acceptance_of(obj, self.context["request"].user)
 
     @extend_schema_field(
         inline_serializer(

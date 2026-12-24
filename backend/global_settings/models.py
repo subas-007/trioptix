@@ -24,6 +24,8 @@ DEFAULT_FEATURE_FLAGS: dict[str, bool] = {
     "patches": True,
     "threat_intel": True,
     "third_party": True,
+    # R2-3
+    "incidents": True,
 }
 
 

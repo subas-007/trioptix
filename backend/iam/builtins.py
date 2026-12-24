@@ -193,10 +193,29 @@ MATRIX: dict[str, dict[str, str]] = {
     # group's folder, so a domain manager invites into their own domain's groups only.
     "team": {ADMINISTRATOR: "VACD", DOMAIN_MANAGER: "VACD", ANALYST: "V", APPROVER: "V", READER: "V"},
     "invitation": {ADMINISTRATOR: "VACD", DOMAIN_MANAGER: "VAD"},
+    # R2-3: risk governance follows risk scenarios; the Approver decides (custom permissions below).
+    **{
+        m: {
+            ADMINISTRATOR: "VACD",
+            DOMAIN_MANAGER: "VACD",
+            ANALYST: "VACD",
+            APPROVER: "V",
+            READER: "V",
+        }
+        for m in ("riskacceptance", "securityexception", "incident", "findingsassessment", "finding")
+    },
 }
 # Custom (non-CRUD) permissions per role. They exist once the owning model ships.
 CUSTOM: dict[str, tuple[str, ...]] = {
-    ADMINISTRATOR: ("transition_requirementassignment", "backup", "restore"),
+    ADMINISTRATOR: (
+        "transition_requirementassignment",
+        "backup",
+        "restore",
+        "approve_riskacceptance",
+        "approve_securityexception",
+    ),
+    # R2-3 (Spec §2): the Approver approves risk acceptances and security exceptions.
+    APPROVER: ("approve_riskacceptance", "approve_securityexception"),
     DOMAIN_MANAGER: ("transition_requirementassignment",),
     ANALYST: ("transition_requirementassignment",),
 }

@@ -129,7 +129,11 @@ def deliver_webhook(delivery_id: str) -> str:
 
 @db_periodic_task(crontab(hour="2", minute="0"))
 def expire_evidence() -> int:
-    """02:00: store `expired` on evidence past its expiry date (OQ-19), and tell the owners."""
+    """02:00: store `expired` on evidence past its expiry date (OQ-19), and tell the owners; R2-3:
+    approved security exceptions past their expiry date become `expired` too."""
+    from governance.views import expire_exceptions
+
+    expire_exceptions()
     return mark_expired_evidence()
 
 

@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "vendors",
     "huey.contrib.djhuey",
     "notifications",
+    "governance",
 ]
 
 MIDDLEWARE = [
@@ -176,6 +177,8 @@ SPECTACULAR_SETTINGS = {
         "AssessmentStatusEnum": "core.models.ComplianceAssessment.Status",
         "VendorCategoryEnum": "vendors.models.Vendor.Category",
         "ControlCategoryEnum": "library.models.ReferenceControl.Category",
+        "IncidentSeverityEnum": "governance.models.Incident.Severity",
+        "SeverityEnum": "core.models.Vulnerability.Severity",
     },
 }
 

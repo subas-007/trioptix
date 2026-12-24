@@ -262,6 +262,61 @@ def _team_case(world: dict[str, Any], scope: str) -> dict[str, Any]:
     }
 
 
+def _domain_case(model_path: str, endpoint: str, extra: dict[str, Any] | None = None) -> Any:
+    """R2-3 objects that sit straight in a domain."""
+
+    def case(world: dict[str, Any], scope: str) -> dict[str, Any]:
+        from django.apps import apps
+
+        model = apps.get_model(model_path)
+        folder = world["corp"] if scope == "in" else world["other"]
+        obj = model.objects.create(name=f"G-{scope}", folder=folder, **(extra or {}))
+        return {
+            "detail": f"/api/{endpoint}/{obj.pk}/",
+            "patch": {"description": "x"},
+            "list": f"/api/{endpoint}/",
+            "create": {"name": f"New-{scope}", "folder": str(folder.pk)},
+        }
+
+    return case
+
+
+def _finding_case(world: dict[str, Any], scope: str) -> dict[str, Any]:
+    from governance.models import Finding, FindingsAssessment
+
+    folder = world["corp"] if scope == "in" else world["other"]
+    parent = FindingsAssessment.objects.create(name=f"FA-{scope}", folder=folder)
+    obj = Finding.objects.create(name=f"F-{scope}", findings_assessment=parent, folder=folder)
+    return {
+        "detail": f"/api/findings/{obj.pk}/",
+        "patch": {"description": "x"},
+        "list": "/api/findings/",
+        "create": {"name": f"New-{scope}", "findings_assessment": str(parent.pk)},
+    }
+
+
+def _acceptance_case(world: dict[str, Any], scope: str) -> dict[str, Any]:
+    from core.models import RiskScenario
+    from governance.models import RiskAcceptance
+
+    assessment = _risk_world(world, scope)
+    scenario = RiskScenario.objects.create(
+        name=f"AS-{scope}", risk_assessment=assessment, folder=assessment.folder
+    )
+    obj = RiskAcceptance.objects.create(name=f"ACC-{scope}", folder=assessment.folder)
+    obj.risk_scenarios.set([scenario])
+    return {
+        "detail": f"/api/risk-acceptances/{obj.pk}/",
+        "patch": {"description": "x"},
+        "list": "/api/risk-acceptances/",
+        "create": {
+            "name": f"New-{scope}",
+            "folder": str(assessment.folder_id),
+            "risk_scenarios": [str(scenario.pk)],
+        },
+    }
+
+
 CASES = {
     "perimeter": _perimeter_case,
     "usergroup": _group_case,
@@ -276,6 +331,11 @@ CASES = {
     "riskscenario": _risk_scenario_case,
     "vulnerability": _vulnerability_case,
     "team": _team_case,
+    "riskacceptance": _acceptance_case,
+    "securityexception": _domain_case("governance.SecurityException", "security-exceptions"),
+    "incident": _domain_case("governance.Incident", "incidents"),
+    "findingsassessment": _domain_case("governance.FindingsAssessment", "findings-assessments"),
+    "finding": _finding_case,
 }
 
 

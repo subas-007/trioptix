@@ -23,6 +23,9 @@ EVENTS: dict[str, str] = {
     "assignment.closed": "Assignment closed",
     "evidence.expired": "Evidence expired",
     "controls.overdue": "Applied controls overdue (daily)",
+    "risk_acceptance.submitted": "Risk acceptance submitted",
+    "risk_acceptance.accepted": "Risk acceptance accepted",
+    "risk_acceptance.rejected": "Risk acceptance rejected",
 }
 #: Sent only by the "Send test" button, to one webhook.
 PING = "webhook.ping"

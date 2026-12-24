@@ -24,6 +24,13 @@ from core.views import (
 from core.vulnerability_views import VulnerabilityViewSet
 from customization.views import FormSchemaListView, FormSchemaView
 from global_settings.views import FeatureFlagsView, GlobalSettingsView
+from governance.views import (
+    FindingsAssessmentViewSet,
+    FindingViewSet,
+    IncidentViewSet,
+    RiskAcceptanceViewSet,
+    SecurityExceptionViewSet,
+)
 from iam.auth_views import ChangePasswordView, CurrentUserView, FirstRunView, LoginView, LogoutView
 from iam.onboarding import (
     InvitationAcceptView,
@@ -80,6 +87,11 @@ router.register("vendor-reviews", VendorReviewViewSet, basename="vendor-reviews"
 router.register("vendor-findings", VendorFindingViewSet, basename="vendor-findings")
 router.register("risk-assessments", RiskAssessmentViewSet, basename="risk-assessments")
 router.register("risk-scenarios", RiskScenarioViewSet, basename="risk-scenarios")
+router.register("risk-acceptances", RiskAcceptanceViewSet, basename="risk-acceptances")
+router.register("security-exceptions", SecurityExceptionViewSet, basename="security-exceptions")
+router.register("incidents", IncidentViewSet, basename="incidents")
+router.register("findings-assessments", FindingsAssessmentViewSet, basename="findings-assessments")
+router.register("findings", FindingViewSet, basename="findings")
 router.register("evidence-revisions", EvidenceRevisionViewSet, basename="evidence-revisions")
 router.register("users", UserViewSet, basename="users")
 router.register("user-groups", UserGroupViewSet, basename="user-groups")
