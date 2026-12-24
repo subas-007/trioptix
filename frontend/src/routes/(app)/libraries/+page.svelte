@@ -8,7 +8,9 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
 	import DeleteConfirmModal from '#lib/components/Modals/DeleteConfirmModal.svelte';
+	import ModalFrame from '#lib/components/Modals/ModalFrame.svelte';
 	import FileInput from '#lib/components/fields/FileInput.svelte';
+	import type { UpdatePlan } from './+page.server';
 
 	/** Libraries (Spec §11.3.9): upload a file, load it into the catalog, unload it again. */
 	let { data, form } = $props();
@@ -17,6 +19,12 @@
 	let loadingId = $state<string | null>(null);
 	let target = $state<{ id: string; name: string; mode: 'unload' | 'delete' } | null>(null);
 	let confirmOpen = $state(false);
+	// R2-5: the update preview, then the update itself.
+	let plan = $state<{ id: string; name: string; plan: UpdatePlan } | null>(null);
+	let planOpen = $state(false);
+	let updating = $state(false);
+	let updateErrors = $state<string[] | null>(null);
+	const p = $derived(plan?.plan);
 
 	const uploadErrors = $derived(form && 'uploadErrors' in form ? (form.uploadErrors as string[]) : null);
 	const fileErrors = $derived(form && 'fileErrors' in form ? (form.fileErrors as string[]) : null);
@@ -30,6 +38,18 @@
 			matrices: meta.risk_matrices ?? 0
 		});
 	}
+
+	/** A stored version newer than the loaded one is an update; an older one cannot be loaded. */
+	function loadedVersion(urn: string): number | undefined {
+		return (data.loadedVersions as Record<string, number>)[urn];
+	}
+
+	const CHANGE_KINDS = ['added', 'changed', 'removed'] as const;
+	const KIND_LABEL = {
+		added: () => m.lu_added(),
+		changed: () => m.lu_changed(),
+		removed: () => m.lu_removed()
+	};
 
 	function ask(id: string, name: string, mode: 'unload' | 'delete') {
 		target = { id, name, mode };
@@ -169,7 +189,40 @@
 								<td class="h-11 px-4 text-text">{objects(library.objects_meta)}</td>
 								<td class="h-11 px-4 text-text">{library.is_loaded ? m.yes() : m.no()}</td>
 								<td class="h-11 px-4 text-right whitespace-nowrap">
-									{#if !library.is_loaded && data.can.load}
+									{#if !library.is_loaded && data.can.update && (loadedVersion(library.urn) ?? Infinity) < library.version}
+										<form
+											method="POST"
+											action="?/preview"
+											class="inline"
+											{@attach fromAction(enhance, () => () => {
+												loadingId = library.id;
+												return async ({ result, update }) => {
+													loadingId = null;
+													if (result.type === 'success' && result.data?.preview) {
+														plan = {
+															id: library.id,
+															name: library.name,
+															plan: result.data.preview as UpdatePlan
+														};
+														updateErrors = null;
+														planOpen = true;
+														return;
+													}
+													await update();
+												};
+											})}
+										>
+											<input type="hidden" name="id" value={library.id} />
+											<button
+												type="submit"
+												class="btn-ghost h-8"
+												disabled={loadingId !== null}
+												aria-label="{m.lu_update()} {library.name}"
+											>
+												{loadingId === library.id ? m.loading() : m.lu_update()}
+											</button>
+										</form>
+									{:else if !library.is_loaded && data.can.load && loadedVersion(library.urn) === undefined}
 										<form
 											method="POST"
 											action="?/load"
@@ -225,6 +278,107 @@
 		{/if}
 	</section>
 </div>
+
+{#if plan && p}
+	<ModalFrame
+		bind:open={planOpen}
+		title={m.lu_title({ name: plan.name, from: p.from_version, to: p.to_version })}
+		description={m.lu_body()}
+	>
+		<form
+			method="POST"
+			action="?/update"
+			class="flex flex-col gap-4"
+			{@attach fromAction(enhance, () => () => {
+				updating = true;
+				updateErrors = null;
+				return async ({ result, update }) => {
+					updating = false;
+					if (result.type === 'success') {
+						planOpen = false;
+						toast.success(m.lu_done({ name: plan?.name ?? '' }));
+					} else if (result.type === 'failure') {
+						const d = result.data as Record<string, unknown> | undefined;
+						updateErrors = (d?.updateErrors as string[] | undefined) ?? [m.non_field_error()];
+						return;
+					}
+					await update();
+				};
+			})}
+		>
+			{#if p.blockers.length}<ErrorBanner messages={p.blockers} />{/if}
+			{#if updateErrors}<ErrorBanner messages={updateErrors} />{/if}
+			<input type="hidden" name="id" value={plan.id} />
+			<input type="hidden" name="name" value={plan.name} />
+
+			<section aria-labelledby="lu-requirements" class="flex flex-col gap-2">
+				<h3 id="lu-requirements" class="text-sm font-semibold text-text">{m.lu_requirements()}</h3>
+				{#each CHANGE_KINDS as kind (kind)}
+					<details
+						class="text-sm"
+						open={kind !== 'changed' && p.requirements[kind].length > 0 && p.requirements[kind].length <= 10}
+					>
+						<summary class="cursor-pointer text-text">
+							{KIND_LABEL[kind]()} <span class="text-text-muted">({p.requirements[kind].length})</span>
+						</summary>
+						{#if p.requirements[kind].length}
+							<ul class="mt-1 max-h-40 overflow-y-auto pl-4 text-text-muted">
+								{#each p.requirements[kind] as row (row.urn)}
+									<li>{[row.ref_id, row.name].filter(Boolean).join(' ')}</li>
+								{/each}
+							</ul>
+						{/if}
+					</details>
+				{/each}
+				<p class="text-sm text-text-muted">
+					{m.lu_objects({
+						controls:
+							p.reference_controls.added + p.reference_controls.changed + p.reference_controls.removed,
+						threats: p.threats.added + p.threats.changed + p.threats.removed,
+						matrices: p.risk_matrices.added + p.risk_matrices.changed + p.risk_matrices.removed
+					})}
+				</p>
+			</section>
+
+			<section aria-labelledby="lu-audits" class="flex flex-col gap-2">
+				<h3 id="lu-audits" class="text-sm font-semibold text-text">{m.lu_audits()}</h3>
+				{#if p.audits.length}
+					<table class="w-full text-left text-sm">
+						<thead class="border-b border-border text-text-muted">
+							<tr>
+								<th scope="col" class="h-8 pr-2 font-medium">{m.lu_audit()}</th>
+								<th scope="col" class="h-8 px-2 text-right font-medium">{m.lu_audit_added()}</th>
+								<th scope="col" class="h-8 px-2 text-right font-medium">{m.lu_audit_archived()}</th>
+								<th scope="col" class="h-8 pl-2 text-right font-medium">{m.lu_audit_kept()}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each p.audits as row (row.id)}
+								<tr class="border-b border-border last:border-0">
+									<td class="h-9 pr-2 text-text">{row.name}</td>
+									<td class="h-9 px-2 text-right text-text">{row.added}</td>
+									<td class="h-9 px-2 text-right text-text">{row.archived}</td>
+									<td class="h-9 pl-2 text-right text-text">{row.kept}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				{:else}
+					<p class="text-sm text-text-muted">{m.lu_no_audits()}</p>
+				{/if}
+			</section>
+
+			<div class="flex justify-end gap-2">
+				<button type="button" class="btn-secondary" onclick={() => (planOpen = false)}>
+					{m.cancel()}
+				</button>
+				<button type="submit" class="btn-primary" disabled={updating || p.blockers.length > 0}>
+					{updating ? m.saving() : m.lu_update()}
+				</button>
+			</div>
+		</form>
+	</ModalFrame>
+{/if}
 
 {#if target?.mode === 'unload'}
 	<DeleteConfirmModal

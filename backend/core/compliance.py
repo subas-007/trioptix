@@ -67,7 +67,7 @@ def create_audit(data: dict[str, Any], baseline: ComplianceAssessment | None = N
         else {}
     )
     rows = []
-    for node in framework.requirement_nodes.order_by("order_id"):
+    for node in framework.requirement_nodes.filter(is_published=True).order_by("order_id"):
         ra = RequirementAssessment(
             compliance_assessment=audit,
             requirement=node,
@@ -109,7 +109,7 @@ def apply_groups(audit: ComplianceAssessment) -> None:
     """FR-CMP-03: recompute `selected` for every requirement; nothing is ever deleted."""
     selection = audit.selected_implementation_groups
     changed = []
-    for ra in audit.requirement_assessments.select_related("requirement"):
+    for ra in audit.requirement_assessments.filter(archived=False).select_related("requirement"):
         wanted = is_selected(ra.requirement.implementation_groups, selection)
         if ra.selected != wanted:
             ra.selected = wanted
@@ -235,6 +235,7 @@ def audit_csv_rows(
 
     `section` names the top-level section the requirement sits in, so the file can be grouped.
     """
+    from core.questions import describe
     from library.models import RequirementNode
 
     nodes = {n.urn: n for n in RequirementNode.objects.filter(framework_id=audit.framework_id)}
@@ -264,10 +265,25 @@ def audit_csv_rows(
                 "score": ra.score if ra.is_scored else None,
                 "observation": ra.observation,
                 "applied_controls": [c.name for c in ra.applied_controls.all()],
+                # R2-7: the report's gaps list each control with its status, owners and ETA.
+                "control_details": [
+                    {
+                        "ref_id": c.ref_id,
+                        "name": c.name,
+                        "status": c.status,
+                        "eta": c.eta.isoformat() if c.eta else "",
+                        "owners": ", ".join(
+                            [str(u) for u in c.owner.all()] + [t.name for t in c.owner_teams.all()]
+                        ),
+                    }
+                    for c in ra.applied_controls.all()
+                ],
                 "evidences": [e.name for e in ra.evidences.all()],
                 "review_state": ra.review_state,
                 "review_observation": ra.review_observation,
                 "updated_at": ra.updated_at.isoformat(),
+                # R2-4: XLSX and PDF only (the CSV keeps its R1 columns).
+                "answers": describe((node.questions or []) + (ra.local_questions or []), ra.answers),
             }
         )
     return rows

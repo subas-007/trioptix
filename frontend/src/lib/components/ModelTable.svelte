@@ -31,6 +31,7 @@
 		permissions,
 		canAdd,
 		exportHref,
+		zipHref = null,
 		ignoredFilters = [],
 		addId = 'create-drawer',
 		creator,
@@ -45,6 +46,8 @@
 		canAdd: boolean;
 		/** The current filtered list as CSV (FR-RPT-03). */
 		exportHref: string;
+		/** R2-6 evidences: the same rows as a zip of their latest files. */
+		zipHref?: string | null;
 		/** URL filters the server did not apply (a domain the user can't see): no chip for them. */
 		ignoredFilters?: string[];
 		/** The inline creation drawer the Add button opens (release 2, request 1). */
@@ -224,6 +227,7 @@
 		<div class="ml-auto flex items-center gap-2">
 			{#if rows?.count}
 				<a class="btn-secondary" href={exportHref} download>{m.export_csv()}</a>
+				{#if zipHref}<a class="btn-secondary" href={zipHref} download>{m.export_zip()}</a>{/if}
 			{/if}
 			{#if canAdd}
 				<button

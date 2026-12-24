@@ -140,7 +140,7 @@ class CurrentUserView(APIView):
     @extend_schema(
         request=inline_serializer("PreferencesUpdate", {"preferences": serializers.DictField()}),
         responses={200: None},
-        summary="Update own preferences {lang, theme, field_help, tour_completed}",
+        summary="Update own preferences {lang, theme, field_help, tour_completed, email_notifications}",
     )
     def patch(self, request: Request) -> Response:
         prefs = request_payload(request).get("preferences", {})
@@ -151,6 +151,8 @@ class CurrentUserView(APIView):
             "theme": {"light", "dark", "system"},
             "field_help": {True, False},
             "tour_completed": {True, False},
+            # R2-1: email copies of notifications (default on; in-app ones are always kept).
+            "email_notifications": {True, False},
         }
         if not isinstance(prefs, dict) or any(
             k not in allowed or type(v) is not type(next(iter(allowed[k]))) or v not in allowed[k]

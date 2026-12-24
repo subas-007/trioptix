@@ -16,6 +16,15 @@ from iam.models import Folder, User, UserGroup
 PASSWORD = "Correct-Horse-Battery-9"
 
 
+@pytest.fixture(autouse=True, scope="session")
+def _huey_inline() -> Any:
+    """R2-1: worker tasks run inline, with in-memory storage (no SQLite file, no consumer)."""
+    from huey.contrib.djhuey import HUEY
+
+    HUEY.immediate = True
+    yield
+
+
 @pytest.fixture(autouse=True)
 def _clear_cache(request: pytest.FixtureRequest) -> Any:
     """Login throttle counters live in the DB cache (ADR-0003); reset them for DB tests only."""

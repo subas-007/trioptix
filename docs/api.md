@@ -187,6 +187,133 @@ Writes on a scenario are refused with `403 {"detail": "Risk assessment is locked
 | Third-party overview | `GET /api/third-party/overview/?folder=<domain>` | `kpis` (total vendors, overdue reviews, high-risk vendors, open findings), `tiers`, `findings_by_severity`, and `alerts` (review overdue, contract expired, finding overdue, renewal within 60 days, review due within 30 days) |
 | Executive overview | `GET /api/analytics/executive/?folder=<domain>&days=30\|90\|180\|365` | `risk_trend` (`points` per day: `scenarios`, `rated`, `high`; past days from the daily snapshot, today live), `vulnerability_aging` (open vulnerabilities in age bands 0–30, 31–60, 61–90 and over 90 days, by severity), `patch_compliance` (`total`, `deployed`, `overdue`, `pending`, `compliance` %) and `vendor_tiers`. A block is `null` when the caller may not view that register anywhere. `days` defaults to 90; other values are `400` |
 
+
+## 3d. Resources (R2-1: notifications, email, webhooks)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Notifications | `/api/notifications/` | Yours only (owner-only like tokens; nobody else, administrators included, sees them). Newest first; `?unread=true`. Each has `kind`, `title`, `body`, `link` (a path in the web app), `read_at`. `POST /<id>/read/`, `POST /read-all/` → `{"updated": n}`. `GET /status/` → `{"unread", "email_configured", "email_enabled"}` |
+| Webhooks | `/api/webhooks/` | Administrators only. `events` (at least one) from `GET /events/`: `assignment.started`, `assignment.submitted`, `assignment.changes_requested`, `assignment.closed`, `evidence.expired`, `controls.overdue`. `secret` is write-only; left out on create, one is generated and returned once in the `201` response; `secret_set` shows it masked. `GET /<id>/deliveries/` lists the last 50. `POST /<id>/ping/` sends a `webhook.ping` now and returns the delivery |
+
+**When notifications are sent.** Assignment start, request changes and close → the assignees;
+submit → whoever started it and the audit's reviewers. The person who acted is never told about
+their own action. Daily at 02:00 UTC, evidence past its expiry date is stored as `expired` and its
+owners are told; at 06:00 UTC each owner of overdue applied controls gets one digest, and the
+`controls.overdue` webhook event lists them all. A user can turn email copies off
+(`PATCH /api/iam/current-user/` with `{"preferences": {"email_notifications": false}}`); in-app
+notifications are always kept. A failed email or webhook never fails the request that caused it.
+
+**A webhook delivery** is a `POST` with a JSON body
+`{"event", "title", "link", …event fields}` and the headers `X-Trioptix-Event`,
+`X-Trioptix-Delivery` (the delivery id) and `X-Trioptix-Signature: sha256=<hex>`, the HMAC-SHA256
+of the raw body with the webhook's secret. Verify it before trusting the body. Any 2xx is a
+success; anything else, or no answer within `INTEGRATIONS_TIMEOUT_SECONDS`, is retried up to
+`WEBHOOK_ATTEMPTS` in all (default 4), waiting `WEBHOOK_RETRY_SECONDS` (30) and doubling each
+time. Redirects are not followed, and the address guard of the integration hub applies.
+
+## 3e. Resources (R2-2: password reset, invitations, teams)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Password reset | `/api/iam/password-reset/` | Public. `GET` → `{"available"}` (true only when outgoing email is set up). `POST {"email"}` → `202` whatever the address, and emails a link to an active account. More than `PASSWORD_RESET_MAX_REQUESTS` (5) per client and address per hour → `429` |
+| Reset confirm | `/api/iam/password-reset/confirm/` | Public. `POST {"uid", "token", "new_password"}` → `204`. The link is Django's signed token: valid for `PASSWORD_RESET_TIMEOUT` (one hour) and void once the password changes, so it works once. Every session and personal access token of the account is revoked. Invalid or used → `400 {"token": [...]}` |
+| Invitations | `/api/iam/invitations/` | `POST {"email", "user_group"}` → `201 {"invitation", "accept_url", "emailed"}`; `accept_url` is shown once (only a SHA-256 of its token is stored). The invitation lives in the group's folder: administrators invite into any group, domain managers into their own domain's groups. An email with an account, or with a pending invitation to the same group → `400`. `state` is `pending`, `accepted` or `expired` (after `INVITATION_DAYS`, 7). `POST /<id>/resend/` gives a new link and a new expiry; the old link stops working. `DELETE` revokes. No edits |
+| Accept | `/api/iam/invitation/preview/`, `/api/iam/invitation/accept/` | Public; the token is always in the body, never the URL, so request logs never hold it. `preview {"token"}` → `{"email", "group", "expires_at"}` or `404`. `accept {"token", "password", "first_name"?, "last_name"?}` creates the account, adds it to the group and returns `201 {"token", "expiry"}` (signed in) |
+| Teams | `/api/teams/` | `name` (unique per folder, case ignored), `description`, `folder`, `members[]`. Administrators and domain managers manage them; analysts, approvers and readers see them |
+
+**What a team does.** `RequirementAssignment.teams[]` and `AppliedControl.owner_teams[]`. An
+assignment needs at least one of `assignees[]` or `teams[]`. Every member of an assigned team is an
+assignee: they see and edit what the assignment covers (in the same states as a direct assignee),
+may submit it, find it in `GET /requirement-assignments/mine/`, and are notified. Leaving the team
+ends that access. Members of a team that owns an overdue control get the daily digest (once, even
+when they also own it directly). Membership grants nothing else.
+
+## 3f. Resources (R2-3: risk governance, incidents, findings)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Risk acceptances | `/api/risk-acceptances/` | `name` (unique per domain), `description`, `folder`, `risk_scenarios[]` (at least one, same domain), `approver` (someone with `approve_riskacceptance` in the domain), `expiry_date`. `state`: `created` → `submitted` → `accepted` / `rejected`; `accepted` → `revoked`. `effective_state` is `expired` for an accepted one past its expiry (`?expired=true`). Only a draft can be edited (`409` otherwise). `POST /<id>/submit/` needs an approver, scenarios and a future expiry. `POST /<id>/accept/` and `/reject/` take `{"justification"}`; `/revoke/` takes nothing. Only the named approver decides (`403`). Accepting locks the risk assessments it covers. `permissions.actions` lists what the caller may do now |
+| Security exceptions | `/api/security-exceptions/` | `ref_id` (`SE-…` when blank), `name`, `folder`, `owners[]`, `approver`, `severity`, `status`, `expiration_date`, and links to `requirement_assessments[]`, `applied_controls[]`, `assets[]`, `risk_scenarios[]`, `vulnerabilities[]`. `status` moves along `next_statuses` by `PATCH`. Approving is `POST /<id>/approve/` by the named approver, with a future `expiration_date`. Approved exceptions past their date become `expired` at 02:00 |
+| Incidents | `/api/incidents/` | Feature flag `incidents`. `ref_id` (`INC-…`), `severity` 1 (critical) … 6 (unknown), `status` (`new`, `ongoing`, `resolved`, `closed`, `dismissed`), `detection`, `qualifications[]` (the risk-scenario vocabulary), `reported_at`, `owners[]`, `assets[]`, `threats[]`, `risk_scenarios[]`. `GET /<id>/timeline/` lists entries newest first. `POST` (change rights) takes `{"entry", "entry_type", "observation"?, "timestamp"?, "evidences[]"?}`. `entry_type` is `detection`, `mitigation` or `observation`. Status and severity changes are added by the system, and a timestamp may not be in the future |
+| Findings assessments | `/api/findings-assessments/` | `category` (pentest, audit, internal audit, bug bounty, self-identified, other), `status`, `performed_by`, `report_date`, `owner[]`. `findings_count` and `open_findings` are read-only |
+| Findings | `/api/findings/` | `findings_assessment` (fixed after create; the finding takes its domain), `ref_id` (`FND-…`), `severity`, `status`, `owner[]`, `applied_controls[]`, `vulnerabilities[]`, `eta`, `due_date`, read-only `overdue`. `?open=true` lists open findings |
+
+Risk scenarios carry `acceptance`: `{"id", "name", "expiry_date", "expired"}` of their newest
+accepted acceptance the caller can see, or `null`.
+
+## 3g. Resources (R2-4: questions, reviews, exports, campaigns)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Questions | `/api/requirement-assessments/<id>/` | `questions` (read-only) lists the library's questions (`RequirementNode.questions`), then the audit's own (`local_questions`, editable with normal change rights, not by assignees). A question is `{"id", "text", "type": "single" \| "multiple" \| "text", "choices": [{"id", "label", "result"?, "score"?}]}`. `answers` is `{question id: choice id \| [choice ids] \| text}`. Assignees may set it. `computed` says whether the answers set the `result` and the `score`; a different value given by hand is then `400` |
+| Reviews | `/api/compliance-assessment-reviews/` | Read-only list (`?compliance_assessment=`). Setting an audit to `in_review` gives each reviewer a review in `submitted`. `POST /<id>/validate/` and `/request-changes/` take `{"observation"}` (required to request changes). Only that reviewer may call them (`403`), once (`409`). Any edit to the audit or its requirements makes live reviews `deprecated`. With reviewers named, `status: done` is refused (`400`, not overridable by `force`) until each has validated |
+| Audit export | `/api/compliance-assessments/<id>/export/xlsx/`, `/export/pdf/` | Same rows as `export/csv/`, plus the answers, and a summary taken from `metrics` (progress, compliance, score, results). XLSX has a Summary sheet and a Requirements sheet; PDF is landscape A4 |
+| Campaigns | `/api/campaigns/` | `name` (unique per domain), `folder`, `framework` (fixed), `perimeters[]` (in the domain or its sub-domains), `status`, `eta`, `due_date`, write-only `selected_implementation_groups`. Creating one creates an audit per perimeter, named after the campaign (`400` if a perimeter already has an audit of that name). Adding a perimeter adds its audit; removing one detaches it. New dates are copied to every audit. `audits_count`, `progress` and `compliance_percentage` are worked out over all its audits together. `GET /api/compliance-assessments/?campaign=<id>` lists them |
+
+**How the answers set the result.** It is computed only when some choice carries a result.
+While a question with results is unanswered, the result is `not_assessed`. Once all are
+answered, it is worked out from the results of every chosen choice:
+
+- all `not_applicable` → `not_applicable`;
+- only `compliant` and `not_applicable` → `compliant`;
+- only `non_compliant` and `not_applicable` → `non_compliant`;
+- anything else → `partially_compliant`.
+
+**How the answers set the score.** Once every scored question is answered, the score is the sum
+of the chosen choices' scores, kept within the audit's `min_score`…`max_score`.
+
+## 3h. Resources (R2-5: library updates, mapping sets, inference)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Library update | `/api/stored-libraries/<id>/update-preview/` (GET), `/update/` (POST) | `<id>` is the newer stored version of a loaded library (`400` if it is not newer, or nothing of that URN is loaded). Needs `change_loadedlibrary`. The preview lists requirements `added`, `changed` and `removed` (`urn`, `ref_id`, `name`), counts for reference controls, threats and risk matrices, and per audit on the framework how many requirements are `added`, `archived` and `kept`. `blockers` stops the update (`400` on POST): a different framework URN, a risk matrix in use that would change, a URN of another library, a missing dependency. POST answers with the same body as the preview. Loading (`import/`) a newer version of a loaded library is refused: update instead |
+| Requirement mapping sets | `/api/requirement-mapping-sets/` | Read-only; they come from libraries (`objects.requirement_mapping_sets`). `source_framework`, `target_framework`, `rules_count`, `mapping_rules` (`source_requirement_urn`, `target_requirement_urn`, `relationship`: `equal` \| `superset` \| `subset` \| `intersect` \| `not_related`, `rationale`, `strength_of_relationship` 0–10). On import every rule's requirements must exist in the two frameworks (this library's or a dependency's) |
+| Inference sources | `/api/compliance-assessments/<id>/infer-sources/` | Audits the caller may view on the same framework, or on one linked by a mapping set (either direction), with the sets' names |
+| Inference | `/api/compliance-assessments/<id>/infer/` (POST) | `{"source": <audit id>, "dry_run": bool}`. Needs change rights on the audit's requirements; a locked audit is `403`; a source the caller cannot view, the audit itself, or no mapping set is `400`. Answers `changes` (`requirement_assessment`, `ref_id`, `name`, `from`, `to`), `kept_manual` (requirements whose result was set by hand) and `applied` |
+| Requirement assessment | `/api/requirement-assessments/<id>/` | New read-only fields: `archived` (its requirement was removed by a library update; it is out of scope and cannot be changed, `400`) and `inferred_from` / `inferred_from_str` (the source audit of an inferred result). Setting `result` or `answers` clears `inferred_from`. `?archived=` filters. The audit tree and the exports leave archived requirements out; the tree marks `inferred` |
+
+**What an update keeps.** Objects are matched by URN. Changed ones are updated in place, so every
+link to them holds. Removed ones still in use stay, unpublished (`is_published: false`): a reference
+control used by an applied control, a threat used by a scenario, an incident or a threat indicator, a requirement with
+assessments. Unused ones are deleted. Each audit gets an assessment, not assessed, for every new
+requirement. The assessments of a removed requirement are archived with their results. A later
+version that brings the requirement back restores them as they were.
+
+**How inference combines results.** A rule read from the source framework to the target is used as
+written; one read the other way swaps `subset` and `superset`. For each target requirement, only
+source requirements in scope and assessed count. With full cover (`equal`, `superset`):
+
+- all `not_applicable` → `not_applicable`;
+- all the others `compliant` → `compliant`;
+- all the others `non_compliant` → `non_compliant`;
+- else `partially_compliant`.
+
+With partial cover only (`subset`, `intersect`), some `compliant` or `partially_compliant` gives
+`partially_compliant`, and anything else gives nothing. An audit of the same framework maps each
+requirement to itself. A result is written only where the requirement is not assessed or was
+inferred before. Requirements whose questions compute the result are left to their answers.
+
+## 3i. Resources (R2-6: upload links, evidence zip, calendar)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Upload links | `/api/evidence-requests/` | `evidence` (required), `recipient_email`, `note`, `days` (write-only, 1–30, default 7), `max_uploads` (1–20, default 5). Read: `state` (`open` \| `used` \| `expired` \| `revoked`), `uploads_count`, `expires_at`, `requested_by`. Rights follow the evidence's domain (`add_evidencerequest`). POST answers `{"request": …, "upload_url": …, "emailed": bool}`; the URL is shown only then (the server keeps a digest of the token). `POST /<id>/revoke/` ends a link. No PATCH |
+| Upload link: preview | `/api/evidence-request/preview/` (POST, no account) | `{"token": …}`. Answers `evidence` (its name), `note`, `requested_by`, `expires_at`, `uploads_left`, `max_size_mb`; `404` when the link is unknown, expired, revoked or used up |
+| Upload link: upload | `/api/evidence-request/upload/` (POST multipart, no account) | `token`, `attachment`, `submitted_by` (name or email, required), `observation`. Adds a version to the link's evidence only, with the same file checks as any upload; `submitted_by` shows on the revision. Answers the preview body (`201`). The requester is notified (`evidence.request_uploaded`). Limited to `EVIDENCE_REQUEST_CALLS_PER_HOUR` (60) per address and link, then `429` |
+| Evidence zip | `/api/evidences/export/zip/` | Takes the list filters. Holds the latest file of each evidence listed, at `<ref_id name>/v<n>-<file>`, and `manifest.csv` (ref_id, name, status, expiry_date, version, file, link, sha256, size). Over `EVIDENCE_ZIP_MAX_MB` (500) of files: `400`, narrow the filters |
+| Calendar | `/api/calendar/?start=YYYY-MM-DD&end=YYYY-MM-DD` | At most 400 days. Events `{model, id, name, field, date, status, overdue}`, by date, from what the caller can view: applied controls (`eta`, `expiry_date`), audits, campaigns and risk assessments (`eta`, `due_date`), findings (`eta`, `due_date`), risk acceptances and evidences (`expiry_date`). Modules turned off are left out. `overdue`: an ETA or due date before today on an object not finished |
+
+Policies (the web app's **Controls → Policies**) are applied controls with `category=policy`;
+the Kanban changes `status` with a PATCH on `/api/applied-controls/<id>/`, the same call and rights
+as the form.
+
+## 3j. Resources (R2-7: audit report, X-ray)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Audit report | `/api/compliance-assessments/<id>/export/xlsx/`, `/export/pdf/` | Sheets (XLSX) or parts (PDF): **Summary** (from `metrics/`, the same figures as the audit page and the dashboard), **Sections** (per top-level section: requirements in scope by result, compliance), **Gaps** (requirements in scope answered non-compliant or partially compliant, each with its applied controls: status, owners and teams, ETA; "No control" when none), **Requirements** (as in R2-4). Sections and gaps count the requirements the caller may view; sheet cells are guarded against formulas |
+| X-ray | `/api/xray/?folder=<uuid>` | Quality checks over what the caller may view, optionally under one folder (`400` if not viewable). A list of `{key, count, items}`; `items` holds the first 100 as `{model, id, ref_id, name, context}`, where `model` is the object's list (so `/api/<model>/<id>/` opens it) and `context` its audit or risk assessment. Checks: `requirements_without_evidence` (in scope, compliant or partially compliant, no evidence on the requirement nor on its applied controls), `controls_without_owner` (no owner and no owner team; deprecated left out), `controls_without_eta` (undefined, to do, in progress or on hold, no ETA), `scenarios_without_treatment` (treatment open, or mitigate with no applied control). Deprecated audits and risk assessments are left out; modules turned off are left out |
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.

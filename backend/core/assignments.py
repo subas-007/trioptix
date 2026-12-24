@@ -5,11 +5,14 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+import structlog
 from django.db import transaction
 
 from core.api import Conflict
 from core.models import ComplianceAssessment, RequirementAssessment, RequirementAssignment
 from iam.models import User
+
+log = structlog.get_logger(__name__)
 
 S = RequirementAssignment.Status
 
@@ -117,7 +120,7 @@ def transition(
         target = target_of(action, locked.status)
         notes = (notes or "").strip()
         if action == "start":
-            if not locked.assignees.exists():
+            if not locked.effective_assignees().exists():
                 raise ValidationError({"assignees": [ASSIGNEES_REQUIRED]})
             if not locked.requirement_assessments.exists():
                 raise ValidationError({"requirement_assessments": [REQUIREMENTS_REQUIRED]})
@@ -142,7 +145,76 @@ def transition(
         locked.status = target
         locked.save(update_fields=["status", "updated_at"])
         record(locked, actor, notes if action == "request_changes" else "")
+        try:
+            announce(locked, action, actor, notes)  # sent once the transaction commits (R2-1)
+        except Exception:  # §10: a notification problem never fails the transition
+            log.exception("announce_failed", assignment=str(locked.pk), action=action)
     return locked
+
+
+#: action → (event, who hears about it). §7.6: transitions notify the people who act next.
+ANNOUNCED = {
+    "start": ("assignment.started", "assignees"),
+    "submit": ("assignment.submitted", "reviewers"),
+    "request_changes": ("assignment.changes_requested", "assignees"),
+    "close": ("assignment.closed", "assignees"),
+}
+
+
+def reviewers_of(assignment: RequirementAssignment) -> list[User]:
+    """Who reviews a submission: whoever started the assignment, and the audit's reviewers."""
+    started = (
+        assignment.events.filter(event_type=S.IN_PROGRESS, event_actor__isnull=False)
+        .order_by("-created_at")
+        .select_related("event_actor")
+        .first()
+    )
+    people = list(assignment.compliance_assessment.reviewers.all())
+    if started is not None and started.event_actor is not None:
+        people.append(started.event_actor)
+    return people
+
+
+def announce(assignment: RequirementAssignment, action: str, actor: User, notes: str = "") -> None:
+    from notifications.events import emit
+
+    if action not in ANNOUNCED:
+        return
+    event, audience = ANNOUNCED[action]
+    audit = assignment.compliance_assessment
+    count = assignment.requirement_assessments.count()
+    who = f"{actor.first_name} {actor.last_name}".strip() or actor.email
+    if audience == "assignees":
+        users = [u for u in assignment.effective_assignees() if u.pk != actor.pk]
+        link = "/my-assignments"
+    else:
+        users = [u for u in reviewers_of(assignment) if u.pk != actor.pk]
+        link = f"/compliance-assessments/{audit.pk}/assignments"
+    titles = {
+        "start": f"New assignment: {audit.name}",
+        "submit": f"Assignment submitted for review: {audit.name}",
+        "request_changes": f"Changes requested: {audit.name}",
+        "close": f"Assignment closed: {audit.name}",
+    }
+    due = f" Due {audit.due_date.isoformat()}." if audit.due_date else ""
+    bodies = {
+        "start": f"{who} assigned you {count} requirement{'s' if count != 1 else ''} to assess.{due}",
+        "submit": f"{who} submitted {count} requirement{'s' if count != 1 else ''} for review.",
+        "request_changes": f"{who} asked for changes: {notes}",
+        "close": f"{who} closed the assignment. Thank you.",
+    }
+    emit(
+        event,
+        users=users,
+        title=titles[action],
+        body=bodies[action],
+        link=link,
+        payload={
+            "assignment": {"id": str(assignment.pk), "status": assignment.status, "requirements": count},
+            "audit": {"id": str(audit.pk), "name": audit.name},
+            "actor": actor.email,
+        },
+    )
 
 
 def latest_notes(assignment: RequirementAssignment) -> str:

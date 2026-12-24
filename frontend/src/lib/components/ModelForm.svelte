@@ -218,7 +218,7 @@
 						label={field.label()}
 						multiple
 						bind:value={$form[field.name]}
-						options={field.options ?? []}
+						options={field.options ?? choices[field.choices ?? ''] ?? []}
 						errors={fieldErrors(field.name)}
 						hint={field.hint?.()}
 						guide={fieldGuide(field)}

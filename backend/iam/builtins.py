@@ -29,6 +29,7 @@ REFERENTIAL = (
     "riskmatrix",
     "storedlibrary",
     "loadedlibrary",
+    "requirementmappingset",
 )
 
 # model_name -> {role: verbs}. Letters: V view, A add, C change, D delete.
@@ -87,6 +88,22 @@ MATRIX: dict[str, dict[str, str]] = {
         APPROVER: "V",
         READER: "V",
     },
+    # R2-4: campaigns create audits, so they follow audits; reviews are read by all,
+    # decided by their own reviewer.
+    "campaign": {
+        ADMINISTRATOR: "VACD",
+        DOMAIN_MANAGER: "VACD",
+        ANALYST: "VACD",
+        APPROVER: "V",
+        READER: "V",
+    },
+    "complianceassessmentreview": {
+        ADMINISTRATOR: "V",
+        DOMAIN_MANAGER: "V",
+        ANALYST: "V",
+        APPROVER: "V",
+        READER: "V",
+    },
     "requirementassessment": {
         ADMINISTRATOR: "VC",
         DOMAIN_MANAGER: "VC",
@@ -110,6 +127,14 @@ MATRIX: dict[str, dict[str, str]] = {
         AUDITEE: "V",
     },
     "evidence": {ADMINISTRATOR: "VACD", DOMAIN_MANAGER: "VACD", ANALYST: "VACD", APPROVER: "V", READER: "V"},
+    # R2-6: upload links follow the evidence they fill.
+    "evidencerequest": {
+        ADMINISTRATOR: "VACD",
+        DOMAIN_MANAGER: "VACD",
+        ANALYST: "VACD",
+        APPROVER: "V",
+        READER: "V",
+    },
     "evidencerevision": {
         ADMINISTRATOR: "VACD",
         DOMAIN_MANAGER: "VACD",
@@ -187,10 +212,35 @@ MATRIX: dict[str, dict[str, str]] = {
     },
     # Release 2, request 4: API connections hold credentials; administrators only.
     "connection": {ADMINISTRATOR: "VACD"},
+    # R2-1: webhooks hold a signing secret and see every event; administrators only.
+    "webhook": {ADMINISTRATOR: "VACD"},
+    # R2-2: teams follow user groups (managers keep their own domain's); an invitation lives in the
+    # group's folder, so a domain manager invites into their own domain's groups only.
+    "team": {ADMINISTRATOR: "VACD", DOMAIN_MANAGER: "VACD", ANALYST: "V", APPROVER: "V", READER: "V"},
+    "invitation": {ADMINISTRATOR: "VACD", DOMAIN_MANAGER: "VAD"},
+    # R2-3: risk governance follows risk scenarios; the Approver decides (custom permissions below).
+    **{
+        m: {
+            ADMINISTRATOR: "VACD",
+            DOMAIN_MANAGER: "VACD",
+            ANALYST: "VACD",
+            APPROVER: "V",
+            READER: "V",
+        }
+        for m in ("riskacceptance", "securityexception", "incident", "findingsassessment", "finding")
+    },
 }
 # Custom (non-CRUD) permissions per role. They exist once the owning model ships.
 CUSTOM: dict[str, tuple[str, ...]] = {
-    ADMINISTRATOR: ("transition_requirementassignment", "backup", "restore"),
+    ADMINISTRATOR: (
+        "transition_requirementassignment",
+        "backup",
+        "restore",
+        "approve_riskacceptance",
+        "approve_securityexception",
+    ),
+    # R2-3 (Spec §2): the Approver approves risk acceptances and security exceptions.
+    APPROVER: ("approve_riskacceptance", "approve_securityexception"),
     DOMAIN_MANAGER: ("transition_requirementassignment",),
     ANALYST: ("transition_requirementassignment",),
 }

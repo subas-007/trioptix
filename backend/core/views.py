@@ -20,7 +20,9 @@ from core.api import BaseModelSerializer, BaseModelViewSet, ScopedRelatedField, 
 from core.models import (
     AppliedControl,
     Asset,
+    Campaign,
     ComplianceAssessment,
+    ComplianceAssessmentReview,
     Evidence,
     FilteringLabel,
     Perimeter,
@@ -32,6 +34,14 @@ from core.models import (
 )
 from core.pagination import DefaultPagination
 from core.services import next_ref_id
+from governance.models import (
+    Finding,
+    FindingsAssessment,
+    Incident,
+    RiskAcceptance,
+    SecurityException,
+    TimelineEntry,
+)
 from iam import rbac
 from iam.models import Folder
 from library.models import ReferenceControl, RequirementNode
@@ -250,6 +260,21 @@ CHOICE_FIELDS: dict[str, tuple[Any, str]] = {
     "reference-controls/category": (ReferenceControl, "category"),
     "reference-controls/csf_function": (ReferenceControl, "csf_function"),
     "requirement-nodes/importance": (RequirementNode, "importance"),
+    # R2-3
+    "risk-acceptances/state": (RiskAcceptance, "state"),
+    "security-exceptions/status": (SecurityException, "status"),
+    "security-exceptions/severity": (SecurityException, "severity"),
+    "incidents/severity": (Incident, "severity"),
+    "incidents/status": (Incident, "status"),
+    "incidents/detection": (Incident, "detection"),
+    "timeline-entries/entry_type": (TimelineEntry, "entry_type"),
+    "findings-assessments/category": (FindingsAssessment, "category"),
+    "findings-assessments/status": (FindingsAssessment, "status"),
+    "findings/severity": (Finding, "severity"),
+    "findings/status": (Finding, "status"),
+    # R2-4
+    "campaigns/status": (Campaign, "status"),
+    "compliance-assessment-reviews/state": (ComplianceAssessmentReview, "state"),
 }
 
 

@@ -29,6 +29,7 @@
 		canAdd={data.canAdd}
 		ignoredFilters={data.ignoredFilters}
 		exportHref={data.exportHref}
+		zipHref={data.zipHref}
 		addId={DRAWER}
 	>
 		{#snippet creator()}

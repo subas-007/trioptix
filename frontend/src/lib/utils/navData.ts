@@ -35,6 +35,8 @@ export const NAV: NavGroup[] = [
 		label: () => m.nav_group_overview(),
 		items: [
 			{ href: '/analytics', label: () => m.nav_dashboard() },
+			{ href: '/calendar', label: () => m.nav_calendar() },
+			{ href: '/xray', label: () => m.nav_xray() },
 			// FR-ASG-10: everyone may be an assignee; auditees see only this (Spec §11.1).
 			{ href: '/my-assignments', label: () => m.nav_my_assignments(), everyone: true, flag: 'compliance' }
 		]
@@ -49,6 +51,7 @@ export const NAV: NavGroup[] = [
 				model: 'complianceassessment',
 				flag: 'compliance'
 			},
+			{ href: '/campaigns', label: () => m.model_campaign_plural(), model: 'campaign', flag: 'compliance' },
 			{
 				href: '/requirement-assignments',
 				label: () => m.nav_all_assignments(),
@@ -73,7 +76,26 @@ export const NAV: NavGroup[] = [
 				label: () => m.model_riskscenario_plural(),
 				model: 'riskscenario',
 				flag: 'risk'
-			}
+			},
+			{
+				href: '/risk-acceptances',
+				label: () => m.model_riskacceptance_plural(),
+				model: 'riskacceptance',
+				flag: 'risk'
+			},
+			{
+				href: '/security-exceptions',
+				label: () => m.model_securityexception_plural(),
+				model: 'securityexception',
+				flag: 'risk'
+			},
+			{
+				href: '/findings-assessments',
+				label: () => m.model_findingsassessment_plural(),
+				model: 'findingsassessment',
+				flag: 'risk'
+			},
+			{ href: '/findings', label: () => m.model_finding_plural(), model: 'finding', flag: 'risk' }
 		]
 	},
 	{
@@ -94,6 +116,7 @@ export const NAV: NavGroup[] = [
 				model: 'threatindicator',
 				flag: 'threat_intel'
 			},
+			{ href: '/incidents', label: () => m.model_incident_plural(), model: 'incident', flag: 'incidents' },
 			// Administrators only: connections hold credentials.
 			{ href: '/integrations', label: () => m.nav_integrations(), model: 'connection' }
 		]
@@ -133,6 +156,8 @@ export const NAV: NavGroup[] = [
 				label: () => m.model_appliedcontrol_plural(),
 				model: 'appliedcontrol'
 			},
+			{ href: '/policies', label: () => m.model_policy_plural(), model: 'appliedcontrol' },
+			{ href: '/kanban', label: () => m.nav_kanban(), model: 'appliedcontrol' },
 			{ href: '/assets', label: () => m.model_asset_plural(), model: 'asset', flag: 'assets' }
 		]
 	},
@@ -149,7 +174,12 @@ export const NAV: NavGroup[] = [
 				model: 'referencecontrol'
 			},
 			{ href: '/threats', label: () => m.model_threat_plural(), model: 'threat' },
-			{ href: '/risk-matrices', label: () => m.model_riskmatrix_plural(), model: 'riskmatrix' }
+			{ href: '/risk-matrices', label: () => m.model_riskmatrix_plural(), model: 'riskmatrix' },
+			{
+				href: '/requirement-mapping-sets',
+				label: () => m.model_requirementmappingset_plural(),
+				model: 'requirementmappingset'
+			}
 		]
 	},
 	{
@@ -161,6 +191,8 @@ export const NAV: NavGroup[] = [
 			{ href: '/perimeters', label: () => m.nav_perimeters(), model: 'perimeter' },
 			{ href: '/users', label: () => m.nav_users(), model: 'user', also: 'view_usergroup' },
 			{ href: '/user-groups', label: () => m.nav_user_groups(), model: 'usergroup' },
+			{ href: '/teams', label: () => m.nav_teams(), model: 'team' },
+			{ href: '/settings/invitations', label: () => m.nav_invitations(), model: 'invitation' },
 			{ href: '/role-assignments', label: () => m.nav_role_assignments(), model: 'roleassignment' },
 			{ href: '/roles', label: () => m.nav_roles(), model: 'role' },
 			{

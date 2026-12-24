@@ -1,5 +1,318 @@
 # Changelog
 
+## CI: Pillow advisory without a fix — 2026-12-24
+
+- The backend dependency audit failed on the PR: Pillow 13.0.0, the newest release, has
+  GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940), a crash in `ImageMath` integer divide/modulo on a
+  crafted 32-bit image. No fixed version exists yet.
+- Not reachable here: Pillow comes in only through reportlab (PDF reports), which never calls
+  `ImageMath`; no code of ours imports Pillow, and uploaded evidence is stored, never decoded.
+- [`ci.yml`](../.github/workflows/ci.yml) skips that one advisory (`--ignore-vuln`), with the
+  reason beside it; every other finding still fails the build. Remove the ignore when Pillow
+  ships a fix.
+
+## R2-7 Reporting & languages: audit report, X-ray, French — 2026-12-24
+
+Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-7. Branch `r2-platform`. API: [api.md](api.md) §3j.
+
+**Done**
+- **Audit report**: the audit's Export → Excel and PDF now hold the summary, the results per
+  section, and the gaps with their applied controls (status, owners, ETA), before the list of
+  requirements. The summary takes its figures from the same calculation as the audit page and the
+  dashboard.
+- **X-ray**: Overview → Quality checks lists requirements answered compliant without evidence,
+  controls without an owner or an ETA, and risk scenarios without treatment. Each finding links to
+  its object and leaves the list once fixed.
+- **French**: every message of the interface is translated (1,349). A unit test fails when a
+  French key is missing or extra, when placeholders differ, or when plural forms differ.
+
+**Decisions**
+- The report extends the R2-4 XLSX and PDF exports instead of adding a third file: one place to
+  download an audit.
+- "Requirements without evidence" counts only requirements answered compliant or partially
+  compliant: an unanswered or non-compliant requirement needs work, not proof. Evidence on one of
+  its applied controls counts.
+- "Scenarios without treatment" includes "mitigate" with no applied control: the decision is
+  there, the plan is not.
+- French domain terms: *mesure appliquée* (applied control), *référentiel* (framework),
+  *exigence* (requirement), *preuve* (evidence), *appréciation des risques* (risk assessment),
+  *constat* (finding); RPO, RTO and MTD kept as acronyms.
+
+**Not done**
+- Text produced by the server stays in English: API error messages, emails and the report files.
+  The web app shows field errors next to the field in French where it has its own message.
+- The French copy was written without a native-speaker review; it should get one before release.
+
+**Checks**
+- backend: 776 tests passed (4 new for R2-7: report figures equal the metrics and the dashboard; sections sum to the
+  totals; gaps with controls, owners and ETA; X-ray findings, links that open, fixes that clear,
+  deprecated left out, scope, folder, modules); ruff, mypy, OpenAPI `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint clean, 221 unit tests passed (the French test fails when a key
+  is removed: checked).
+- browser (UAT stack, commit 6d507ed): UAT 131 passed, 2 skipped. E2E 25 of 26; the one failure
+  was flow15 looking for the policy's name as a link (it is the row's View link). With that
+  selector fixed, E2E 26 of 26 passed on the same stack, including flow15, the new flow16 (report
+  XLSX and PDF download, X-ray link opens the control, French and back) and flow3.
+
+## R2-6 Controls & evidence: policies, Kanban, calendar, upload links, zip — 2026-12-24
+
+Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-6. Branch `r2-platform`. API: [api.md](api.md) §3i.
+
+**Done**
+- **Policies**: Controls → Policies lists applied controls of category *policy*, with their own
+  page; a control created there is a policy.
+- **Kanban**: Controls → Kanban shows applied controls by status. Drag a card, or choose its status
+  on the card, to move it. Filter by category. Readers see the board without the controls to move.
+- **Calendar**: Overview → Calendar shows a month of ETAs, due dates and expiry dates, with
+  overdue ones marked. On a phone it is a list.
+- **Upload links**: on an evidence, **New upload link** makes a link for someone without an
+  account, valid 1–30 days for up to 20 files, emailed when outgoing mail is set up. What they
+  send becomes a new version of that evidence, marked *Sent by …*, and the requester is notified.
+  Links can be revoked.
+- **Evidence zip**: Evidences → **Export zip** downloads the latest file of each evidence the
+  list shows, with a `manifest.csv` (version, link, SHA-256, size).
+
+**Decisions**
+- Policies are applied controls with a fixed category, not a new object: they keep owners,
+  evidence, ETAs and links to requirements and risks.
+- The Kanban saves through the same API call as the form, so rights, workflow and audit log are
+  the same.
+- An upload link's token is stored as a digest and shown once. The throttle counts per address
+  *and* link: the web app's server does not forward the client's address, so per address alone
+  would count every visitor together (the same holds for login and password reset today).
+- The zip holds the latest version of each evidence, not every version. Above 500 MB of files it
+  is refused with a message to narrow the list.
+
+**Checks**
+- backend: 772 tests passed (7 new for R2-6: link only into its evidence, expiry, revoke, used up, bad file, rights,
+  throttle, zip equals the visible list with the formula guard, zip limit, calendar visibility,
+  overdue, modules and range errors); ruff, mypy, `makemigrations --check` and OpenAPI
+  `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint clean, 217 unit tests passed.
+- browser: new flow15 (policies list, Kanban move checked through the API, calendar, a public
+  upload through a link, the zip). The first run found three problems, fixed with R2-7: the audit
+  log's object filter listed applied controls twice (policies share their model; a unit test now
+  guards it), "Files allowed" was also matched as the evidence "File" field (renamed "Uploads
+  allowed"), and flow15's ETA fell inside flow3's clock shift.
+
+## R2-5 Libraries: updates, mapping sets, inferred results — 2026-12-24
+
+Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-5. Branch `r2-platform`. API: [api.md](api.md) §3h.
+
+**Done**
+- **Library updates**: when a newer version of a loaded library is uploaded, Libraries offers
+  **Update** instead of Load. A preview lists the requirements added, changed and removed, the
+  other objects that change, and per audit how many requirements are new, archived and kept. It
+  also lists anything that blocks the update. Applying it gives the same outcome as the preview.
+  Every result is kept:
+  - new requirements start as not assessed;
+  - removed ones are archived with their results (out of scope, read-only);
+  - a later version that brings a requirement back restores its assessment.
+- **Mapping sets**: libraries may carry `requirement_mapping_sets` between two frameworks
+  (equal, superset, subset, intersect, not related). Library → Mapping sets lists them.
+- **Inferred results**: on an audit, **Infer results** takes not-assessed results from another
+  audit, of the same framework or of one linked by a mapping set (either direction). You see a
+  preview first. Inferred results are marked *Inferred* in the audit and on the requirement page.
+  A result set by hand is never overwritten, and setting one by hand removes the mark.
+
+**Decisions**
+- Removed objects still in use are kept unpublished, not deleted. That covers a reference control
+  of an applied control, a threat of a scenario, an incident or an indicator, and a requirement
+  with assessments. A risk matrix in use cannot change its grid through an update (blocker).
+- Saving a requirement's page counts as setting its result by hand, so it removes the inferred
+  mark.
+- Requirements whose questions compute the result are not inferred: their answers decide.
+- Partial cover with only non-compliant sources infers nothing (a partial overlap does not prove
+  the target fails).
+
+**Not done**
+- No mapping-set files are bundled yet: published mappings between frameworks need their licences
+  checked (Spec §2.5). A library can carry its own.
+
+**Checks**
+- backend: 765 tests passed (15 new for R2-5: update keeps results and preview equals outcome,
+  unpublished objects in use, refusals and blockers, mapping-set rule checks, inference rules,
+  forward and reverse, manual results kept, rights and locks); ruff, mypy,
+  `makemigrations --check` and OpenAPI `--fail-on-warn` all clean.
+- frontend: svelte-check 0/0, eslint clean, 211 unit tests passed.
+- browser (UAT stack): UAT 131 passed, 2 skipped. E2E 24 of 24 passed, including the new flow14
+  (update v1 → v2 from the preview, results kept; infer into another audit, marked) and flow4.
+
+## R2-4 Compliance: questions, reviews, exports, campaigns — 2026-12-24
+
+Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-4. Branch `r2-platform`. API: [api.md](api.md) §3g.
+
+**Done**
+- **Questions on requirements**: libraries may carry them (`questions` on a requirement). On a
+  requirement's page, an audit's authors can add their own: one choice, several, or free text.
+  A choice can carry a result and a score. Then the answers set the requirement's result and score
+  (shown read-only, with why), and the server works them out. Assignees answer; only the team
+  changes the questions.
+- **Audit reviews**: setting an audit to In review asks each reviewer for a verdict. The reviewer
+  validates it, or requests changes and says what. The authors are notified either way. Any edit
+  makes the reviews out of date. With reviewers named, the audit can be marked done only when
+  every reviewer has validated it.
+- **Export**: the audit's Export menu offers CSV, Excel (XLSX: a summary sheet and a
+  requirements sheet with the answers) and PDF. The summary figures are the ones on the screen.
+- **Campaigns** (Compliance → Campaigns): one framework over several perimeters with shared
+  dates. Each perimeter gets its audit. The campaign shows their progress and compliance together,
+  and lists them.
+
+**Decisions**
+- New dependency **reportlab 4.5** (BSD) for PDF; it brings **Pillow 13** (HPND, permissive).
+  XLSX uses openpyxl (MIT), already present.
+- Waiting for reviewers is not overridable: "done anyway" still applies only to unassessed
+  requirements. Other edits sent with `done` void the validations, so an audit cannot be edited and
+  closed past its reviewers in one request.
+- Questions are added and removed, not edited in place; library questions are read-only.
+- Reviews cover audits only. Risk assessment reviews (Spec §6.9) are not built yet. The import
+  kit's spreadsheet does not carry questions yet: a YAML library can.
+
+**Checks**
+- backend: 750 tests passed (19 new for R2-4: computed-result fixtures, reviews, exports holding
+  the screen figures, campaigns summing their audits, plus campaign role-matrix cases); ruff,
+  mypy, `makemigrations --check` and OpenAPI `--fail-on-warn` all clean.
+- frontend: svelte-check 0/0, eslint clean, 209 unit tests passed.
+- browser (UAT stack): UAT 131 passed, 2 skipped. E2E 23 of 23 passed, including the new flow13
+  (add a question → answer → the result follows; XLSX and PDF download) and flow4.
+
+## R2-3 Risk governance, incidents, findings — 2026-12-24
+
+Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-3. Branch `r2-platform`. API: [api.md](api.md) §3f.
+
+**Done**
+- **Risk acceptances** (Risk → Risk acceptances): an analyst names the scenarios, an approver and
+  an expiry date, then submits. Only the named approver can accept or reject, and must give a
+  justification. They can also revoke an accepted one. Accepting locks the risk assessments it
+  covers. A scenario shows the acceptance that covers it, and when it lapses.
+- **Security exceptions**: a recorded deviation, linked to requirements, controls, assets, risks and
+  vulnerabilities. Approval is the named approver's own action and needs a future expiry date.
+  Approved exceptions past their date become expired at night.
+- **Incidents** (Security → Incidents, flag `incidents`): severity, status, detection and
+  qualifications, with a timeline. People add detection, mitigation and observation entries.
+  Status and severity changes are recorded by the system.
+- **Findings assessments and findings** (pentests, audits, bug bounties…): each assessment lists
+  its findings and counts the open ones. Findings show when they are overdue.
+- Detail pages show workflow buttons only for the actions the API offers the user right now.
+
+**Decisions**
+- Deciding is reserved to the named approver, even for administrators. This keeps a clear
+  four-eyes record.
+- An acceptance can be edited only as a draft. Once submitted it is kept as it is.
+- The timeline form stamps entries with the time they are added. The API accepts a past
+  `timestamp`, but the page does not offer one yet.
+
+**Checks**
+- backend: 718 tests passed and 2 failed on an OpenAPI enum warning. The warning was fixed
+  (spectacular exits 0, test_platform 24/24); the full suite has not been re-run since. ruff,
+  mypy and `makemigrations --check` are clean. With the new role-matrix cases, 55 passed.
+- frontend: svelte-check 0/0, eslint clean, 207 unit tests passed.
+- browser (UAT stack): UAT 131 passed, 2 skipped. E2E 21 passed, 1 failed: flow4 (FAIR, unchanged
+  code), the second time in a full run. A typed value did not hold under load. Alone it passed
+  4 of 4. The test now retypes until the value holds; the cause is not yet found. New flow12
+  (acceptance requested → approved; incident timeline) passed.
+
+## R2-2 IAM: password reset, invitations, teams — 2026-12-24
+
+Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-2. Branch `r2-platform`. API: [api.md](api.md) §3e.
+
+**Done**
+- **Password reset by email:** "Forgot your password?" on sign-in, shown only where email is set up.
+  The request answers the same for every address and is throttled (5 an hour per client and
+  address). The emailed link works once, for one hour; saving signs the account out everywhere.
+- **Invitations** (Settings → Invitations, also under Administration): an administrator, or a
+  domain manager for their own domain's groups, invites an email into a group. The link is shown
+  once, and emailed when mail is set up (otherwise it is copied and sent by hand). It expires
+  after 7 days; "New link" replaces it; "Revoke" removes it. The invitee chooses a name and a
+  password and is signed in, already in the group.
+- **Teams** (Administration → Teams): named sets of people in a domain. A team can be an
+  assignment's assignee (every member works on it, is notified, and sees only that) and an
+  applied control's owner (members get the overdue digest).
+
+**Decisions**
+- An email that already has an account cannot be invited: the inviter adds the person to the group
+  instead (no account takeover through an invitation).
+- Invitation tokens never appear in an API URL (preview and accept take them in the body); only a
+  SHA-256 is stored. The page link `/invite/<token>` stays same-origin (`Referrer-Policy`).
+- Teams own applied controls only, not evidence, assets or risk scenarios yet.
+
+**Checks**
+- backend: 646 tests passed (15 new); ruff, mypy, `makemigrations --check`, OpenAPI `--fail-on-warn`
+  clean.
+- frontend: svelte-check 0/0, eslint clean, 197 unit tests passed.
+- role matrix now includes teams; with the access oracle, 147 passed.
+- browser (UAT stack with Mailpit): UAT 131 passed, 2 skipped. E2E 18 passed, 2 failed: flow11 filled
+  the sign-in email field while the page was still changing (test race, fixed: it waits for the
+  page); flow4 (FAIR, unchanged) timed out once. Both re-run: 2 of 2 passed, the reset email read
+  from Mailpit.
+
+## R2-1 Platform: worker, email, notifications, webhooks — 2026-12-24
+
+Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-1. Branch `r2-platform`.
+
+**Done**
+- **Worker:** Huey (MIT) with `SqliteHuey` on a `jobs` volume shared by the backend and a new
+  `huey` compose service (same image, hardened like the others). Tests run tasks inline.
+- **Email:** sent by the worker through Django's `MAILERS`, filled from the Spec's env names
+  (`EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`,
+  `DEFAULT_FROM_EMAIL`). Empty `EMAIL_HOST` means no mail. Plain text and HTML, with a link into
+  the app (`APP_URL`).
+- **Assignment notifications (§7.6):** start, request changes and close tell the assignees; submit
+  tells whoever started it and the audit's reviewers. The actor is never told of their own action.
+- **Daily jobs:** 02:00 UTC stores `expired` on evidence past its expiry date and tells the owners
+  (ending OQ-19's computed-only stopgap); 06:00 UTC sends each owner one digest of their overdue
+  applied controls.
+- **In-app notifications:** a bell in the top bar with the unread count (refreshed every minute),
+  the latest eight, mark all read; a Notifications page with All / Unread. Owner-only through the
+  resolver (`rbac.OWNER_ONLY`, like personal access tokens).
+- **Email opt-out:** Settings → Preferences, "Email me my notifications"; the page says when the
+  server has no mail.
+- **Webhooks:** Settings → Webhooks (administrators). Events to choose, the signing secret shown
+  once, Send test, enable/disable, delete, and a delivery log per webhook. Deliveries are JSON
+  POSTs signed `X-Trioptix-Signature: sha256=<HMAC>`, through the integration hub's address guard,
+  no redirects, retried 4 times in all with doubling waits.
+
+**Decisions**
+1. **SQLite for the queue**, not Redis: the Spec allows either, and SQLite adds no service. The
+   file lives on its own volume; the backend only enqueues.
+2. **`MAILERS`, not `EMAIL_*` settings:** Django 6.1 deprecates the `EMAIL_*` settings and refuses
+   both together. The env names stay as the Spec gives them.
+3. **A notification never fails the request:** `emit` runs after commit and catches everything;
+   the assignment hook is guarded too; email and webhook tasks log their failures.
+4. **Who reviews a submission** is whoever last started the assignment, plus the audit's
+   reviewers: the assignment has no reviewer field of its own.
+5. **Mailpit stays in the `dev` profile.** CI's E2E job turns it on (`--profile dev`,
+   `EMAIL_HOST=mailpit`) to read the emails; a plain `make up` sends no mail.
+
+**Not done:** a per-user choice of which events to receive (one switch for email copies only).
+
+**Checks**
+- backend: 631 tests passed (18 new); ruff, mypy, `makemigrations --check`, OpenAPI `--fail-on-warn`
+  clean.
+- frontend: svelte-check 0/0, eslint clean, 195 unit tests passed.
+- browser (UAT stack with Mailpit): UAT 131 passed, 2 skipped. E2E first run 18 passed, 1 failed: opening
+  the bell showed a 500 (menu heading outside its group). Fixed; flow10 re-run 2 of 2 passed, the
+  email checked in Mailpit.
+
+## Release 1 sign-off preparation — 2026-12-24
+
+**Done**
+- **Licence (OQ-24 closed):** the owner chose Apache-2.0. `LICENSE` holds the canonical text
+  (checked against apache.org's checksum); NOTICE.md, README, `backend/pyproject.toml` and
+  `frontend/package.json` say so. The manifests had carried an `AGPL-3.0-only` placeholder.
+- **Clean-clone timing run (UAT-OPS-01, SC-01):** fresh clone from GitHub, app images built with no
+  layer cache, README steps to demo data in **65 s**; data still present after a restart (SC-14).
+  Details and what the run does not cover: [uat/r1-signoff.md](uat/r1-signoff.md) §3.
+- **Sign-off record:** [uat/r1-signoff.md](uat/r1-signoff.md), SC-01…SC-18 with evidence.
+  SC-01…SC-17 pass; SC-18 waits on the human run.
+- **Tester pack:** [uat/tester-pack.md](uat/tester-pack.md), seven role sessions (about 90 minutes)
+  on the demo data, each check tied to its UAT case, plus the screen-reader session (UAT-A11Y-02).
+- **R2 plan:** [13-R2-Plan.md](13-R2-Plan.md), a scope and exit gate per §1.4 row, as the spec asks
+  before R2 starts.
+
+**Waiting on the product owner:** the tester pack, the demo library content review (OQ-11) and
+the signature.
+
 ## Release 3 — 2026-12-24
 
 The product owner asked for every relevant cybersecurity framework and library: NIST CSF 2.0, RMF (SP 800-37) and SP 800-53, SP 800-61, COBIT, FAIR, ISO/IEC 27001 and 27701, SOC 2, GDPR, CIS Controls v8.1, CSA CCM, PCI DSS 4.0.1, the HIPAA Security Rule, HITRUST CSF, FISMA, CMMC, NERC CIP, NIS2 and DORA. Answers given at the start: for copyrighted frameworks, an **import kit** (no copyrighted text bundled; a spreadsheet importer and structure-only templates); for FAIR, a **quantitative analysis** built on the method's general concepts. Built on branch `release-3`, cut from `release-2`.

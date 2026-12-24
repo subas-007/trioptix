@@ -19,7 +19,7 @@ from rest_framework.response import Response
 
 from core.api import UUID_REGEX, BaseModelSerializer, BaseModelViewSet, ScopedRelatedField, request_user
 from iam import rbac
-from iam.models import Folder, PersonalAccessToken, Role, RoleAssignment, User, UserGroup
+from iam.models import Folder, PersonalAccessToken, Role, RoleAssignment, Team, User, UserGroup
 
 MANAGED_APPS = ("iam", "core", "global_settings", "library", "auditlog")
 
@@ -512,3 +512,38 @@ class PersonalAccessTokenViewSet(
 
     def perform_destroy(self, instance: PersonalAccessToken) -> None:
         instance.auth_token.delete()  # cascades to the PAT row
+
+
+# --- Teams (R2-2) ---------------------------------------------------------------------------------
+
+
+class TeamSerializer(BaseModelSerializer):
+    folder = ScopedRelatedField(model=Folder)
+    members = ScopedRelatedField(model=User, many=True, required=False)
+
+    class Meta:
+        model = Team
+        fields = ("id", "name", "description", "folder", "members", "created_at", "updated_at")
+        read_only_fields = ("created_at", "updated_at")
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        folder = attrs.get("folder", getattr(self.instance, "folder", None))
+        name = attrs.get("name", getattr(self.instance, "name", ""))
+        clash = Team.objects.filter(folder=folder, name__iexact=name)
+        if self.instance is not None:
+            clash = clash.exclude(pk=self.instance.pk)
+        if clash.exists():
+            raise ValidationError({"name": ["A team with this name already exists in this domain."]})
+        return attrs
+
+
+class TeamViewSet(BaseModelViewSet):
+    model = Team
+    serializer_class = TeamSerializer
+    filterset_fields: ClassVar = ["folder", "members"]
+    search_fields: ClassVar = ["name", "description"]
+    ordering_fields: ClassVar = ["name", "created_at"]
+    ordering: ClassVar = ["name"]
+
+    def get_queryset(self) -> Any:
+        return super().get_queryset().select_related("folder").prefetch_related("members")

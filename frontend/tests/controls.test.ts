@@ -1,6 +1,6 @@
 /** Applied controls (FR-CTL-01…05): registry entry, nested cost fields, display of computed values. */
 import { describe, expect, it } from 'vitest';
-import { REGISTRY } from '../src/lib/utils/crud.ts';
+import { REGISTRY, URL_MODELS } from '../src/lib/utils/crud.ts';
 import { formatValue } from '../src/lib/utils/format.ts';
 import { schemaFor, toFormValues, toPayload } from '../src/lib/utils/schema.ts';
 import { gapSchema } from '../src/lib/utils/gap.ts';
@@ -88,5 +88,23 @@ describe('integer and blank choices on edit', () => {
 		expect(cleared.priority).toBeNull();
 		expect(cleared.effort).toBe('');
 		expect('priority' in toPayload(def, 'create', { name: 'MFA', folder: 'd1', priority: '' })).toBe(false);
+	});
+});
+
+describe('policies (R2-6)', () => {
+	const policies = REGISTRY.policies;
+	it('are applied controls of category policy, without a category to choose', () => {
+		expect(policies.endpoint).toBe('applied-controls');
+		expect(policies.fixed).toEqual({ category: 'policy' });
+		expect(policies.fields.some((f) => f.name === 'category')).toBe(false);
+		expect(policies.columns.some((c) => c.field === 'category')).toBe(false);
+		expect(policies.filters.some((f) => f.field === 'category')).toBe(false);
+	});
+});
+
+describe('registry models', () => {
+	it('names each model once outside filtered views (lists keyed by model, e.g. the audit log)', () => {
+		const models = URL_MODELS.filter((u) => !REGISTRY[u].fixed).map((u) => REGISTRY[u].model);
+		expect(models.filter((m, i) => models.indexOf(m) !== i)).toEqual([]);
 	});
 });

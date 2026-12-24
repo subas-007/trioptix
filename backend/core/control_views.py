@@ -18,7 +18,7 @@ from core import clock, controls
 from core.api import CREATE_DENIED, BaseModelSerializer, BaseModelViewSet, ScopedRelatedField
 from core.models import AppliedControl, Evidence, FilteringLabel
 from iam import rbac
-from iam.models import Folder, User
+from iam.models import Folder, Team, User
 from library.models import ReferenceControl
 
 NAME_TAKEN = "An applied control with this name already exists in this domain."
@@ -38,6 +38,7 @@ class AppliedControlSerializer(BaseModelSerializer):
     folder = ScopedRelatedField(model=Folder)
     reference_control = ScopedRelatedField(model=ReferenceControl, required=False, allow_null=True)
     owner = ScopedRelatedField(model=User, many=True, required=False)
+    owner_teams = ScopedRelatedField(model=Team, many=True, required=False)
     filtering_labels = ScopedRelatedField(model=FilteringLabel, many=True, required=False)
     evidences = ScopedRelatedField(model=Evidence, many=True, required=False)
     name = serializers.CharField(max_length=200, required=False, allow_blank=True)
@@ -68,6 +69,7 @@ class AppliedControlSerializer(BaseModelSerializer):
             "cost",
             "progress_field",
             "owner",
+            "owner_teams",
             "filtering_labels",
             "observation",
             "evidences",
@@ -181,7 +183,7 @@ class AppliedControlViewSet(BaseModelViewSet):
             super()
             .get_queryset()
             .select_related("folder", "reference_control")
-            .prefetch_related("owner", "filtering_labels", "evidences")
+            .prefetch_related("owner", "owner_teams", "filtering_labels", "evidences")
             .annotate(
                 quadrant_db=controls.quadrant_expression(),
                 requirements_count=Count("requirement_assessments", distinct=True),

@@ -199,17 +199,21 @@ ASSIGNMENT_VISIBLE_STATUSES = ("in_progress", "submitted", "changes_requested", 
 ASSIGNMENT_EDITABLE_STATUSES = ("in_progress", "changes_requested")
 
 
-def _assignment_filter(model: type[models.Model], user: Any, statuses: Iterable[str]) -> dict[str, Any]:
+def _assignment_filter(model: type[models.Model], user: Any, statuses: Iterable[str]) -> Q:
+    """One filter() argument, so the assignee, the team and the status meet on the same assignment
+    row. R2-2: a member of an assigned team counts as an assignee."""
     path = ASSIGNMENT_SCOPE_PATHS[model._meta.model_name or ""]
     prefix = path[: -len("assignees")]
-    return {f"{path}__id": user.pk, f"{prefix}status__in": list(statuses)}
+    return (Q(**{f"{path}__id": user.pk}) | Q(**{f"{prefix}teams__members__id": user.pk})) & Q(
+        **{f"{prefix}status__in": list(statuses)}
+    )
 
 
 def assignment_view_q(user: Any, model: type[models.Model]) -> Q | None:
     """View granted through assignments, or None when the model has no assignment scope."""
     if model._meta.model_name not in ASSIGNMENT_SCOPE_PATHS or not _is_active_user(user):
         return None
-    ids = model.objects.filter(**_assignment_filter(model, user, ASSIGNMENT_VISIBLE_STATUSES))  # type: ignore[attr-defined]
+    ids = model.objects.filter(_assignment_filter(model, user, ASSIGNMENT_VISIBLE_STATUSES))  # type: ignore[attr-defined]
     return Q(pk__in=ids.values("pk"))
 
 
@@ -218,12 +222,16 @@ def assignee_editable(user: Any, model: type[models.Model]) -> QuerySet[Any]:
     if model._meta.model_name not in ASSIGNMENT_SCOPE_PATHS or not _is_active_user(user):
         return model.objects.none()  # type: ignore[attr-defined,no-any-return]
     return model.objects.filter(  # type: ignore[attr-defined,no-any-return]
-        **_assignment_filter(model, user, ASSIGNMENT_EDITABLE_STATUSES)
+        _assignment_filter(model, user, ASSIGNMENT_EDITABLE_STATUSES)
     ).distinct()
 
 
 def can_edit_as_assignee(user: Any, obj: models.Model) -> bool:
     return assignee_editable(user, type(obj)).filter(pk=obj.pk).exists()
+
+
+#: Personal objects: visible and editable by their owner only, whatever the roles say (ADR-0008).
+OWNER_ONLY = frozenset({"personalaccesstoken", "notification"})
 
 
 def _scoped_ids(user: Any, model: type[models.Model], verb: str) -> QuerySet[Any]:
@@ -233,7 +241,7 @@ def _scoped_ids(user: Any, model: type[models.Model], verb: str) -> QuerySet[Any
         q |= assigned
     if model is User and verb == "view" and _is_active_user(user):
         q |= Q(pk=user.pk)  # a user can always see themself (OQ-05)
-    if model._meta.model_name == "personalaccesstoken":
+    if model._meta.model_name in OWNER_ONLY:
         # owner-only, whatever the roles say (ADR-0008)
         q = Q(user_id=user.pk) if _is_active_user(user) else Q(pk__in=[])
     return model.objects.filter(q).values("pk")  # type: ignore[attr-defined,no-any-return]
@@ -254,7 +262,7 @@ def deletable_ids(user: Any, model: type[models.Model]) -> QuerySet[Any]:
 def can_on_object(user: Any, verb: str, obj: models.Model) -> bool:
     """Point-form object check. Agrees with viewable_ids/changeable_ids/deletable_ids."""
     model = type(obj)
-    if model._meta.model_name == "personalaccesstoken":
+    if model._meta.model_name in OWNER_ONLY:
         return _is_active_user(user) and obj.user_id == user.pk  # type: ignore[attr-defined]
     if model is User and verb == "view" and _is_active_user(user) and obj.pk == user.pk:
         return True

@@ -3,6 +3,9 @@ services:
   backend:
     environment:
       APP_URL: https://localhost:9443
+  huey:
+    environment:
+      APP_URL: https://localhost:9443
   frontend:
     environment:
       ORIGIN: https://localhost:9443

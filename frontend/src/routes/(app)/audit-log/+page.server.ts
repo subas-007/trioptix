@@ -29,9 +29,10 @@ export const load: PageServerLoad = async (event) => {
 	const users = usersRes.ok
 		? ((await readJson<Page<{ id: string; email: string }>>(usersRes))?.results ?? [])
 		: [];
-	const models = URL_MODELS.map((u) => ({ value: REGISTRY[u].model, label: REGISTRY[u].plural() })).sort(
-		(a, b) => a.label.localeCompare(b.label)
-	);
+	// A filtered view (policies: applied controls of one category) logs as its model: listed once.
+	const models = URL_MODELS.filter((u) => !REGISTRY[u].fixed)
+		.map((u) => ({ value: REGISTRY[u].model, label: REGISTRY[u].plural() }))
+		.sort((a, b) => a.label.localeCompare(b.label));
 	return {
 		actors: users.map((u) => ({ value: u.id, label: u.email })),
 		models,

@@ -12,7 +12,7 @@ import { assignmentSchema } from './schema.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const FIELDS = ['assignees', 'requirement_assessments'];
+const FIELDS = ['assignees', 'teams', 'requirement_assessments'];
 
 export const load: PageServerLoad = async (event) => {
 	const id = event.params.id;
@@ -44,7 +44,7 @@ export const load: PageServerLoad = async (event) => {
 	const perms = event.locals.user?.permissions ?? {};
 	const name = String(audit.name);
 	return {
-		audit: { id, name, is_locked: Boolean(audit.is_locked) },
+		audit: { id, name, is_locked: Boolean(audit.is_locked), folder: (audit.folder as Ref).id },
 		cards,
 		sections: tree ? sections(tree.children) : null,
 		statuses: statusRes.ok ? ((await readJson<Choice[]>(statusRes)) ?? []) : [],

@@ -14,7 +14,11 @@ export const STATUS_TONES: Record<string, string> = {
 	unaffected: 'bg-success-bg text-success-fg',
 	in_prod: 'bg-success-bg text-success-fg',
 	ok: 'bg-success-bg text-success-fg',
+	delivered: 'bg-success-bg text-success-fg',
+	accepted: 'bg-success-bg text-success-fg',
+	validated: 'bg-success-bg text-success-fg',
 	in_progress: 'bg-info-bg text-info-fg',
+	open: 'bg-info-bg text-info-fg',
 	in_review: 'bg-info-bg text-info-fg',
 	in_design: 'bg-info-bg text-info-fg',
 	in_dev: 'bg-info-bg text-info-fg',
@@ -23,11 +27,13 @@ export const STATUS_TONES: Record<string, string> = {
 	missing: 'bg-warning-bg text-warning-fg',
 	potential: 'bg-warning-bg text-warning-fg',
 	submitted: 'bg-warning-bg text-warning-fg',
+	pending: 'bg-warning-bg text-warning-fg',
 	rejected: 'bg-danger-bg text-danger-fg',
 	expired: 'bg-danger-bg text-danger-fg',
 	exploitable: 'bg-danger-bg text-danger-fg',
 	changes_requested: 'bg-danger-bg text-danger-fg',
-	failing: 'bg-danger-bg text-danger-fg'
+	failing: 'bg-danger-bg text-danger-fg',
+	failed: 'bg-danger-bg text-danger-fg'
 };
 
 /** Grey: to do, planned, draft, deprecated, undefined, end of life and anything not listed. */

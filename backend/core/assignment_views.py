@@ -22,7 +22,7 @@ from core.models import (
     RequirementAssignmentEvent,
 )
 from iam import rbac
-from iam.models import Folder, User
+from iam.models import Folder, Team, User
 
 S = RequirementAssignment.Status
 AUDIT_IMMUTABLE = "The audit of an assignment cannot be changed."
@@ -34,7 +34,8 @@ class AssignmentSerializer(BaseModelSerializer):
     folder = ScopedRelatedField(read_only=True)
     compliance_assessment = ScopedRelatedField(model=ComplianceAssessment)
     framework = ScopedRelatedField(source="compliance_assessment.framework", read_only=True)
-    assignees = ScopedRelatedField(model=User, many=True)
+    assignees = ScopedRelatedField(model=User, many=True, required=False)
+    teams = ScopedRelatedField(model=Team, many=True, required=False)
     requirement_assessments = ScopedRelatedField(model=RequirementAssessment, many=True)
     requirements_count = serializers.SerializerMethodField()
     assessed_count = serializers.SerializerMethodField()
@@ -49,6 +50,7 @@ class AssignmentSerializer(BaseModelSerializer):
             "compliance_assessment",
             "framework",
             "assignees",
+            "teams",
             "requirement_assessments",
             "status",
             "requirements_count",
@@ -91,8 +93,10 @@ class AssignmentSerializer(BaseModelSerializer):
             audit = instance.compliance_assessment
         if audit is None:
             raise ValidationError({"compliance_assessment": ["This field is required."]})
-        if "assignees" in attrs or instance is None:
-            if not attrs.get("assignees"):
+        if "assignees" in attrs or "teams" in attrs or instance is None:
+            people = attrs.get("assignees", instance.assignees.all() if instance else [])
+            teams = attrs.get("teams", instance.teams.all() if instance else [])
+            if not people and not teams:
                 raise ValidationError({"assignees": [assignments.ASSIGNEES_REQUIRED]})
         if "requirement_assessments" in attrs or instance is None:
             ras = list(attrs.get("requirement_assessments") or [])
@@ -143,7 +147,7 @@ class RequirementAssignmentViewSet(BaseModelViewSet):
             super()
             .get_queryset()
             .select_related("folder", "compliance_assessment", "compliance_assessment__framework")
-            .prefetch_related("assignees", "requirement_assessments__requirement")
+            .prefetch_related("assignees", "teams", "requirement_assessments__requirement")
             .annotate(
                 requirements_count=Count("requirement_assessments", distinct=True),
                 assessed_count=Count(
@@ -157,7 +161,7 @@ class RequirementAssignmentViewSet(BaseModelViewSet):
     def check_object_permissions(self, request: Request, obj: Any) -> None:
         if self.action == "submit":
             # LG-13: submit belongs to the assignees, whatever their roles.
-            if not obj.assignees.filter(pk=request.user.pk).exists():
+            if not obj.is_assignee(request.user):
                 raise PermissionDenied(assignments.ONLY_ASSIGNEES)
             return
         super().check_object_permissions(request, obj)
@@ -169,7 +173,7 @@ class RequirementAssignmentViewSet(BaseModelViewSet):
         draft = obj.status == S.DRAFT
         user = self.request.user
         holder = rbac.is_access_allowed(user, "transition_requirementassignment", rbac.get_iam_folder(obj))
-        assignee = obj.assignees.filter(pk=user.pk).exists()
+        assignee = obj.is_assignee(user)
         rights["change"] = rights["change"] and draft
         rights["delete"] = rights["delete"] and draft
         rights["actions"] = assignments.available_actions(obj, holder=holder, assignee=assignee)
@@ -258,7 +262,9 @@ class RequirementAssignmentViewSet(BaseModelViewSet):
         )
         qs = (
             self.get_queryset()
-            .filter(assignees=request.user, status__in=rbac.ASSIGNMENT_VISIBLE_STATUSES)
+            .filter(
+                RequirementAssignment.assigned_to(request.user), status__in=rbac.ASSIGNMENT_VISIBLE_STATUSES
+            )
             .annotate(rank=rank)
             .order_by("rank", "-updated_at")
         )

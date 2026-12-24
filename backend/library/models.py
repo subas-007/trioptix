@@ -147,6 +147,24 @@ class RequirementNode(ReferentialObjectMixin):
         ordering: ClassVar = ["framework", "order_id"]
 
 
+class RequirementMappingSet(ReferentialObjectMixin):
+    """R2-5 (Spec §6.9): how one framework's requirements relate to another's.
+
+    Each rule is `{source_requirement_urn, target_requirement_urn, relationship, rationale,
+    strength_of_relationship}`. `relationship` is one of RELATIONSHIPS, read as "the source is
+    a … of the target".
+    """
+
+    RELATIONSHIPS: ClassVar[tuple[str, ...]] = ("equal", "superset", "subset", "intersect", "not_related")
+
+    source_framework = models.ForeignKey(Framework, on_delete=models.CASCADE, related_name="mappings_out")
+    target_framework = models.ForeignKey(Framework, on_delete=models.CASCADE, related_name="mappings_in")
+    mapping_rules = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        ordering: ClassVar = ["name"]
+
+
 class RiskMatrix(ReferentialObjectMixin):
     json_definition = models.JSONField()
     is_enabled = models.BooleanField(default=True)

@@ -20,10 +20,12 @@ from core.api import BaseModelSerializer, BaseModelViewSet, ScopedRelatedField
 from iam import rbac
 from iam.models import Folder
 from library import services, sheets
+from library import update as library_update
 from library.models import (
     Framework,
     LoadedLibrary,
     ReferenceControl,
+    RequirementMappingSet,
     RequirementNode,
     RiskMatrix,
     StoredLibrary,
@@ -145,6 +147,7 @@ class RequirementNodeSerializer(TranslatedSerializer):
             "weight",
             "importance",
             "typical_evidence",
+            "questions",
             "reference_controls",
             "threats",
         )
@@ -183,6 +186,20 @@ class RiskMatrixSerializer(TranslatedSerializer):
         read_only_fields = fields
 
 
+class RequirementMappingSetSerializer(TranslatedSerializer):
+    source_framework = ScopedRelatedField(read_only=True)
+    target_framework = ScopedRelatedField(read_only=True)
+    rules_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = RequirementMappingSet
+        fields = (*REFERENTIAL_FIELDS, "source_framework", "target_framework", "rules_count", "mapping_rules")
+        read_only_fields = fields
+
+    def get_rules_count(self, obj: RequirementMappingSet) -> int:
+        return len(obj.mapping_rules or [])
+
+
 # --- viewsets -----------------------------------------------------------------------------
 
 
@@ -195,6 +212,9 @@ class TemplateSerializer(serializers.Serializer[Any]):
     note = serializers.CharField()
 
 
+LIBRARY_ERRORS = inline_serializer("LibraryErrors", {"errors": serializers.ListField()})
+
+
 class StoredLibraryViewSet(BaseModelViewSet):
     """Upload, inspect and import library files. Creating goes through upload/, not POST /."""
 
@@ -205,7 +225,11 @@ class StoredLibraryViewSet(BaseModelViewSet):
     search_fields: ClassVar = ["name", "ref_id", "urn", "provider"]
     ordering_fields: ClassVar = ["name", "version", "provider", "created_at"]
     ordering: ClassVar = ["name", "-version"]
-    permission_overrides: ClassVar = {"import_library": "add_loadedlibrary"}
+    permission_overrides: ClassVar = {
+        "import_library": "add_loadedlibrary",
+        "update_preview": "change_loadedlibrary",
+        "update_library": "change_loadedlibrary",
+    }
 
     def create(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         raise MethodNotAllowed("POST", detail="Upload a library file to stored-libraries/upload/.")
@@ -216,7 +240,7 @@ class StoredLibraryViewSet(BaseModelViewSet):
         },
         responses={
             201: StoredLibrarySerializer,
-            400: inline_serializer("LibraryErrors", {"errors": serializers.ListField()}),
+            400: LIBRARY_ERRORS,
         },
         summary="Upload a library file: YAML, JSON or an Excel workbook made from a template (FR-LIB-01, 02)",
     )
@@ -290,6 +314,36 @@ class StoredLibraryViewSet(BaseModelViewSet):
         return Response(
             LoadedLibrarySerializer(loaded, context=self.get_serializer_context()).data, status=201
         )
+
+    def _update_pair(self) -> tuple[LoadedLibrary, StoredLibrary]:
+        stored = self.get_object()
+        loaded = LoadedLibrary.objects.filter(urn=stored.urn).first()
+        if loaded is None:
+            raise ValidationError({"errors": ["This library is not loaded yet: import it instead."]})
+        return loaded, stored
+
+    @extend_schema(
+        responses={200: OpenApiTypes.OBJECT, 400: LIBRARY_ERRORS},
+        summary="R2-5: what updating the loaded library to this stored version would do",
+    )
+    @action(detail=True, methods=["get"], url_path="update-preview")
+    def update_preview(self, request: Request, pk: str | None = None) -> Response:
+        try:
+            return Response(library_update.plan(*self._update_pair()))
+        except services.LibraryError as exc:
+            raise _library_error(exc) from exc
+
+    @extend_schema(
+        request=None,
+        responses={200: OpenApiTypes.OBJECT, 400: LIBRARY_ERRORS},
+        summary="R2-5: update the loaded library to this stored version, keeping every audit result",
+    )
+    @action(detail=True, methods=["post"], url_path="update")
+    def update_library(self, request: Request, pk: str | None = None) -> Response:
+        try:
+            return Response(library_update.apply(*self._update_pair()))
+        except services.LibraryError as exc:
+            raise _library_error(exc) from exc
 
     @extend_schema(
         responses={200: inline_serializer("LibraryContent", {"content": serializers.CharField()})},
@@ -393,7 +447,7 @@ class FrameworkViewSet(LibraryOnlyViewSet):
     @action(detail=True, methods=["get"])
     def tree(self, request: Request, pk: str | None = None) -> Response:
         framework = self.get_object()
-        nodes = RequirementNode.objects.filter(framework=framework).order_by("order_id")
+        nodes = RequirementNode.objects.filter(framework=framework, is_published=True).order_by("order_id")
         data = RequirementNodeSerializer(nodes, many=True, context=self.get_serializer_context()).data
         return Response({"id": str(framework.pk), "str": str(framework), "children": nest(data)})
 
@@ -446,3 +500,22 @@ class RiskMatrixViewSet(LibraryOnlyViewSet):
 
     def get_queryset(self) -> Any:
         return super().get_queryset().select_related("folder", "library")
+
+
+class RequirementMappingSetViewSet(LibraryOnlyViewSet):
+    """R2-5: mapping sets between two frameworks, loaded from libraries; used to infer audit results."""
+
+    model = RequirementMappingSet
+    serializer_class = RequirementMappingSetSerializer
+    filterset_fields: ClassVar = ["library", "source_framework", "target_framework"]
+    search_fields: ClassVar = ["name", "ref_id", "urn"]
+    ordering_fields: ClassVar = ["name", "ref_id"]
+    ordering: ClassVar = ["name"]
+
+    def get_queryset(self) -> Any:
+        return (
+            super()
+            .get_queryset()
+            .filter(is_published=True)
+            .select_related("folder", "library", "source_framework", "target_framework")
+        )

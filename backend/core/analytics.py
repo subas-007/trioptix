@@ -186,7 +186,7 @@ def evidences_block(user: Any, folders: set[Any] | None, today: datetime.date) -
 def assignments_block(user: Any, folders: set[Any] | None) -> dict[str, Any]:
     """The caller's own open assignments (started, not closed), by status."""
     qs = scoped(user, RequirementAssignment, folders).filter(
-        assignees=user,
+        RequirementAssignment.assigned_to(user),
         status__in=set(rbac.ASSIGNMENT_VISIBLE_STATUSES) - {RequirementAssignment.Status.CLOSED},
     )
     return {"mine": {"count": qs.count(), "by_status": _counts(qs, "status")}}

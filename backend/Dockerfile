@@ -13,7 +13,7 @@ ARG BUILD_VERSION=0.1.0 BUILD_COMMIT=unknown
 ENV BUILD_VERSION=$BUILD_VERSION BUILD_COMMIT=$BUILD_COMMIT DJANGO_DEBUG=False
 RUN DJANGO_SECRET_KEY=build-only-collectstatic python manage.py collectstatic --noinput \
     && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app \
-    && mkdir -p /app/db/attachments && chown -R app:app /app/db
+    && mkdir -p /app/db/attachments /app/db/jobs && chown -R app:app /app/db
 USER 10001
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --retries=6 CMD curl -fsS http://127.0.0.1:8000/api/health/ || exit 1

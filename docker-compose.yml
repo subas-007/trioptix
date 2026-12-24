@@ -34,9 +34,33 @@ services:
       DB_PORT: "5432"
       # ADR-0006: the E2E clock endpoint; off unless the shell (or CI) turns it on for a test stack.
       E2E_CLOCK_ENABLED: ${E2E_CLOCK_ENABLED:-False}
-    volumes: [attachments:/app/db/attachments]
+    volumes: [attachments:/app/db/attachments, jobs:/app/db/jobs]
     depends_on:
       postgres: { condition: service_healthy }
+    networks: [internal]
+
+  # R2-1 (Spec §10): background jobs: email, webhook deliveries, the 02:00 and 06:00 daily tasks.
+  # Same image and settings as the backend; the queue is a SQLite file on the shared jobs volume.
+  huey:
+    <<: *hardened
+    build:
+      context: ./backend
+      args:
+        BUILD_COMMIT: ${BUILD_COMMIT:-unknown}
+    command: ["python", "manage.py", "run_huey"]
+    env_file: .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      E2E_CLOCK_ENABLED: ${E2E_CLOCK_ENABLED:-False}
+    volumes: [attachments:/app/db/attachments, jobs:/app/db/jobs]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, sys; sys.exit(0 if os.path.exists('/app/db/jobs/huey.sqlite3') else 1)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    depends_on:
+      backend: { condition: service_healthy }  # migrations have run
     networks: [internal]
 
   frontend:
@@ -76,6 +100,7 @@ services:
 volumes:
   pgdata:
   attachments:
+  jobs:
   caddy_data:
   caddy_config:
 

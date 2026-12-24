@@ -10,6 +10,7 @@
 	import { LANGUAGES } from '#lib/utils/languages.ts';
 	import type { Crumb, CurrentUser, Lang, Ref, Theme } from '#lib/types.ts';
 	import Breadcrumbs from './Breadcrumbs.svelte';
+	import NotificationBell from './NotificationBell.svelte';
 
 	let {
 		title,
@@ -141,6 +142,9 @@
 			{fieldHelp.on ? m.fh_on() : m.fh_off()}
 		</span>
 	</button>
+
+	<!-- R2-1: notifications (assignments, expired evidence, overdue controls). -->
+	<NotificationBell />
 
 	<!-- Theme: its own control in the top bar (§11.1). -->
 	<DropdownMenu.Root>

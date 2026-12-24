@@ -80,7 +80,7 @@ def copy_name(control: AppliedControl) -> str:
 @transaction.atomic
 def create_control(data: dict[str, Any]) -> AppliedControl:
     """A new control with its ref_id (ADR-0005) and its many-to-many links."""
-    many = {k: data.pop(k) for k in ("owner", "filtering_labels", "evidences") if k in data}
+    many = {k: data.pop(k) for k in ("owner", "owner_teams", "filtering_labels", "evidences") if k in data}
     control = AppliedControl(**data)
     if not control.ref_id:
         control.ref_id = next_ref_id(AppliedControl, control.folder_id, AppliedControl.REF_ID_PREFIX)
@@ -116,6 +116,7 @@ def duplicate(control: AppliedControl) -> AppliedControl:
     data: dict[str, Any] = {f: getattr(control, f) for f in COPIED_FIELDS}
     data.update(folder_id=control.folder_id, name=copy_name(control))
     data["owner"] = list(control.owner.all())
+    data["owner_teams"] = list(control.owner_teams.all())
     data["filtering_labels"] = list(control.filtering_labels.all())
     data["evidences"] = list(control.evidences.all())
     return create_control(data)

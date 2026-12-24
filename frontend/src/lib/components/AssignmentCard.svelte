@@ -43,6 +43,10 @@
 		<dl class="grid grid-cols-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-[12rem_1fr]">
 			<dt class="font-medium text-text-muted">{m.asg_assignees()}</dt>
 			<dd class="text-text">{assignment.assignees.map((a) => a.str).join(', ') || m.none()}</dd>
+			{#if assignment.teams?.length}
+				<dt class="font-medium text-text-muted">{m.asg_teams()}</dt>
+				<dd class="text-text">{assignment.teams.map((t) => t.str).join(', ')}</dd>
+			{/if}
 			<dt class="font-medium text-text-muted">{m.f_framework()}</dt>
 			<dd class="text-text">{assignment.framework?.str ?? m.none()}</dd>
 			<dt class="font-medium text-text-muted">{m.asg_updated()}</dt>

@@ -1,5 +1,11 @@
 # NOTICE
 
+Trioptix
+Copyright 2026 the Trioptix authors
+
+Licensed under the Apache License, Version 2.0 (see [`LICENSE`](LICENSE)). The licences of the
+bundled content and of the third-party components are listed below; they keep their own terms.
+
 Trioptix is an original implementation. Its behaviour follows the project's build specification;
 **no source code was copied or adapted from another GRC product** (Spec §2). If that ever changes,
 each copied file, its origin and its copyright notice are recorded here, and the licence terms of
@@ -70,6 +76,7 @@ check them with a licence scanner before a commercial release.
 | openpyxl (library spreadsheets) | MIT |
 | et-xmlfile (openpyxl dependency) | MIT |
 | defusedxml (safe XML parsing of uploaded spreadsheets) | PSF-2.0 |
+| huey (background jobs: email, webhooks, daily tasks; R2-1) | MIT |
 
 Used only to build the bundled libraries, not distributed: pdfplumber and pdfminer.six (MIT), pypdf
 (BSD-3-Clause), Beautiful Soup (MIT).
@@ -84,5 +91,6 @@ Apache ECharts' own notice, reproduced as its licence asks:
 
 ## Project licence
 
-The licence of Trioptix itself is chosen by its owner and is not yet set: until a `LICENSE` file
-is added, all rights are reserved. Tracked in `docs/11-Risks-and-Open-Questions.md`.
+Trioptix itself is licensed under the Apache License, Version 2.0 (`LICENSE`), chosen by its owner
+on 2026-12-24 (OQ-24 in `docs/11-Risks-and-Open-Questions.md`). The components above keep their
+own licences.
