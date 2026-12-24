@@ -1,5 +1,43 @@
 # Changelog
 
+## R2-6 Controls & evidence: policies, Kanban, calendar, upload links, zip — 2026-12-24
+
+Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-6. Branch `r2-platform`. API: [api.md](api.md) §3i.
+
+**Done**
+- **Policies**: Controls → Policies lists applied controls of category *policy*, with their own
+  page; a control created there is a policy.
+- **Kanban**: Controls → Kanban shows applied controls by status. Drag a card, or choose its status
+  on the card, to move it. Filter by category. Readers see the board without the controls to move.
+- **Calendar**: Overview → Calendar shows a month of ETAs, due dates and expiry dates, with
+  overdue ones marked. On a phone it is a list.
+- **Upload links**: on an evidence, **New upload link** makes a link for someone without an
+  account, valid 1–30 days for up to 20 files, emailed when outgoing mail is set up. What they
+  send becomes a new version of that evidence, marked *Sent by …*, and the requester is notified.
+  Links can be revoked.
+- **Evidence zip**: Evidences → **Export zip** downloads the latest file of each evidence the
+  list shows, with a `manifest.csv` (version, link, SHA-256, size).
+
+**Decisions**
+- Policies are applied controls with a fixed category, not a new object: they keep owners,
+  evidence, ETAs and links to requirements and risks.
+- The Kanban saves through the same API call as the form, so rights, workflow and audit log are
+  the same.
+- An upload link's token is stored as a digest and shown once. The throttle counts per address
+  *and* link: the web app's server does not forward the client's address, so per address alone
+  would count every visitor together (the same holds for login and password reset today).
+- The zip holds the latest version of each evidence, not every version. Above 500 MB of files it
+  is refused with a message to narrow the list.
+
+**Checks**
+- backend: R2-6 tests (link only into its evidence, expiry, revoke, used up, bad file, rights,
+  throttle, zip equals the visible list with the formula guard, zip limit, calendar visibility,
+  overdue, modules and range errors); ruff, mypy, `makemigrations --check` and OpenAPI
+  `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint clean, 217 unit tests passed.
+- browser: new flow15 (policies list, Kanban move checked through the API, calendar, a public
+  upload through a link, the zip).
+
 ## R2-5 Libraries: updates, mapping sets, inferred results — 2026-12-24
 
 Plan and exit gate: [13-R2-Plan](13-R2-Plan.md) §R2-5. Branch `r2-platform`. API: [api.md](api.md) §3h.

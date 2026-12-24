@@ -192,6 +192,9 @@ E2E_CLOCK_ENABLED = env_bool("E2E_CLOCK_ENABLED", False)
 
 # --- Evidence files (Spec §6.6, LG-16) -------------------------------------------
 ATTACHMENT_MAX_SIZE_MB = env_int("ATTACHMENT_MAX_SIZE_MB", 25)
+# R2-6: the evidence zip export's limit, and public request-link calls per client per hour.
+EVIDENCE_ZIP_MAX_MB = env_int("EVIDENCE_ZIP_MAX_MB", 500)
+EVIDENCE_REQUEST_CALLS_PER_HOUR = env_int("EVIDENCE_REQUEST_CALLS_PER_HOUR", 60)
 # Private storage: outside STATIC_ROOT and never routed by Caddy or Django URLs.
 ATTACHMENT_ROOT = Path(env_str("ATTACHMENT_ROOT", str(BASE_DIR / "db" / "attachments")))
 

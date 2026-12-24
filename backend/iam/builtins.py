@@ -127,6 +127,14 @@ MATRIX: dict[str, dict[str, str]] = {
         AUDITEE: "V",
     },
     "evidence": {ADMINISTRATOR: "VACD", DOMAIN_MANAGER: "VACD", ANALYST: "VACD", APPROVER: "V", READER: "V"},
+    # R2-6: upload links follow the evidence they fill.
+    "evidencerequest": {
+        ADMINISTRATOR: "VACD",
+        DOMAIN_MANAGER: "VACD",
+        ANALYST: "VACD",
+        APPROVER: "V",
+        READER: "V",
+    },
     "evidencerevision": {
         ADMINISTRATOR: "VACD",
         DOMAIN_MANAGER: "VACD",

@@ -15,6 +15,7 @@ class CoreConfig(AppConfig):
             ComplianceAssessment,
             ComplianceAssessmentReview,
             Evidence,
+            EvidenceRequest,
             EvidenceRevision,
             FilteringLabel,
             Perimeter,
@@ -36,6 +37,7 @@ class CoreConfig(AppConfig):
         )
         auditlog.register(Evidence, m2m_fields={"owner", "filtering_labels"})
         auditlog.register(EvidenceRevision, exclude_fields=["hash"])
+        auditlog.register(EvidenceRequest, exclude_fields=["token_digest"])
         auditlog.register(RequirementAssignment, m2m_fields={"assignees", "teams", "requirement_assessments"})
         auditlog.register(Asset, m2m_fields={"parent_assets", "owner", "filtering_labels"})
         auditlog.register(Vulnerability, m2m_fields={"assets", "applied_controls", "filtering_labels"})

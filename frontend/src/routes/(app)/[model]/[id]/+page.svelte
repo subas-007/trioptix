@@ -18,7 +18,9 @@
 	import Select from '#lib/components/fields/Select.svelte';
 	import TextArea from '#lib/components/fields/TextArea.svelte';
 	import TextField from '#lib/components/fields/TextField.svelte';
+	import NumberField from '#lib/components/fields/NumberField.svelte';
 	import type { ApiObject, Ref } from '#lib/types.ts';
+	import StatusBadge from '#lib/components/StatusBadge.svelte';
 
 	let { data, form } = $props();
 	const def = $derived(getModel(data.urlModel)!);
@@ -45,6 +47,23 @@
 	};
 	const relatedRows = (id: string) => data.related.find((r) => r.id === id);
 	const objRights = $derived((data.obj.permissions ?? {}) as Record<string, boolean>);
+	// R2-6: evidence upload links.
+	let linkCopied = $state(false);
+	let requestBusy = $state(false);
+	const REQUEST_STATE: Record<string, () => string> = {
+		open: () => m.er_state_open(),
+		used: () => m.er_state_used(),
+		expired: () => m.er_state_expired(),
+		revoked: () => m.er_state_revoked()
+	};
+	const DAY_OPTIONS = [1, 3, 7, 14, 30].map((d) => ({ value: String(d), label: m.er_days({ count: d }) }));
+	const requestErrors = $derived(
+		form && 'requestErrors' in form ? (form.requestErrors as Record<string, string[]>) : {}
+	);
+	async function copyLink(link: string) {
+		await navigator.clipboard.writeText(link);
+		linkCopied = true;
+	}
 
 	// Workflow actions the API offers this user on this object, in the model's order.
 	const offered = $derived(
@@ -153,6 +172,7 @@
 
 		{#if def.revisions}
 			{@render revisionTable()}
+			{#if data.canRequest}{@render requestSection()}{/if}
 		{/if}
 
 		{#if def.timeline}
@@ -374,6 +394,136 @@
 	</section>
 {/snippet}
 
+{#snippet requestSection()}
+	<section aria-labelledby="requests-heading" class="card">
+		<div class="border-b border-border px-4 py-3">
+			<h2 id="requests-heading" class="text-base font-semibold text-text">{m.er_title()}</h2>
+			<p class="mt-1 text-sm text-text-muted">{m.er_hint()}</p>
+		</div>
+		{#if form && 'requestLink' in form && form.requestLink}
+			<div role="status" class="border-b border-border p-4">
+				<h3 class="text-sm font-semibold text-text">{m.er_link_once()}</h3>
+				<p class="mt-1 text-sm text-text-muted">
+					{form.requestEmailed ? m.er_emailed({ email: String(form.email) }) : m.er_send_yourself()}
+				</p>
+				<div class="mt-3 flex gap-2">
+					<input class="input font-mono" readonly value={form.requestLink} aria-label={m.er_link_once()} />
+					<button type="button" class="btn-secondary" onclick={() => copyLink(String(form.requestLink))}>
+						{linkCopied ? m.copied() : m.copy()}
+					</button>
+				</div>
+			</div>
+		{/if}
+		{#if data.requests.length}
+			<div class="relative overflow-x-auto">
+				<table class="w-full text-left text-sm">
+					<thead class="border-b border-border bg-page text-text-muted">
+						<tr>
+							<th scope="col" class="h-10 px-4 font-medium">{m.er_recipient()}</th>
+							<th scope="col" class="h-10 px-4 font-medium">{m.f_status()}</th>
+							<th scope="col" class="h-10 px-4 font-medium">{m.er_files()}</th>
+							<th scope="col" class="h-10 px-4 font-medium">{m.er_expires()}</th>
+							<th scope="col" class="h-10 px-4 text-right font-medium">
+								<span class="sr-only">{m.actions()}</span>
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.requests as req (req.id)}
+							<tr class="border-b border-border last:border-0">
+								<td class="h-11 px-4 text-text">
+									{req.recipient_email || m.none()}
+									{#if req.note}<span class="block text-text-muted">{req.note}</span>{/if}
+								</td>
+								<td class="h-11 px-4">
+									<StatusBadge
+										value={String(req.state)}
+										label={REQUEST_STATE[String(req.state)]?.() ?? String(req.state)}
+									/>
+								</td>
+								<td class="h-11 px-4 text-text">{req.uploads_count} / {req.max_uploads}</td>
+								<td class="h-11 px-4 text-text">{formatDate(req.expires_at)}</td>
+								<td class="h-11 px-4 text-right">
+									{#if req.state === 'open'}
+										<form
+											method="POST"
+											action="?/revokeLink"
+											{@attach fromAction(enhance, () => done(m.er_revoked()))}
+										>
+											<input type="hidden" name="id" value={req.id} />
+											<button type="submit" class="btn-ghost h-8 text-danger-text hover:text-danger-text">
+												{m.er_revoke()}
+											</button>
+										</form>
+									{/if}
+								</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+		{/if}
+		<form
+			method="POST"
+			action="?/requestLink"
+			novalidate
+			class="flex flex-col gap-4 border-t border-border p-4"
+			{@attach fromAction(enhance, () => () => {
+				requestBusy = true;
+				linkCopied = false;
+				return async ({ update }) => {
+					requestBusy = false;
+					await update();
+				};
+			})}
+		>
+			<h3 class="text-sm font-semibold text-text">{m.er_new()}</h3>
+			{#if form && 'requestError' in form && form.requestError}<ErrorBanner
+					messages={String(form.requestError)}
+				/>{/if}
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<TextField
+					name="recipient_email"
+					type="email"
+					label={m.er_recipient_email()}
+					hint={m.er_recipient_hint()}
+					maxlength={254}
+					errors={requestErrors.recipient_email}
+				/>
+				<div class="grid grid-cols-2 gap-4">
+					<Select
+						name="days"
+						label={m.er_valid_for()}
+						options={DAY_OPTIONS}
+						value="7"
+						errors={requestErrors.days}
+					/>
+					<NumberField
+						name="max_uploads"
+						label={m.er_max_files()}
+						min={1}
+						max={20}
+						value={5}
+						errors={requestErrors.max_uploads}
+					/>
+				</div>
+			</div>
+			<TextArea
+				name="note"
+				label={m.er_note()}
+				hint={m.er_note_hint()}
+				maxlength={2000}
+				errors={requestErrors.note}
+			/>
+			<div class="flex justify-end">
+				<button type="submit" class="btn-primary" disabled={requestBusy}>
+					{requestBusy ? m.saving() : m.er_create()}
+				</button>
+			</div>
+		</form>
+	</section>
+{/snippet}
+
 {#snippet revisionTable()}
 	<section aria-labelledby="revisions-heading" class="card">
 		<h2 id="revisions-heading" class="border-b border-border px-4 py-3 text-base font-semibold text-text">
@@ -421,6 +571,11 @@
 								<td class="px-4 py-3 text-text">{rev.has_attachment ? formatBytes(rev.size) : m.none()}</td>
 								<td class="px-4 py-3 break-words whitespace-pre-line text-text">
 									{rev.observation || m.none()}
+									{#if rev.submitted_by}
+										<span class="block text-text-muted">
+											{m.er_sent_by({ who: String(rev.submitted_by) })}
+										</span>
+									{/if}
 								</td>
 								<td class="px-4 py-3 text-text">{formatDate(rev.created_at)}</td>
 							</tr>

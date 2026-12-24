@@ -72,7 +72,7 @@ export async function saveAction(event: RequestEvent, def: ModelDef, mode: 'crea
 	const path = mode === 'create' ? `/${def.endpoint}/` : `/${def.endpoint}/${id}/`;
 	const res = await api(event, path, {
 		method: mode === 'create' ? 'POST' : 'PATCH',
-		json: toPayload(def, mode, form.data)
+		json: { ...toPayload(def, mode, form.data), ...(mode === 'create' ? def.fixed : {}) }
 	});
 	if (res.ok) {
 		const saved = await readJson<ApiObject>(res);

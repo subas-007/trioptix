@@ -63,6 +63,16 @@ export const load: PageServerLoad = async (event) => {
 		revisions = res.ok ? ((await readJson<Page<ApiObject>>(res))?.results ?? []) : [];
 		revisionsFailed = !res.ok;
 	}
+	// R2-6: upload links for this evidence, for whoever may make them.
+	const evidenceFolder = (obj.folder as Ref | null)?.id ?? '';
+	const canRequest =
+		Boolean(def.revisions) &&
+		(event.locals.user?.permissions?.add_evidencerequest ?? []).includes(evidenceFolder);
+	let requests: ApiObject[] = [];
+	if (def.revisions && canRequest) {
+		const res = await api(event, `/evidence-requests/?evidence=${event.params.id}&limit=100`);
+		requests = res.ok ? ((await readJson<Page<ApiObject>>(res))?.results ?? []) : [];
+	}
 	// Incidents: their timeline, newest first; a failure shows in that section only.
 	let timeline: ApiObject[] = [];
 	let timelineFailed = false;
@@ -85,6 +95,8 @@ export const load: PageServerLoad = async (event) => {
 		related,
 		revisions,
 		revisionsFailed,
+		requests,
+		canRequest,
 		tree,
 		treeError,
 		title: name,
@@ -155,6 +167,33 @@ export const actions: Actions = {
 		return fail(res.status >= 500 ? 502 : res.status, {
 			actionError: formErrors.join(' ') || m.error_403_body()
 		});
+	},
+	requestLink: async (event) => {
+		const data = await event.request.formData();
+		const email = String(data.get('recipient_email') ?? '').trim();
+		const res = await api(event, '/evidence-requests/', {
+			method: 'POST',
+			json: {
+				evidence: event.params.id,
+				recipient_email: email,
+				note: String(data.get('note') ?? '').trim(),
+				days: Number(data.get('days') || 7),
+				max_uploads: Number(data.get('max_uploads') || 5)
+			}
+		});
+		const body = await readJson<ApiErrors & { upload_url?: string; emailed?: boolean }>(res);
+		if (res.ok && body?.upload_url)
+			return { requestLink: body.upload_url, requestEmailed: Boolean(body.emailed), email };
+		const { formErrors, fieldErrors } = splitErrors(body);
+		return fail(res.status >= 500 ? 502 : 400, {
+			requestErrors: fieldErrors,
+			requestError: formErrors.join(' ') || (Object.keys(fieldErrors).length ? '' : m.error_403_body())
+		});
+	},
+	revokeLink: async (event) => {
+		const id = String((await event.request.formData()).get('id') ?? '');
+		if (!UUID.test(id)) return fail(400, { actionError: m.non_field_error() });
+		return post(event, `/evidence-requests/${id}/revoke/`);
 	},
 	members: async (event) => {
 		const data = await event.request.formData();

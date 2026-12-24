@@ -7,7 +7,7 @@ from typing import Any, ClassVar
 
 import django_filters
 from django.db.models import Count, Q, QuerySet
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, JsonResponse
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework import renderers, serializers
@@ -121,6 +121,16 @@ class EvidenceFilter(django_filters.FilterSet):
         return qs.filter(q) if value else qs.exclude(q)
 
 
+class PassthroughRenderer(renderers.BaseRenderer):
+    """Lets any Accept header reach a view that streams a file (no JSON rendering)."""
+
+    media_type = "*/*"
+    format = "file"
+
+    def render(self, data: Any, accepted_media_type: Any = None, renderer_context: Any = None) -> Any:
+        return data
+
+
 class EvidenceViewSet(BaseModelViewSet):
     feature_flag = "evidence"
     model = Evidence
@@ -155,6 +165,22 @@ class EvidenceViewSet(BaseModelViewSet):
         created = evidence.create_evidence(dict(serializer.validated_data))
         serializer.instance = self.get_queryset().get(pk=created.pk)
 
+    @extend_schema(
+        responses={(200, "application/zip"): OpenApiResponse(OpenApiTypes.BINARY)},
+        summary="R2-6: the list's evidences (same filters) as a zip: each one's latest file, and a manifest",
+    )
+    @action(detail=False, methods=["get"], url_path="export/zip", renderer_classes=[PassthroughRenderer])
+    def export_zip(self, request: Request) -> FileResponse:
+        from core.evidence_zip import build_zip
+
+        items = list(self.filter_queryset(self.get_queryset()))
+        try:
+            handle = build_zip(items)
+        except evidence.ZipTooLarge as exc:
+            return JsonResponse({"detail": str(exc)}, status=400)  # type: ignore[return-value]
+        name = f"evidence-{clock.today().isoformat()}.zip"
+        return FileResponse(handle, as_attachment=True, filename=name, content_type="application/zip")
+
 
 # --- revisions --------------------------------------------------------------------------------
 
@@ -180,9 +206,18 @@ class RevisionSerializer(BaseModelSerializer):
             "hash",
             "size",
             "content_type",
+            "submitted_by",
             "created_at",
         )
-        read_only_fields = ("version", "filename", "hash", "size", "content_type", "created_at")
+        read_only_fields = (
+            "version",
+            "filename",
+            "hash",
+            "size",
+            "content_type",
+            "submitted_by",
+            "created_at",
+        )
 
     def get_has_attachment(self, obj: EvidenceRevision) -> bool:
         return bool(obj.attachment)
@@ -202,16 +237,6 @@ def validate_file_or_link(attrs: dict[str, Any]) -> dict[str, Any]:
     if upload is not None:
         attrs["checked"] = files.check_upload(upload)
     return attrs
-
-
-class PassthroughRenderer(renderers.BaseRenderer):
-    """Lets any Accept header reach a view that streams a file (no JSON rendering)."""
-
-    media_type = "*/*"
-    format = "file"
-
-    def render(self, data: Any, accepted_media_type: Any = None, renderer_context: Any = None) -> Any:
-        return data
 
 
 class EvidenceRevisionViewSet(BaseModelViewSet):

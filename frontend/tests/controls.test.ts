@@ -90,3 +90,14 @@ describe('integer and blank choices on edit', () => {
 		expect('priority' in toPayload(def, 'create', { name: 'MFA', folder: 'd1', priority: '' })).toBe(false);
 	});
 });
+
+describe('policies (R2-6)', () => {
+	const policies = REGISTRY.policies;
+	it('are applied controls of category policy, without a category to choose', () => {
+		expect(policies.endpoint).toBe('applied-controls');
+		expect(policies.fixed).toEqual({ category: 'policy' });
+		expect(policies.fields.some((f) => f.name === 'category')).toBe(false);
+		expect(policies.columns.some((c) => c.field === 'category')).toBe(false);
+		expect(policies.filters.some((f) => f.field === 'category')).toBe(false);
+	});
+});

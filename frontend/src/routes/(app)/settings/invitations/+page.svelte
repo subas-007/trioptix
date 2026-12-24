@@ -133,7 +133,9 @@
 							<tr class="border-b border-border last:border-0">
 								<td class="px-4 py-2 font-medium text-text">{inv.email}</td>
 								<td class="px-4 py-2 text-text">{inv.user_group.str}</td>
-								<td class="px-4 py-2"><StatusBadge value={inv.state} label={stateLabel[inv.state] ?? inv.state} /></td>
+								<td class="px-4 py-2">
+									<StatusBadge value={inv.state} label={stateLabel[inv.state] ?? inv.state} />
+								</td>
 								<td class="px-4 py-2 text-text">
 									{inv.state === 'accepted' && inv.accepted_at ? '—' : formatDate(inv.expires_at)}
 								</td>

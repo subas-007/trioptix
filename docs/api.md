@@ -293,6 +293,20 @@ With partial cover only (`subset`, `intersect`), some `compliant` or `partially_
 requirement to itself. A result is written only where the requirement is not assessed or was
 inferred before. Requirements whose questions compute the result are left to their answers.
 
+## 3i. Resources (R2-6: upload links, evidence zip, calendar)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Upload links | `/api/evidence-requests/` | `evidence` (required), `recipient_email`, `note`, `days` (write-only, 1–30, default 7), `max_uploads` (1–20, default 5). Read: `state` (`open` \| `used` \| `expired` \| `revoked`), `uploads_count`, `expires_at`, `requested_by`. Rights follow the evidence's domain (`add_evidencerequest`). POST answers `{"request": …, "upload_url": …, "emailed": bool}`; the URL is shown only then (the server keeps a digest of the token). `POST /<id>/revoke/` ends a link. No PATCH |
+| Upload link: preview | `/api/evidence-request/preview/` (POST, no account) | `{"token": …}`. Answers `evidence` (its name), `note`, `requested_by`, `expires_at`, `uploads_left`, `max_size_mb`; `404` when the link is unknown, expired, revoked or used up |
+| Upload link: upload | `/api/evidence-request/upload/` (POST multipart, no account) | `token`, `attachment`, `submitted_by` (name or email, required), `observation`. Adds a version to the link's evidence only, with the same file checks as any upload; `submitted_by` shows on the revision. Answers the preview body (`201`). The requester is notified (`evidence.request_uploaded`). Limited to `EVIDENCE_REQUEST_CALLS_PER_HOUR` (60) per address and link, then `429` |
+| Evidence zip | `/api/evidences/export/zip/` | Takes the list filters. Holds the latest file of each evidence listed, at `<ref_id name>/v<n>-<file>`, and `manifest.csv` (ref_id, name, status, expiry_date, version, file, link, sha256, size). Over `EVIDENCE_ZIP_MAX_MB` (500) of files: `400`, narrow the filters |
+| Calendar | `/api/calendar/?start=YYYY-MM-DD&end=YYYY-MM-DD` | At most 400 days. Events `{model, id, name, field, date, status, overdue}`, by date, from what the caller can view: applied controls (`eta`, `expiry_date`), audits, campaigns and risk assessments (`eta`, `due_date`), findings (`eta`, `due_date`), risk acceptances and evidences (`expiry_date`). Modules turned off are left out. `overdue`: an ETA or due date before today on an object not finished |
+
+Policies (the web app's **Controls → Policies**) are applied controls with `category=policy`;
+the Kanban changes `status` with a PATCH on `/api/applied-controls/<id>/`, the same call and rights
+as the form.
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.

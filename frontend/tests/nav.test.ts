@@ -43,6 +43,7 @@ describe('navData', () => {
 		);
 		expect(hrefs(admin)).toEqual([
 			'/analytics',
+			'/calendar',
 			'/my-assignments',
 			'/folders',
 			'/perimeters',
@@ -55,7 +56,7 @@ describe('navData', () => {
 
 	it('analyst sees only what it may view (exit gate)', () => {
 		const analyst = user(['Analyst'], ['view_folder', 'view_perimeter']);
-		expect(hrefs(analyst)).toEqual(['/analytics', '/my-assignments', '/folders', '/perimeters']);
+		expect(hrefs(analyst)).toEqual(['/analytics', '/calendar', '/my-assignments', '/folders', '/perimeters']);
 	});
 
 	it('shows only the administration items the user may view', () => {
@@ -96,6 +97,7 @@ describe('navData', () => {
 	it('a permission with no folder does not count', () => {
 		expect(hrefs({ roles: ['Reader'], permissions: { view_perimeter: [] } })).toEqual([
 			'/analytics',
+			'/calendar',
 			'/my-assignments'
 		]);
 	});

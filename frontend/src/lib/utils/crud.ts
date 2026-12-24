@@ -182,6 +182,8 @@ export interface ModelDef {
 	>;
 	/** Incidents: the timeline of entries and the form to add one. */
 	timeline?: boolean;
+	/** Query values every list call carries and every create sends (policies: category=policy). */
+	fixed?: Record<string, string>;
 	/** Set once a form definition is applied (formSchema.applySchema): `<module>:<version>`. */
 	schemaVersion?: string;
 }
@@ -264,6 +266,7 @@ export const URL_MODELS = [
 	'compliance-assessments',
 	'requirement-assignments',
 	'applied-controls',
+	'policies',
 	'evidences',
 	'assets',
 	'vulnerabilities',
@@ -308,6 +311,201 @@ export const DRO_LABELS: Record<'rpo' | 'rto' | 'mtd', () => string> = {
 	rto: () => m.f_rto(),
 	mtd: () => m.f_mtd()
 };
+
+const appliedControls: ModelDef = {
+	urlModel: 'applied-controls',
+	endpoint: 'applied-controls',
+	model: 'appliedcontrol',
+	singular: () => m.model_appliedcontrol(),
+	plural: () => m.model_appliedcontrol_plural(),
+	nameField: 'name',
+	columns: [
+		refId,
+		nameCol,
+		ctlChoice('status', () => m.f_status(), 'status'),
+		ctlChoice('priority', () => m.f_priority(), 'priority'),
+		{ field: 'owner', label: () => m.f_owner(), kind: 'm2m' },
+		{ field: 'eta', label: () => m.f_eta(), kind: 'day', sort: 'eta', danger: overdueFlag },
+		ctlChoice('category', () => m.f_category(), 'category'),
+		{
+			field: 'requirements_count',
+			label: () => m.f_linked_requirements(),
+			sort: 'requirements_count'
+		}
+	],
+	detail: [
+		{ field: 'ref_id', label: () => m.f_ref_id() },
+		{ field: 'name', label: () => m.f_name() },
+		{ field: 'description', label: () => m.f_description() },
+		{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
+		{ field: 'reference_control', label: () => m.f_reference_control(), kind: 'fk' },
+		ctlChoice('status', () => m.f_status()),
+		ctlChoice('category', () => m.f_category()),
+		ctlChoice('csf_function', () => m.f_csf_function()),
+		ctlChoice('priority', () => m.f_priority()),
+		ctlChoice('effort', () => m.f_effort()),
+		ctlChoice('control_impact', () => m.f_control_impact()),
+		{
+			field: 'quadrant',
+			label: () => m.f_quadrant(),
+			kind: 'choice',
+			choices: 'applied-controls/quadrant'
+		},
+		{ field: 'eta', label: () => m.f_eta(), kind: 'day', danger: overdueFlag },
+		{ field: 'start_date', label: () => m.f_start_date(), kind: 'day' },
+		{ field: 'expiry_date', label: () => m.f_expiry_date(), kind: 'day' },
+		{ field: 'progress_field', label: () => m.f_progress_field(), kind: 'percent' },
+		{ field: 'cost', label: () => m.f_cost(), kind: 'cost' },
+		{ field: 'link', label: () => m.f_link(), kind: 'link' },
+		{ field: 'owner', label: () => m.f_owner(), kind: 'm2m' },
+		{ field: 'owner_teams', label: () => m.f_owner_teams(), kind: 'm2m' },
+		{ field: 'evidences', label: () => m.f_evidences(), kind: 'm2m' },
+		{ field: 'filtering_labels', label: () => m.f_filtering_labels(), kind: 'm2m' },
+		{ field: 'observation', label: () => m.f_observation() },
+		created,
+		updated
+	],
+	fields: [
+		{ name: 'name', label: () => m.f_name(), kind: 'text', maxLength: 200 },
+		{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
+		{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
+		domainField,
+		{
+			name: 'reference_control',
+			label: () => m.f_reference_control(),
+			kind: 'fk',
+			target: 'reference-controls',
+			nullable: true,
+			hint: () => m.hint_reference_control(),
+			fills: ['name', 'category', 'csf_function']
+		},
+		ctlSelect('category', () => m.f_category()),
+		ctlSelect('csf_function', () => m.f_csf_function()),
+		ctlSelect('status', () => m.f_status()),
+		ctlSelect('priority', () => m.f_priority()),
+		ctlSelect('effort', () => m.f_effort()),
+		ctlSelect('control_impact', () => m.f_control_impact()),
+		{ name: 'eta', label: () => m.f_eta(), kind: 'date' },
+		{ name: 'start_date', label: () => m.f_start_date(), kind: 'date' },
+		{ name: 'expiry_date', label: () => m.f_expiry_date(), kind: 'date' },
+		{
+			name: 'progress_field',
+			label: () => m.f_progress_field(),
+			kind: 'number',
+			hint: () => m.hint_progress()
+		},
+		{
+			name: 'cost_build',
+			label: () => m.f_cost_build(),
+			kind: 'number',
+			path: ['cost', 'build'],
+			hint: () => m.hint_cost()
+		},
+		{
+			name: 'cost_run',
+			label: () => m.f_cost_run(),
+			kind: 'number',
+			path: ['cost', 'run'],
+			hint: () => m.hint_cost()
+		},
+		{ name: 'link', label: () => m.f_link(), kind: 'text', maxLength: 2048, hint: () => m.hint_link() },
+		{ name: 'owner', label: () => m.f_owner(), kind: 'm2m', target: 'users' },
+		{ name: 'owner_teams', label: () => m.f_owner_teams(), kind: 'm2m', target: 'teams' },
+		{ name: 'evidences', label: () => m.f_evidences(), kind: 'm2m', target: 'evidences' },
+		{
+			name: 'filtering_labels',
+			label: () => m.f_filtering_labels(),
+			kind: 'm2m',
+			target: 'filtering-labels'
+		},
+		{ name: 'observation', label: () => m.f_observation(), kind: 'textarea' }
+	],
+	filters: [
+		domainFilter,
+		{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'applied-controls/status' },
+		{
+			field: 'priority',
+			label: () => m.f_priority(),
+			kind: 'choice',
+			choices: 'applied-controls/priority'
+		},
+		{
+			field: 'quadrant',
+			label: () => m.f_quadrant(),
+			kind: 'choice',
+			choices: 'applied-controls/quadrant'
+		},
+		{
+			field: 'category',
+			label: () => m.f_category(),
+			kind: 'choice',
+			choices: 'applied-controls/category'
+		},
+		{ field: 'overdue', label: () => m.f_overdue(), kind: 'bool' },
+		{ field: 'upcoming', label: () => m.f_upcoming(), kind: 'bool' }
+	],
+	search: true,
+	defaultOrdering: 'ref_id',
+	duplicate: true,
+	related: [
+		{
+			id: 'requirements',
+			flag: 'compliance',
+			title: () => m.related_requirements(),
+			empty: () => m.related_empty(),
+			endpoint: 'requirement-assessments',
+			param: 'applied_controls',
+			href: '/requirement-assessments',
+			columns: [
+				{ field: 'ref_id', label: () => m.f_ref_id() },
+				{ field: 'name', label: () => m.f_name() },
+				{ field: 'compliance_assessment', label: () => m.f_audit(), kind: 'fk' },
+				{
+					field: 'result',
+					label: () => m.f_result(),
+					kind: 'choice',
+					choices: 'requirement-assessments/result'
+				}
+			]
+		},
+		{
+			// Existing or additional, in one list (UAT-CTL-06).
+			id: 'scenarios',
+			flag: 'risk',
+			title: () => m.related_scenarios(),
+			empty: () => m.related_scenarios_empty(),
+			endpoint: 'risk-scenarios',
+			param: 'control',
+			href: '/risk-scenarios',
+			columns: [
+				refId,
+				nameCol,
+				{ field: 'risk_assessment', label: () => m.f_risk_assessment(), kind: 'fk' },
+				{
+					field: 'treatment',
+					label: () => m.f_treatment(),
+					kind: 'choice',
+					choices: 'risk-scenarios/treatment'
+				}
+			]
+		}
+	]
+};
+
+/** R2-6: policies are applied controls of category policy, with their own list and pages. */
+function policiesOf(base: ModelDef): ModelDef {
+	return {
+		...base,
+		urlModel: 'policies',
+		singular: () => m.model_policy(),
+		plural: () => m.model_policy_plural(),
+		fixed: { category: 'policy' },
+		columns: base.columns.filter((c) => c.field !== 'category'),
+		detail: base.detail.filter((c) => c.field !== 'category'),
+		fields: base.fields.filter((f) => f.name !== 'category'),
+		filters: base.filters.filter((f) => f.field !== 'category')
+	};
+}
 
 export const REGISTRY: Record<UrlModel, ModelDef> = {
 	folders: {
@@ -905,185 +1103,8 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		openAt: (row) =>
 			`/compliance-assessments/${String((row.compliance_assessment as { id?: unknown } | null)?.id ?? '')}/assignments`
 	},
-	'applied-controls': {
-		urlModel: 'applied-controls',
-		endpoint: 'applied-controls',
-		model: 'appliedcontrol',
-		singular: () => m.model_appliedcontrol(),
-		plural: () => m.model_appliedcontrol_plural(),
-		nameField: 'name',
-		columns: [
-			refId,
-			nameCol,
-			ctlChoice('status', () => m.f_status(), 'status'),
-			ctlChoice('priority', () => m.f_priority(), 'priority'),
-			{ field: 'owner', label: () => m.f_owner(), kind: 'm2m' },
-			{ field: 'eta', label: () => m.f_eta(), kind: 'day', sort: 'eta', danger: overdueFlag },
-			ctlChoice('category', () => m.f_category(), 'category'),
-			{
-				field: 'requirements_count',
-				label: () => m.f_linked_requirements(),
-				sort: 'requirements_count'
-			}
-		],
-		detail: [
-			{ field: 'ref_id', label: () => m.f_ref_id() },
-			{ field: 'name', label: () => m.f_name() },
-			{ field: 'description', label: () => m.f_description() },
-			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
-			{ field: 'reference_control', label: () => m.f_reference_control(), kind: 'fk' },
-			ctlChoice('status', () => m.f_status()),
-			ctlChoice('category', () => m.f_category()),
-			ctlChoice('csf_function', () => m.f_csf_function()),
-			ctlChoice('priority', () => m.f_priority()),
-			ctlChoice('effort', () => m.f_effort()),
-			ctlChoice('control_impact', () => m.f_control_impact()),
-			{
-				field: 'quadrant',
-				label: () => m.f_quadrant(),
-				kind: 'choice',
-				choices: 'applied-controls/quadrant'
-			},
-			{ field: 'eta', label: () => m.f_eta(), kind: 'day', danger: overdueFlag },
-			{ field: 'start_date', label: () => m.f_start_date(), kind: 'day' },
-			{ field: 'expiry_date', label: () => m.f_expiry_date(), kind: 'day' },
-			{ field: 'progress_field', label: () => m.f_progress_field(), kind: 'percent' },
-			{ field: 'cost', label: () => m.f_cost(), kind: 'cost' },
-			{ field: 'link', label: () => m.f_link(), kind: 'link' },
-			{ field: 'owner', label: () => m.f_owner(), kind: 'm2m' },
-			{ field: 'owner_teams', label: () => m.f_owner_teams(), kind: 'm2m' },
-			{ field: 'evidences', label: () => m.f_evidences(), kind: 'm2m' },
-			{ field: 'filtering_labels', label: () => m.f_filtering_labels(), kind: 'm2m' },
-			{ field: 'observation', label: () => m.f_observation() },
-			created,
-			updated
-		],
-		fields: [
-			{ name: 'name', label: () => m.f_name(), kind: 'text', maxLength: 200 },
-			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
-			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
-			domainField,
-			{
-				name: 'reference_control',
-				label: () => m.f_reference_control(),
-				kind: 'fk',
-				target: 'reference-controls',
-				nullable: true,
-				hint: () => m.hint_reference_control(),
-				fills: ['name', 'category', 'csf_function']
-			},
-			ctlSelect('category', () => m.f_category()),
-			ctlSelect('csf_function', () => m.f_csf_function()),
-			ctlSelect('status', () => m.f_status()),
-			ctlSelect('priority', () => m.f_priority()),
-			ctlSelect('effort', () => m.f_effort()),
-			ctlSelect('control_impact', () => m.f_control_impact()),
-			{ name: 'eta', label: () => m.f_eta(), kind: 'date' },
-			{ name: 'start_date', label: () => m.f_start_date(), kind: 'date' },
-			{ name: 'expiry_date', label: () => m.f_expiry_date(), kind: 'date' },
-			{
-				name: 'progress_field',
-				label: () => m.f_progress_field(),
-				kind: 'number',
-				hint: () => m.hint_progress()
-			},
-			{
-				name: 'cost_build',
-				label: () => m.f_cost_build(),
-				kind: 'number',
-				path: ['cost', 'build'],
-				hint: () => m.hint_cost()
-			},
-			{
-				name: 'cost_run',
-				label: () => m.f_cost_run(),
-				kind: 'number',
-				path: ['cost', 'run'],
-				hint: () => m.hint_cost()
-			},
-			{ name: 'link', label: () => m.f_link(), kind: 'text', maxLength: 2048, hint: () => m.hint_link() },
-			{ name: 'owner', label: () => m.f_owner(), kind: 'm2m', target: 'users' },
-			{ name: 'owner_teams', label: () => m.f_owner_teams(), kind: 'm2m', target: 'teams' },
-			{ name: 'evidences', label: () => m.f_evidences(), kind: 'm2m', target: 'evidences' },
-			{
-				name: 'filtering_labels',
-				label: () => m.f_filtering_labels(),
-				kind: 'm2m',
-				target: 'filtering-labels'
-			},
-			{ name: 'observation', label: () => m.f_observation(), kind: 'textarea' }
-		],
-		filters: [
-			domainFilter,
-			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'applied-controls/status' },
-			{
-				field: 'priority',
-				label: () => m.f_priority(),
-				kind: 'choice',
-				choices: 'applied-controls/priority'
-			},
-			{
-				field: 'quadrant',
-				label: () => m.f_quadrant(),
-				kind: 'choice',
-				choices: 'applied-controls/quadrant'
-			},
-			{
-				field: 'category',
-				label: () => m.f_category(),
-				kind: 'choice',
-				choices: 'applied-controls/category'
-			},
-			{ field: 'overdue', label: () => m.f_overdue(), kind: 'bool' },
-			{ field: 'upcoming', label: () => m.f_upcoming(), kind: 'bool' }
-		],
-		search: true,
-		defaultOrdering: 'ref_id',
-		duplicate: true,
-		related: [
-			{
-				id: 'requirements',
-				flag: 'compliance',
-				title: () => m.related_requirements(),
-				empty: () => m.related_empty(),
-				endpoint: 'requirement-assessments',
-				param: 'applied_controls',
-				href: '/requirement-assessments',
-				columns: [
-					{ field: 'ref_id', label: () => m.f_ref_id() },
-					{ field: 'name', label: () => m.f_name() },
-					{ field: 'compliance_assessment', label: () => m.f_audit(), kind: 'fk' },
-					{
-						field: 'result',
-						label: () => m.f_result(),
-						kind: 'choice',
-						choices: 'requirement-assessments/result'
-					}
-				]
-			},
-			{
-				// Existing or additional, in one list (UAT-CTL-06).
-				id: 'scenarios',
-				flag: 'risk',
-				title: () => m.related_scenarios(),
-				empty: () => m.related_scenarios_empty(),
-				endpoint: 'risk-scenarios',
-				param: 'control',
-				href: '/risk-scenarios',
-				columns: [
-					refId,
-					nameCol,
-					{ field: 'risk_assessment', label: () => m.f_risk_assessment(), kind: 'fk' },
-					{
-						field: 'treatment',
-						label: () => m.f_treatment(),
-						kind: 'choice',
-						choices: 'risk-scenarios/treatment'
-					}
-				]
-			}
-		]
-	},
+	'applied-controls': appliedControls,
+	policies: policiesOf(appliedControls),
 	evidences: {
 		urlModel: 'evidences',
 		endpoint: 'evidences',

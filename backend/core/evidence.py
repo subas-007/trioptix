@@ -15,6 +15,10 @@ from core.models import Evidence, EvidenceRevision
 from core.services import next_ref_id
 
 
+class ZipTooLarge(Exception):
+    """The files of a zip export would pass EVIDENCE_ZIP_MAX_MB (R2-6)."""
+
+
 def effective_status(
     status: str, expiry_date: datetime.date | None, today: datetime.date | None = None
 ) -> str:

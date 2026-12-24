@@ -378,6 +378,11 @@ class EvidenceRevision(AbstractBaseModel, FolderMixin):
     hash = models.CharField(max_length=64, blank=True, default="")
     size = models.PositiveBigIntegerField(null=True, blank=True)
     content_type = models.CharField(max_length=150, blank=True, default="")
+    # R2-6: a revision sent through an evidence request link, by someone without an account.
+    request = models.ForeignKey(
+        "core.EvidenceRequest", null=True, blank=True, on_delete=models.SET_NULL, related_name="revisions"
+    )
+    submitted_by = models.CharField(max_length=200, blank=True, default="")
 
     class Meta:
         ordering: ClassVar = ["evidence", "-version"]
@@ -387,6 +392,43 @@ class EvidenceRevision(AbstractBaseModel, FolderMixin):
 
     def __str__(self) -> str:
         return f"{self.evidence} v{self.version}"
+
+
+class EvidenceRequest(AbstractBaseModel, FolderMixin):
+    """R2-6: a time-limited link through which someone without an account uploads files into one
+    evidence. The token is shown once; only its SHA-256 is kept."""
+
+    IAM_SCOPE_FIELD: ClassVar[str] = "evidence"
+
+    evidence = models.ForeignKey(Evidence, on_delete=models.CASCADE, related_name="requests")
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    recipient_email = models.EmailField(max_length=254, blank=True, default="")
+    note = models.TextField(blank=True, default="", max_length=2000)
+    token_digest = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    max_uploads = models.PositiveSmallIntegerField(
+        default=5, validators=[MinValueValidator(1), MaxValueValidator(20)]
+    )
+    uploads_count = models.PositiveSmallIntegerField(default=0)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering: ClassVar = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"Request for {self.evidence}"
+
+    @property
+    def state(self) -> str:
+        from django.utils import timezone
+
+        if self.revoked_at:
+            return "revoked"
+        if self.expires_at <= timezone.now():
+            return "expired"
+        return "used" if self.uploads_count >= self.max_uploads else "open"
 
 
 class RequirementAssignment(AbstractBaseModel, FolderMixin):

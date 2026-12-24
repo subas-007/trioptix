@@ -35,6 +35,7 @@ export const NAV: NavGroup[] = [
 		label: () => m.nav_group_overview(),
 		items: [
 			{ href: '/analytics', label: () => m.nav_dashboard() },
+			{ href: '/calendar', label: () => m.nav_calendar() },
 			// FR-ASG-10: everyone may be an assignee; auditees see only this (Spec §11.1).
 			{ href: '/my-assignments', label: () => m.nav_my_assignments(), everyone: true, flag: 'compliance' }
 		]
@@ -154,6 +155,8 @@ export const NAV: NavGroup[] = [
 				label: () => m.model_appliedcontrol_plural(),
 				model: 'appliedcontrol'
 			},
+			{ href: '/policies', label: () => m.model_policy_plural(), model: 'appliedcontrol' },
+			{ href: '/kanban', label: () => m.nav_kanban(), model: 'appliedcontrol' },
 			{ href: '/assets', label: () => m.model_asset_plural(), model: 'asset', flag: 'assets' }
 		]
 	},

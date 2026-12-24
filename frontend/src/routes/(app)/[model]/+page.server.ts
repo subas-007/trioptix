@@ -33,6 +33,7 @@ export const load: PageServerLoad = async (event) => {
 		const value = event.url.searchParams.get(filter.field);
 		if (value) query.set(filter.field, value);
 	}
+	for (const [key, value] of Object.entries(def.fixed ?? {})) query.set(key, value);
 	// The domain switcher narrows every list that has a domain (§11.1): ?folder= first, then the
 	// remembered one, and only a domain the user can still see (the layout already checked the cookie).
 	const { domains, folder: saved } = await event.parent();
@@ -68,6 +69,7 @@ export const load: PageServerLoad = async (event) => {
 		// A ?folder= the user can't see was not applied, so no chip shows it as a filter.
 		ignoredFilters: asked && asked !== folder ? ['folder'] : [],
 		exportHref: `/fe-api/${def.endpoint}/export/csv/?${exportQuery}`,
+		zipHref: def.revisions ? `/fe-api/${def.endpoint}/export/zip/?${exportQuery}` : null,
 		permissionOptions:
 			def.fields.some((f) => f.kind === 'codenames') && canAdd ? await loadPermissionOptions(event) : [],
 		form: canAdd ? await superValidate(zod4(schemaFor(def, 'create'))) : null

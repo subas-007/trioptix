@@ -7,9 +7,15 @@ from rest_framework.routers import DefaultRouter
 from core.analytics_views import AnalyticsOverviewView, ClockView, DemoDataView, ExecutiveOverviewView
 from core.asset_views import AssetViewSet, ObjectiveScaleView
 from core.assignment_views import RequirementAssignmentViewSet
+from core.calendar_views import CalendarView
 from core.campaigns import CampaignViewSet
 from core.compliance_views import ComplianceAssessmentViewSet, RequirementAssessmentViewSet
 from core.control_views import AppliedControlViewSet
+from core.evidence_requests import (
+    EvidenceRequestPreviewView,
+    EvidenceRequestUploadView,
+    EvidenceRequestViewSet,
+)
 from core.evidence_views import EvidenceRevisionViewSet, EvidenceViewSet
 from core.reviews import ComplianceAssessmentReviewViewSet
 from core.risk_views import RiskAssessmentViewSet, RiskScenarioViewSet
@@ -102,6 +108,7 @@ router.register(
     basename="compliance-assessment-reviews",
 )
 router.register("evidence-revisions", EvidenceRevisionViewSet, basename="evidence-revisions")
+router.register("evidence-requests", EvidenceRequestViewSet, basename="evidence-requests")
 router.register("users", UserViewSet, basename="users")
 router.register("user-groups", UserGroupViewSet, basename="user-groups")
 router.register("teams", TeamViewSet, basename="teams")
@@ -139,6 +146,9 @@ urlpatterns = [
     path("iam/password-reset/confirm/", PasswordResetConfirmView.as_view(), name="password-reset-confirm"),
     path("iam/invitation/preview/", InvitationPreviewView.as_view(), name="invitation-preview"),
     path("iam/invitation/accept/", InvitationAcceptView.as_view(), name="invitation-accept"),
+    path("evidence-request/preview/", EvidenceRequestPreviewView.as_view(), name="evidence-request-preview"),
+    path("evidence-request/upload/", EvidenceRequestUploadView.as_view(), name="evidence-request-upload"),
+    path("calendar/", CalendarView.as_view(), name="calendar"),
     path("settings/global/", GlobalSettingsView.as_view(), name="settings-global"),
     path("settings/feature-flags/", FeatureFlagsView.as_view(), name="settings-feature-flags"),
     path("audit-log/", AuditLogView.as_view(), name="audit-log"),
