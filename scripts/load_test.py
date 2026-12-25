@@ -15,6 +15,7 @@ import concurrent.futures
 import statistics
 import sys
 import time
+from datetime import date, timedelta
 
 import httpx
 
@@ -25,8 +26,16 @@ EXPORT = 10.0
 def endpoints(client: httpx.Client) -> list[tuple[str, str, float]]:
     """(label, path, target seconds), with the ids the detail calls need read from the data."""
 
+    # The load data lives in the "Load – Domain N" domains; its records carry plain names.
+    domains = client.get("/api/folders/", params={"limit": 1, "search": "Load", "content_type": "DO"})
+    domains.raise_for_status()
+    found = domains.json()["results"]
+    if not found:
+        sys.exit("No load data: run `manage.py seed_load` first.")
+    domain = str(found[0]["id"])
+
     def first(path: str) -> str:
-        response = client.get(path, params={"limit": 1, "search": "Load"})
+        response = client.get(path, params={"limit": 1, "folder": domain})
         response.raise_for_status()
         results = response.json()["results"]
         if not results:
@@ -58,7 +67,11 @@ def endpoints(client: httpx.Client) -> list[tuple[str, str, float]]:
         ("users", "/api/users/?limit=25", LIST),
         ("dashboard", "/api/analytics/overview/", LIST),
         ("executive overview", "/api/analytics/executive/", LIST),
-        ("calendar", "/api/calendar/", LIST),
+        (
+            "calendar, a year",
+            f"/api/calendar/?start={date.today()}&end={date.today() + timedelta(days=365)}",
+            LIST,
+        ),
         ("export: every applied control (CSV)", "/api/applied-controls/export/csv/", EXPORT),
         ("export: every evidence record (CSV)", "/api/evidences/export/csv/", EXPORT),
         ("export: an audit (CSV)", f"/api/compliance-assessments/{audit}/export/csv/", EXPORT),

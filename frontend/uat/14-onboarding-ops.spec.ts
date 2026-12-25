@@ -91,12 +91,17 @@ test('UAT-OPS-02 Security headers', async () => {
 		expect(h['x-frame-options']).toBe('DENY');
 		const csp = h['content-security-policy'] ?? '';
 		expect(csp).not.toBe('');
-		// P3-3: no inline script runs unless SvelteKit put its nonce on it.
-		const scriptSrc = csp.split(';').find((d) => d.trim().startsWith('script-src')) ?? '';
-		expect(scriptSrc).toContain("'self'");
-		expect(scriptSrc).not.toContain('unsafe-inline');
-		expect(csp).toContain("object-src 'none'");
-		if (path === '/login') expect(scriptSrc).toMatch(/'nonce-[^']+'/);
+		if (path.startsWith('/api/')) {
+			// The API serves no page: nothing at all may load.
+			expect(csp).toContain("default-src 'none'");
+		} else {
+			// P3-3: no inline script runs unless SvelteKit put its nonce on it.
+			const scriptSrc = csp.split(';').find((d) => d.trim().startsWith('script-src')) ?? '';
+			expect(scriptSrc).toContain("'self'");
+			expect(scriptSrc).not.toContain('unsafe-inline');
+			expect(csp).toContain("object-src 'none'");
+			if (path === '/login') expect(scriptSrc).toMatch(/'nonce-[^']+'/);
+		}
 		out.push(
 			`${path} (${res.status()}): HSTS "${h['strict-transport-security']}", nosniff, Referrer-Policy ${h['referrer-policy']}, X-Frame-Options ${h['x-frame-options']}, CSP "${h['content-security-policy']?.slice(0, 80)}…"`
 		);

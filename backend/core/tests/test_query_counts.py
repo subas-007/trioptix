@@ -51,3 +51,18 @@ def test_an_audits_requirements_cost_the_same_for_more_rows(data: None, admin_cl
     queries(admin_client, f"{path}&limit=1")
     few, many = queries(admin_client, f"{path}&limit=5"), queries(admin_client, f"{path}&limit=50")
     assert many == few, f"{few} queries for 5 rows, {many} for 50"
+
+
+EXPORTS = ["/api/applied-controls/", "/api/evidences/", "/api/assets/", "/api/risk-scenarios/"]
+
+
+@pytest.mark.parametrize("path", EXPORTS)
+def test_an_export_makes_no_query_per_row(data: None, admin_client: APIClient, path: str) -> None:
+    with CaptureQueriesContext(connection) as ctx:
+        response = admin_client.get(f"{path}export/csv/")
+        assert response.status_code == 200
+        lines = b"".join(response.streaming_content).count(b"\n")
+    count = len(ctx.captured_queries)
+    # One chunk of 500 rows or fewer here: a few queries per chunk, never one per row.
+    assert lines > 40, f"{path}: only {lines} lines"
+    assert count < 30, f"{path}: {count} queries for {lines - 1} rows"
