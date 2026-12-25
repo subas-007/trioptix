@@ -500,6 +500,14 @@ broker for checks by hand.
 | Enclaves | `/api/folders/` | P1-2 ([ADR-0009](decisions/0009-enclaves.md)): `POST` with `"content_type": "EN"` and a domain as `parent_folder`. `content_type` is `DO` (the default) or `EN`, set on create only (`400` on a change). An enclave holds records like a domain but no folders (`400` for a domain or an enclave under it, or an enclave under the root). Roles inherited from above reach an enclave only as a container: anyone sees it (`view_folder`); only the root manages its groups and role assignments; only roles on the enclave reach its records. `?content_type__in=DO,EN` lists both |
 | Import kit questions | `/api/stored-libraries/upload/` | P1-3: a workbook may carry a **Questions** sheet: `requirement_ref_id`, `question_id`, `text`, `type` (`single`, `multiple`, `text`), `choice_id`, `choice_label`, `result`, `score`, one row per choice. Rows that share the requirement and question id make one question; its text and type come from its first row. A text question takes one row without choices. Checked by the same rules as YAML questions, each problem with its row. Templates carry the sheet, empty |
 
+## 3s. Operations (P2)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Readiness | `/api/health/ready/` (public) | P2-3: `200 {"status": "ok", "checks": {…}}` or `503` with `"status": "unavailable"`. Checks: `database`, `migrations` (none unapplied), `evidence_storage` (writable), and `worker` (a heartbeat in the last 180 s; left out when jobs run in-process). `/api/health/` stays the liveness check |
+| Metrics | `/api/health/metrics/` | P2-3: Prometheus text. Needs `Authorization: Bearer <METRICS_TOKEN>` (`401` otherwise). `404` while `METRICS_TOKEN` is unset. Gauges: `trioptix_build_info`, `trioptix_ready`, `trioptix_check{name}`, `trioptix_worker_heartbeat_age_seconds`, `trioptix_jobs_pending`, `trioptix_unapplied_migrations`, `trioptix_users_active`, `trioptix_webhook_deliveries{status}`, `trioptix_records{kind}`. No per-route request counts: they would be per gunicorn worker |
+| Request id | every response | P2-3: `X-Request-ID`. A caller's own id is kept when it matches `[A-Za-z0-9._-]{1,64}`, otherwise a new one is made. Every log line of the request carries it |
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.

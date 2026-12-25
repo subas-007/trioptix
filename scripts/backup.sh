@@ -9,6 +9,8 @@
 # there. COMPOSE overrides the compose command (default: docker compose, from the repository root).
 # A backup holds every record and file in clear: keep it as safe as the server itself.
 set -eu
+# Git Bash on Windows would rewrite in-container paths such as /app/db; keep them as written.
+export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
 COMPOSE=${COMPOSE:-docker compose}
 OUT=${1:-backups/$(date -u +%Y%m%dT%H%M%SZ)}

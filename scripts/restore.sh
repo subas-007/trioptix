@@ -9,6 +9,8 @@
 # 2. Stops the app services, restores the database into an empty one, and the files.
 # 3. Starts the stack, which runs any newer migrations.
 set -eu
+# Git Bash on Windows would rewrite in-container paths such as /app/db; keep them as written.
+export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
 COMPOSE=${COMPOSE:-docker compose}
 DIR=${1:?usage: scripts/restore.sh DIR [--yes]}

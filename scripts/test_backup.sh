@@ -3,6 +3,8 @@
 # (project triobackup: the database and the API only), never on the one on :8443. Also checks
 # that a damaged backup and one from a newer version are refused before anything changes.
 set -eu
+# Git Bash on Windows would rewrite in-container paths such as /app/db; keep them as written.
+export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
 [ -f .env ] || { echo "Run make env first: the stack reads .env." >&2; exit 1; }
 export COMPOSE="docker compose -p triobackup -f docker-compose.yml -f scripts/test_backup.compose.yml"
@@ -12,11 +14,13 @@ trap '$COMPOSE down -v >/dev/null 2>&1; rm -rf "$WORK"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
 counts() {
-  $COMPOSE exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -F" " -c "
-    select table_name, (xpath(''/row/c/text()'', query_to_xml(format(''select count(*) as c from public.%I'',
-      table_name), false, true, '''')))[1]::text
-    from information_schema.tables where table_schema = ''public'' and table_type = ''BASE TABLE''
-    order by 1"'
+  # The query goes in on stdin: inside sh -c '...' its own quotes would be lost.
+  $COMPOSE exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -At -F" "' <<'SQL'
+select table_name, (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from public.%I',
+  table_name), false, true, '')))[1]::text
+from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'
+order by 1;
+SQL
 }
 files() { $COMPOSE exec -T backend sh -c 'cd /app/db/attachments && find . -type f -exec sha256sum {} + | sort -k2'; }
 login() {
