@@ -24,6 +24,7 @@ MAX_CELL = 20_000
 MAX_UNZIPPED = 60 * 1024 * 1024  # an .xlsx is a zip: refuse one that inflates past this ("zip bomb")
 NAMESPACE = "custom"
 LIBRARY_SHEET, REQUIREMENTS_SHEET, GROUPS_SHEET, README_SHEET = "Library", "Requirements", "Groups", "Read me"
+QUESTIONS_SHEET = "Questions"
 LIBRARY_FIELDS = (
     "ref_id",
     "name",
@@ -47,6 +48,17 @@ COLUMNS = (
     "annotation",
 )
 GROUP_COLUMNS = ("ref_id", "name", "description", "default_selected")
+# P1-3: one row per choice; a text question takes one row with the choice columns empty.
+QUESTION_COLUMNS = (
+    "requirement_ref_id",
+    "question_id",
+    "text",
+    "type",
+    "choice_id",
+    "choice_label",
+    "result",
+    "score",
+)
 IMPORTANCE = {"mandatory", "recommended", "nice_to_have", "undefined"}
 YES, NO = {"yes", "y", "true", "1", "x"}, {"no", "n", "false", "0"}
 
@@ -98,6 +110,78 @@ def _table(sheet: Any, columns: tuple[str, ...], required: str) -> list[tuple[in
         if any(record.values()):
             table.append((number, record))
     return table
+
+
+def _questions(
+    sheet: Any, requirements: dict[str, bool]
+) -> tuple[dict[str, list[dict[str, Any]]], list[str]]:
+    """The Questions sheet as questions per requirement ref_id, checked like YAML questions.
+
+    `requirements`: every ref_id of the Requirements sheet, with whether it is assessable.
+    Rows sharing requirement_ref_id and question_id make one question; its text and type come
+    from its first row.
+    """
+    from core import questions as qa
+
+    errors: list[str] = []
+    drafts: dict[tuple[str, str], dict[str, Any]] = {}
+    for number, r in _table(sheet, QUESTION_COLUMNS, "question_id"):
+        where = f"{QUESTIONS_SHEET} row {number}"
+        ref, qid = r.get("requirement_ref_id", ""), r.get("question_id", "")
+        if not ref or not qid:
+            errors.append(f"{where}: requirement_ref_id and question_id are required.")
+            continue
+        if ref not in requirements:
+            errors.append(
+                f"{where}: requirement_ref_id {ref} is not a ref_id on the {REQUIREMENTS_SHEET} sheet."
+            )
+            continue
+        if not requirements[ref]:
+            errors.append(f"{where}: {ref} is a heading; questions go on requirements.")
+            continue
+        draft = drafts.get((ref, qid))
+        kind = r.get("type", "").lower()
+        if draft is None:
+            draft = drafts[(ref, qid)] = {"row": number, "id": qid, "text": r.get("text", ""), "type": kind}
+        else:
+            for name, value in (("text", r.get("text", "")), ("type", kind)):
+                if value and value != draft[name]:
+                    errors.append(
+                        f"{where}: question {qid} already has another {name} on row {draft['row']}; "
+                        f"leave it empty here or make them the same."
+                    )
+        has_choice = any(r.get(c) for c in ("choice_id", "choice_label", "result", "score"))
+        if not has_choice:
+            continue
+        choice: dict[str, Any] = {"id": r.get("choice_id", ""), "label": r.get("choice_label", "")}
+        result = r.get("result", "").lower().replace(" ", "_")
+        if result:
+            choice["result"] = result
+        score = r.get("score", "")
+        if score:
+            if not re.fullmatch(r"-?\d+", score):
+                errors.append(f"{where}: score must be a whole number.")
+            else:
+                choice["score"] = int(score)
+        draft.setdefault("choices", []).append(choice)
+
+    by_requirement: dict[str, list[dict[str, Any]]] = {}
+    for (ref, _qid), draft in drafts.items():
+        number = draft.pop("row")
+        taken = {q["id"] for q in by_requirement.get(ref, [])}
+        try:
+            clean = qa.validate_questions([draft], taken=taken)
+        except qa.QuestionError as exc:
+            for message in exc.messages:
+                errors.append(
+                    f"{QUESTIONS_SHEET} row {number}: question {draft['id']}: {message.split(': ', 1)[-1]}"
+                )
+            continue
+        by_requirement.setdefault(ref, []).extend(clean)
+    for ref, items in by_requirement.items():
+        if len(items) > qa.MAX_QUESTIONS:
+            errors.append(f"{QUESTIONS_SHEET}: {ref} has more than {qa.MAX_QUESTIONS} questions.")
+    return by_requirement, errors
 
 
 def _check_zip(raw: bytes) -> None:
@@ -207,6 +291,14 @@ def workbook_to_library(raw: bytes) -> dict[str, Any]:
             if r.get(name):
                 node[name] = r[name]
         nodes.append(node)
+    if QUESTIONS_SHEET in book.sheetnames:
+        asked, question_errors = _questions(
+            book[QUESTIONS_SHEET], {n["ref_id"]: n["assessable"] for n in nodes}
+        )
+        errors += question_errors
+        for node in nodes:
+            if node["ref_id"] in asked:
+                node["questions"] = asked[node["ref_id"]]
     if errors:
         raise LibraryError(errors)
 
@@ -481,7 +573,13 @@ README = (
     "Leave assessable empty and rows with rows under them become headings. importance is mandatory, "
     "recommended, nice_to_have or undefined. groups lists implementation groups from the Groups sheet.",
     "4. Keep the ref_id columns as text, so Excel does not turn 5.10 into 5.1.",
-    "5. Upload the workbook on the Libraries page, then load it. Every problem is listed with its row.",
+    "5. Questions sheet (optional): questions an auditor answers on a requirement. One row per choice; "
+    "rows with the same requirement_ref_id and question_id make one question, whose text and type come "
+    "from its first row. type is single (one choice), multiple (any number) or text (free text: one row, "
+    "no choices). A choice may carry a result (compliant, partially_compliant, non_compliant, "
+    "not_applicable) and a whole-number score; the requirement's result and score are then worked out "
+    "from the answers.",
+    "6. Upload the workbook on the Libraries page, then load it. Every problem is listed with its row.",
 )
 
 
@@ -544,7 +642,14 @@ def template_workbook(key: str) -> bytes:
     groups.append(list(GROUP_COLUMNS))
     for ref, name, default in template.groups:
         groups.append([ref, name, "", "yes" if default else "no"])
-    for sheet in (lib, req, groups):
+    questions = book.create_sheet(QUESTIONS_SHEET)
+    questions.append(list(QUESTION_COLUMNS))
+    for col, width in zip("ABCDEFGH", (18, 14, 50, 9, 12, 30, 20, 7), strict=True):
+        questions.column_dimensions[col].width = width
+    for row in questions.iter_rows(min_col=1, max_col=1):
+        for cell in row:
+            cell.number_format = "@"
+    for sheet in (lib, req, groups, questions):
         for cell in sheet[1]:
             cell.font = bold
     out = io.BytesIO()
