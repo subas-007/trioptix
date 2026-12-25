@@ -82,14 +82,21 @@ test('UAT-OPS-01 15-minute setup', async () => {
 test('UAT-OPS-02 Security headers', async () => {
 	method('API');
 	const out: string[] = [];
-	for (const path of ['/', '/api/health/']) {
+	for (const path of ['/', '/login', '/api/health/']) {
 		const res = await anon().then((c) => c.get(path, { maxRedirects: 0 }));
 		const h = res.headers();
 		expect(h['strict-transport-security'] ?? '').toContain('max-age=');
 		expect(h['x-content-type-options']).toBe('nosniff');
 		expect(h['referrer-policy']).toBe('same-origin');
 		expect(h['x-frame-options']).toBe('DENY');
-		expect(h['content-security-policy'] ?? '').not.toBe('');
+		const csp = h['content-security-policy'] ?? '';
+		expect(csp).not.toBe('');
+		// P3-3: no inline script runs unless SvelteKit put its nonce on it.
+		const scriptSrc = csp.split(';').find((d) => d.trim().startsWith('script-src')) ?? '';
+		expect(scriptSrc).toContain("'self'");
+		expect(scriptSrc).not.toContain('unsafe-inline');
+		expect(csp).toContain("object-src 'none'");
+		if (path === '/login') expect(scriptSrc).toMatch(/'nonce-[^']+'/);
 		out.push(
 			`${path} (${res.status()}): HSTS "${h['strict-transport-security']}", nosniff, Referrer-Policy ${h['referrer-policy']}, X-Frame-Options ${h['x-frame-options']}, CSP "${h['content-security-policy']?.slice(0, 80)}…"`
 		);

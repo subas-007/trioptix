@@ -27,6 +27,8 @@
 | 13 | [Release 2 plan](13-R2-Plan.md) | Scope and exit gate per R2 area (spec §1.4), in build order | Tech lead |
 | 14 | [Release 3 plan](14-R3-Plan.md) | Scope and exit gate per R3 area (spec §1.4), in build order | Tech lead |
 | 15 | [After release 3](15-Hardening-Plan.md) | Gaps, production readiness and security pass (P1–P3), in build order | Tech lead |
+| 16 | [Operations](16-Operations.md) | Going live, certificates, load balancer, backups, upgrades, monitoring | Operator |
+| 17 | [Security review](17-Security-Review.md) | Findings per area, with severity and the fix or accepted risk (P3-2) | Tech lead, security |
 | — | [UAT dry-run log](uat/uat-log.md) · [defects](uat/defects.md) | Automated run of 10 (`make uat`): per-case method, evidence, result; defects found and fixed | QA lead, product owner |
 | — | [ADRs](decisions/) | Decisions already taken where the Spec is silent | Tech lead |
 

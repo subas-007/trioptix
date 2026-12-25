@@ -98,9 +98,11 @@ the enclave itself, for example a sensitive investigation or an M&A project.
 - A recursive role assignment made on a domain or on the root doesn't reach the records inside
   the enclaves beneath it. This holds for every role, Administrator included.
 - Only a role assignment that names the enclave itself reaches its records.
-- An inherited role still reaches the enclave as a container: its name, description and place, and
-  the role assignments made on it. So an administrator can always grant access, and the grant is
-  then recorded in the audit log.
+- An inherited role still reaches the enclave as a container: its name, description and place.
+- As built (ADR-0009), stricter than first written: only a role inherited from the root reaches the
+  enclave's role assignments, user groups and folder settings. So only an administrator can grant
+  access to an enclave, every grant is recorded in the audit log, and a domain manager of the
+  parent cannot let themselves in.
 - This lives in `rbac._grants`, the one place grants are worked out. Lists, dashboards, metrics,
   feeds, the assistant and the MCP tools follow it with no change of their own.
 
@@ -227,14 +229,16 @@ The `jobs` volume holds only the queue and isn't needed. Caddy's certificates ar
   - the evidence volume can be written.
 
   It answers 503 with the failing check named, and no other detail.
-- **`/api/metrics/`** gives Prometheus text, only with `METRICS_TOKEN` as a bearer token, and is
-  off while that's empty:
-  - request counts and durations by route;
+- **`/api/health/metrics/`** gives Prometheus text, only with `METRICS_TOKEN` as a bearer token,
+  and is off while that's empty. (As built: not `/api/metrics/`, which is the release 3 metrics
+  API.)
   - queue length;
   - heartbeat age;
-  - counts of users, open assignments and overdue controls.
+  - readiness, unapplied migrations, active users, webhook deliveries by state, records by kind.
 
-  No personal data and no record names.
+  No personal data and no record names. As built, request counts and durations by route are left
+  out: the API runs in several worker processes, so in-process counters would each see a part.
+  Caddy's own metrics, or the load balancer's, measure requests better.
 - **Logs.** `LOG_FORMAT=json` gives one JSON object per line, for a log collector. Each line
   carries the request id, which is also returned in an `X-Request-ID` header.
 - The compose health checks use `/api/health/ready/` for the worker.

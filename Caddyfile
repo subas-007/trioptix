@@ -52,7 +52,9 @@
 	}
 
 	handle {
-		header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		# P3-3: pages carry SvelteKit's CSP with a nonce (vite.config.ts); this one, with no inline
+		# script allowed at all, goes only on a response that has none (`?`: set if absent).
+		header ?Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		reverse_proxy frontend:3000 {
 			header_up X-Forwarded-For {client_ip}
 		}

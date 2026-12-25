@@ -3,7 +3,10 @@
 The request always runs from the Trioptix server, never from the browser. Guards:
 - only http(s); the host must not resolve to loopback, link-local, private or reserved addresses
   unless INTEGRATIONS_ALLOW_PRIVATE_NETWORKS is on (and cloud metadata addresses are never allowed);
-- the address actually connected to is checked again after the response (DNS rebinding);
+- P3-3: the connection itself is made only to an address the guard allows, resolved and checked
+  at connect time (guarded_transport), so a name that changes its answer between the check and the
+  request (DNS rebinding) cannot reach an internal address, not even with a blind request;
+- the address actually connected to is checked again after the response;
 - no redirects are followed; a timeout and a response size cap apply.
 """
 
@@ -19,6 +22,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import urlsplit
 
+import httpcore
 import httpx
 from django.conf import settings
 
@@ -64,7 +68,9 @@ class Blocked(Exception):
 def _ip_allowed(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     if ip in METADATA:
         return False
-    public = not (
+    # is_global also leaves out shared address space (100.64.0.0/10, carrier-grade NAT), which
+    # is_private does not cover.
+    public = ip.is_global and not (
         ip.is_private
         or ip.is_loopback
         or ip.is_link_local
@@ -73,6 +79,44 @@ def _ip_allowed(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
         or ip.is_unspecified
     )
     return public or bool(settings.INTEGRATIONS_ALLOW_PRIVATE_NETWORKS)
+
+
+class _GuardedBackend(httpcore.SyncBackend):
+    """Resolves the host when connecting, refuses if any address is internal, connects to a checked one."""
+
+    def connect_tcp(
+        self,
+        host: str,
+        port: int,
+        timeout: float | None = None,
+        local_address: str | None = None,
+        socket_options: Any = None,
+    ) -> httpcore.NetworkStream:
+        try:
+            infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        except socket.gaierror as exc:
+            raise httpcore.ConnectError(str(exc)) from exc
+        addresses = list(dict.fromkeys(info[4][0] for info in infos))
+        if not addresses or not all(_ip_allowed(ipaddress.ip_address(a)) for a in addresses):
+            raise httpcore.ConnectError(f"{host} resolves to an internal address: not connected.")
+        last: Exception | None = None
+        for address in addresses:
+            try:
+                return super().connect_tcp(address, port, timeout, local_address, socket_options)
+            except httpcore.ConnectError as exc:
+                last = exc
+        raise last or httpcore.ConnectError(f"{host} could not be reached.")
+
+
+def guarded_transport(verify: bool = True) -> httpx.HTTPTransport:
+    """The transport every outbound request uses (hub, webhooks, tickets, single sign-on).
+
+    No proxy from the environment: a proxy would make the connect-time check meaningless.
+    TLS still checks the certificate against the host name, not the address.
+    """
+    transport = httpx.HTTPTransport(verify=verify, trust_env=False)
+    transport._pool._network_backend = _GuardedBackend()  # type: ignore[attr-defined]
+    return transport
 
 
 def check_url(url: str) -> str:
@@ -145,7 +189,7 @@ def _client(conn: Connection, transport: httpx.BaseTransport | None) -> httpx.Cl
         verify=conn.verify_tls,
         timeout=httpx.Timeout(settings.INTEGRATIONS_TIMEOUT_SECONDS),
         follow_redirects=False,
-        transport=transport,
+        transport=transport or guarded_transport(conn.verify_tls),
     )
 
 
