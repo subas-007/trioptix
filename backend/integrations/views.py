@@ -232,7 +232,7 @@ class ConnectionSerializer(serializers.ModelSerializer):
         return value
 
     def validate_target_folder(self, folder: Folder) -> Folder:
-        if folder.content_type != Folder.ContentType.DOMAIN:
+        if not folder.holds_records:
             raise ValidationError("Imported records go into a domain.")
         return folder
 

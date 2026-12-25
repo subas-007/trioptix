@@ -88,7 +88,7 @@ class AppliedControlSerializer(BaseModelSerializer):
         return controls.is_overdue(obj.eta, obj.status)
 
     def validate_folder(self, folder: Folder) -> Folder:
-        if folder.content_type != Folder.ContentType.DOMAIN:
+        if not folder.holds_records:
             raise ValidationError("An applied control must belong to a domain.")
         return folder
 

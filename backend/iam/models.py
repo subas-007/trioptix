@@ -20,7 +20,11 @@ if TYPE_CHECKING:
 
 
 class Folder(AbstractBaseModel, NameDescriptionMixin):
-    """Root (GL) or domain (DO). A folder's IAM folder is itself (see rbac.get_iam_folder)."""
+    """Root (GL), domain (DO) or enclave (EN). A folder's IAM folder is itself (rbac.get_iam_folder).
+
+    An enclave (P1-2) sits in a domain and holds records like one, but contains no folders, and
+    roles inherited from above do not reach its records (iam.rbac).
+    """
 
     class ContentType(models.TextChoices):
         ROOT = "GL", "Global"
@@ -60,6 +64,15 @@ class Folder(AbstractBaseModel, NameDescriptionMixin):
     @property
     def is_root(self) -> bool:
         return self.content_type == self.ContentType.ROOT
+
+    @property
+    def is_enclave(self) -> bool:
+        return self.content_type == self.ContentType.ENCLAVE
+
+    @property
+    def holds_records(self) -> bool:
+        """Domains and enclaves hold records; the root holds only global objects (P1-2)."""
+        return self.content_type in (self.ContentType.DOMAIN, self.ContentType.ENCLAVE)
 
     def get_ancestors(self) -> models.QuerySet[Folder]:
         return Folder.objects.filter(ancestor_links__descendant=self, ancestor_links__depth__gt=0)

@@ -31,8 +31,18 @@ def managed_permissions() -> Any:
 # --- Folders ---------------------------------------------------------------------------
 
 
+ENCLAVE_IN_DOMAIN = "An enclave sits inside a domain."
+NOTHING_IN_ENCLAVE = "An enclave contains no domains or enclaves."
+TYPE_FIXED = "A folder's type is set when it is created."
+
+
 class FolderSerializer(BaseModelSerializer):
     parent_folder = ScopedRelatedField(model=Folder, required=False, allow_null=False)
+    content_type = serializers.ChoiceField(
+        choices=[Folder.ContentType.DOMAIN, Folder.ContentType.ENCLAVE],
+        required=False,
+        help_text="DO (domain, the default) or EN (enclave, P1-2). Set on create only.",
+    )
 
     class Meta:
         model = Folder
@@ -46,7 +56,7 @@ class FolderSerializer(BaseModelSerializer):
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("content_type", "builtin", "created_at", "updated_at")
+        read_only_fields = ("builtin", "created_at", "updated_at")
         validators: ClassVar[list[Any]] = []  # sibling-name uniqueness is checked in validate()
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
@@ -57,6 +67,19 @@ class FolderSerializer(BaseModelSerializer):
         name = attrs.get("name", getattr(self.instance, "name", None))
         if self.instance is not None and self.instance.is_root and "parent_folder" in attrs:
             raise ValidationError({"parent_folder": ["The root folder cannot be moved."]})
+        # P1-2: the type is set once; an enclave's parent is a domain; nothing goes under an enclave.
+        if self.instance is None:
+            kind = attrs.setdefault("content_type", Folder.ContentType.DOMAIN)
+        else:
+            kind = self.instance.content_type
+            if attrs.pop("content_type", kind) != kind:
+                raise ValidationError({"content_type": [TYPE_FIXED]})
+        if parent is not None and parent.is_enclave:
+            raise ValidationError({"parent_folder": [NOTHING_IN_ENCLAVE]})
+        if kind == Folder.ContentType.ENCLAVE and (
+            parent is None or parent.content_type != Folder.ContentType.DOMAIN
+        ):
+            raise ValidationError({"parent_folder": [ENCLAVE_IN_DOMAIN]})
         if parent is not None and name:
             # Case-insensitive, like control and asset names: "Finance" and "finance" side by side confuse.
             clash = Folder.objects.filter(parent_folder=parent, name__iexact=name)
@@ -79,7 +102,7 @@ class FolderSerializer(BaseModelSerializer):
 class FolderViewSet(BaseModelViewSet):
     model = Folder
     serializer_class = FolderSerializer
-    filterset_fields: ClassVar = ["content_type", "parent_folder"]
+    filterset_fields: ClassVar = {"content_type": ["exact", "in"], "parent_folder": ["exact"]}
     search_fields: ClassVar = ["name", "description"]
     ordering_fields: ClassVar = ["name", "created_at"]
     ordering: ClassVar = ["name"]
@@ -90,7 +113,7 @@ class FolderViewSet(BaseModelViewSet):
         return parent
 
     def save_new(self, serializer: Any) -> None:
-        serializer.save(content_type=Folder.ContentType.DOMAIN)
+        serializer.save()  # content_type: validated, DO unless EN was asked for
 
     def perform_update(self, serializer: Any) -> None:
         instance: Folder = serializer.instance

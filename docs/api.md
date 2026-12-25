@@ -497,6 +497,7 @@ broker for checks by hand.
 | Resource | Path | Notes |
 |---|---|---|
 | Risk assessment reviews | `/api/risk-assessment-reviews/` | P1-1: as audit reviews (3g). Read-only list (`?risk_assessment=`). Setting a risk assessment to `in_review` gives each reviewer a review in `submitted`. `POST /<id>/validate/` and `/request-changes/` take `{"observation"}` (required to request changes). Only that reviewer may call them (`403`), once (`409`). These make live reviews `deprecated`: an edit to the risk assessment beyond its status, and any change to its scenarios (create, edit, delete, the FAIR analysis, a control created from a scenario). With reviewers named, `status: done` is refused (`400`) until each has validated. Events: `risk_assessment.review_requested`, `risk_assessment.review_decided` |
+| Enclaves | `/api/folders/` | P1-2 ([ADR-0009](decisions/0009-enclaves.md)): `POST` with `"content_type": "EN"` and a domain as `parent_folder`. `content_type` is `DO` (the default) or `EN`, set on create only (`400` on a change). An enclave holds records like a domain but no folders (`400` for a domain or an enclave under it, or an enclave under the root). Roles inherited from above reach an enclave only as a container: anyone sees it (`view_folder`); only the root manages its groups and role assignments; only roles on the enclave reach its records. `?content_type__in=DO,EN` lists both |
 
 ## 4. List conventions (FR-PLT-06…08)
 

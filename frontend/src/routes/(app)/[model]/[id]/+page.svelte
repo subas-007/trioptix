@@ -156,6 +156,9 @@
 			{/if}
 		{/snippet}
 
+		{#if def.notice?.(data.obj)}
+			<p role="status" class="card px-4 py-3 text-sm text-text-muted">{def.notice(data.obj)}</p>
+		{/if}
 		{#if form?.actionError}
 			<ErrorBanner messages={form.actionError} />
 		{/if}

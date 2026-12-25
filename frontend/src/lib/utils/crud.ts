@@ -190,6 +190,8 @@ export interface ModelDef {
 	tickets?: 'applied_control' | 'finding' | 'incident';
 	/** Query values every list call carries and every create sends (policies: category=policy). */
 	fixed?: Record<string, string>;
+	/** P1-2: a line under the heading that explains the object (an enclave says who sees its records). */
+	notice?: (obj: Record<string, unknown>) => string | null;
 	/** Set once a form definition is applied (formSchema.applySchema): `<module>:<version>`. */
 	schemaVersion?: string;
 }
@@ -599,6 +601,12 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		nameField: 'name',
 		columns: [
 			{ field: 'name', label: () => m.f_name(), sort: 'name' },
+			{
+				field: 'content_type',
+				label: () => m.f_content_type(),
+				kind: 'choice',
+				choices: 'folders/content_type'
+			},
 			{ field: 'description', label: () => m.f_description() },
 			{ field: 'parent_folder', label: () => m.f_parent_folder(), kind: 'fk' },
 			created
@@ -620,13 +628,25 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		fields: [
 			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
 			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
-			{ name: 'parent_folder', label: () => m.f_parent_folder(), kind: 'fk', target: 'folders' }
+			{ name: 'parent_folder', label: () => m.f_parent_folder(), kind: 'fk', target: 'folders' },
+			{
+				name: 'content_type',
+				label: () => m.f_content_type(),
+				kind: 'select',
+				createOnly: true,
+				options: [
+					{ value: 'DO', label: m.folder_type_domain() },
+					{ value: 'EN', label: m.folder_type_enclave() }
+				],
+				hint: () => m.folder_type_hint()
+			}
 		],
 		filters: [],
 		search: true,
 		defaultOrdering: 'name',
 		confirmByName: true,
-		builtinReadOnly: true
+		builtinReadOnly: true,
+		notice: (obj) => (obj.content_type === 'EN' ? m.folder_enclave_notice() : null)
 	},
 	perimeters: {
 		urlModel: 'perimeters',

@@ -83,7 +83,7 @@ class EvidenceSerializer(BaseModelSerializer):
         }
 
     def validate_folder(self, folder: Folder) -> Folder:
-        if folder.content_type != Folder.ContentType.DOMAIN:
+        if not folder.holds_records:
             raise ValidationError("An evidence must belong to a domain.")
         return folder
 

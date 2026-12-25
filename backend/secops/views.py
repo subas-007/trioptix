@@ -25,7 +25,7 @@ class _DomainNamed(BaseModelSerializer):
     name_taken: ClassVar[str] = "An object with this name already exists in this domain."
 
     def validate_folder(self, folder: Folder) -> Folder:
-        if folder.content_type != Folder.ContentType.DOMAIN:
+        if not folder.holds_records:
             raise ValidationError(DOMAIN_ONLY)
         return folder
 

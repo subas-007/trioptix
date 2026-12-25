@@ -2082,5 +2082,9 @@
 	"ai_remove_key": "Remove the key",
 	"rv_empty_risk": "Reviews start when the risk assessment is set to In review.",
 	"rv_validate_risk": "Validate risk assessment",
-	"rv_validate_body_risk": "Your validation counts until the risk assessment or its scenarios are edited again."
+	"rv_validate_body_risk": "Your validation counts until the risk assessment or its scenarios are edited again.",
+	"folder_type_domain": "Domain",
+	"folder_type_enclave": "Enclave",
+	"folder_type_hint": "Leave empty for a domain. An enclave sits inside a domain: only people given a role on the enclave itself see its records. Only an administrator can give that role.",
+	"folder_enclave_notice": "This is an enclave. Roles in the domains above it don't reach its records: only people given a role on this enclave see them. Only an administrator can manage who has a role here."
 }
