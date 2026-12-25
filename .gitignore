@@ -33,3 +33,5 @@ frontend/playwright-report/
 .idea/
 .DS_Store
 Thumbs.db
+backups/
+certs/

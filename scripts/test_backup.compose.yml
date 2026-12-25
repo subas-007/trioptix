@@ -1,0 +1,12 @@
+# P2-1: the backup round-trip test's own stack (project triobackup): the database and the API only.
+# The other services sit in a profile nobody turns on, so nothing here takes a port.
+services:
+  backend:
+    environment:
+      DEMO_DATA_ENABLED: "True"
+      DEMO_PASSWORD: Backup-Test-Pass-2026
+      ADMIN_EMAIL: backup-admin@backup.test
+      ADMIN_PASSWORD: Backup-Admin-Pass-2026
+  huey: { profiles: [off] }
+  frontend: { profiles: [off] }
+  caddy: { profiles: [off] }

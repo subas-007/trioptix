@@ -3,7 +3,7 @@ SHELL := /bin/sh
 COMPOSE := COMPOSE_BAKE=false docker compose
 DEV_ENV := DJANGO_DEBUG=True DB_HOST=localhost DB_PORT=5432
 
-.PHONY: env setup db migrate seed dev test test-backend test-frontend e2e uat up down logs schema lint
+.PHONY: env setup db migrate seed dev test test-backend test-frontend e2e uat up down logs schema lint backup restore test-backup
 # The UAT dry run's own stack (project triouat, https://localhost:9443): never the one on :8443.
 UAT_COMPOSE := $(COMPOSE) -p triouat -f docker-compose.yml -f frontend/uat/compose.uat.yml
 
@@ -61,6 +61,16 @@ down:
 
 logs:
 	$(COMPOSE) logs -f --tail=100
+
+backup:  ## P2-1: database, evidence files and manifest of the running stack, in backups/<UTC time>/
+	sh scripts/backup.sh $(DIR)
+
+restore:  ## P2-1: REPLACES the stack's data with BACKUP=backups/<dir> (asks first; checks it first)
+	@[ -n "$(BACKUP)" ] || { echo "usage: make restore BACKUP=backups/<dir>"; exit 1; }
+	sh scripts/restore.sh $(BACKUP)
+
+test-backup:  ## P2-1: back up, wipe, restore and compare, on a separate stack (project triobackup)
+	sh scripts/test_backup.sh
 
 schema:  ## export OpenAPI to docs/openapi.yaml
 	cd backend && $(DEV_ENV) DJANGO_SECRET_KEY=schema-only uv run python manage.py spectacular --validate --fail-on-warn --file ../docs/openapi.yaml

@@ -143,6 +143,19 @@ jobs:
       - name: build images
         run: docker build -t trioptix-backend backend && docker build -t trioptix-frontend frontend
 
+  # P2-1: back up, wipe, restore and compare, on its own stack (scripts/test_backup.sh).
+  backup:
+    needs: [images]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: environment (CI-only secrets)
+        run: |
+          sed -e "s/^DJANGO_SECRET_KEY=.*/DJANGO_SECRET_KEY=$(openssl rand -hex 32)/" \
+              -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env.example > .env
+      - name: backup round trip
+        run: sh scripts/test_backup.sh
+
   # Spec §14: E2E flows 1-6 and the a11y suite against the compose stack, demo data on, test clock on.
   e2e:
     needs: [images]
