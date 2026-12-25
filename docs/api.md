@@ -492,6 +492,12 @@ is not retried. Settings: `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`, `KA
 `KAFKA_PASSWORD`, `KAFKA_TIMEOUT_SECONDS`. `docker compose --profile kafka up -d` starts a local
 broker for checks by hand.
 
+## 3r. After release 3 (P1)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Risk assessment reviews | `/api/risk-assessment-reviews/` | P1-1: as audit reviews (3g). Read-only list (`?risk_assessment=`). Setting a risk assessment to `in_review` gives each reviewer a review in `submitted`. `POST /<id>/validate/` and `/request-changes/` take `{"observation"}` (required to request changes). Only that reviewer may call them (`403`), once (`409`). These make live reviews `deprecated`: an edit to the risk assessment beyond its status, and any change to its scenarios (create, edit, delete, the FAIR analysis, a control created from a scenario). With reviewers named, `status: done` is refused (`400`) until each has validated. Events: `risk_assessment.review_requested`, `risk_assessment.review_decided` |
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.

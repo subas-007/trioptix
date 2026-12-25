@@ -17,7 +17,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from core import fair, risk
+from core import fair, reviews, risk
 from core.api import BaseModelSerializer, BaseModelViewSet, Conflict, ScopedRelatedField, csv_rows
 from core.compliance_views import DUE_DATE_PAST
 from core.control_views import AppliedControlSerializer, GapControlSerializer, create_gap_control
@@ -108,6 +108,14 @@ class RiskAssessmentSerializer(BaseModelSerializer):
             if not 0 <= attrs["risk_tolerance"] < n_levels:
                 raise ValidationError({"risk_tolerance": [risk.tolerance_out_of_range(n_levels)]})
 
+        # P1-1 (Spec §6.9): with reviewers named, done waits for every validation (never forced).
+        status = attrs.get("status")
+        if instance is not None and status == RiskAssessment.Status.DONE and instance.status != status:
+            named = attrs["reviewers"] if "reviewers" in attrs else list(instance.reviewers.all())
+            waiting = reviews.waiting_for(instance, named, voided=bool(set(attrs) - {"status"}))
+            if waiting:
+                raise ValidationError({"status": [reviews.waiting_message(waiting, "risk assessment")]})
+
         name = attrs.get("name", getattr(instance, "name", ""))
         version = attrs.get("version", getattr(instance, "version", "1.0"))
         clash = RiskAssessment.objects.filter(perimeter=perimeter, name=name, version=version)
@@ -182,8 +190,15 @@ class RiskAssessmentViewSet(BaseModelViewSet):
         serializer.instance = self.get_queryset().get(pk=assessment.pk)
 
     def perform_update(self, serializer: Any) -> None:
+        status_before = serializer.instance.status
+        # P1-1: an edit beyond the status makes the reviews out of date.
+        if set(serializer.validated_data) - {"status"}:
+            reviews.deprecate(serializer.instance)
         super().perform_update(serializer)
-        risk.sync_folder(serializer.instance)
+        assessment = serializer.instance
+        if assessment.status == RiskAssessment.Status.IN_REVIEW and status_before != assessment.status:
+            reviews.request_reviews(assessment)
+        risk.sync_folder(assessment)
 
     def _set_lock(self, locked: bool) -> Response:
         assessment = self.get_object()
@@ -582,11 +597,17 @@ class RiskScenarioViewSet(BaseModelViewSet):
 
     def save_new(self, serializer: Any) -> None:
         scenario = create_with_ref(RiskScenario, dict(serializer.validated_data))
+        reviews.deprecate(scenario.risk_assessment)  # P1-1: a scenario change is an assessment change
         serializer.instance = self.get_queryset().get(pk=scenario.pk)
 
     def perform_update(self, serializer: Any) -> None:
+        reviews.deprecate(serializer.instance.risk_assessment)  # its assessment is fixed (immutable)
         super().perform_update(serializer)
         serializer.instance = self.get_queryset().get(pk=serializer.instance.pk)
+
+    def perform_destroy(self, instance: Any) -> None:
+        reviews.deprecate(instance.risk_assessment)
+        super().perform_destroy(instance)
 
     @extend_schema(
         methods=["PUT"],
@@ -605,9 +626,11 @@ class RiskScenarioViewSet(BaseModelViewSet):
         scenario = self.get_object()
         if request.method == "DELETE":
             RiskScenario.objects.filter(pk=scenario.pk).update(fair=None, updated_at=timezone.now())
+            reviews.deprecate(scenario.risk_assessment)
             return Response(status=204)
         serializer = FairInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        reviews.deprecate(scenario.risk_assessment)
         currency = str(GlobalSettings.load().value.get("currency") or "")
         scenario.fair = fair.analyse(scenario.pk, serializer.validated_data, currency)
         scenario.save(update_fields=["fair", "updated_at"])
@@ -622,4 +645,7 @@ class RiskScenarioViewSet(BaseModelViewSet):
     def create_applied_control(self, request: Request, pk: str | None = None) -> Response:
         """FR-RSK-06 / §7.10: the same action as for requirements, linked to `applied_controls`."""
         scenario = self.get_object()
-        return create_gap_control(self, request, scenario, scenario.applied_controls, scenario.folder)
+        response = create_gap_control(self, request, scenario, scenario.applied_controls, scenario.folder)
+        if response.status_code < 300:
+            reviews.deprecate(scenario.risk_assessment)
+        return response

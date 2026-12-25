@@ -10,6 +10,8 @@
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
 	import InlineDrawer from '#lib/components/InlineDrawer.svelte';
 	import ModelForm from '#lib/components/ModelForm.svelte';
+	import AssessmentReviews from '#lib/components/reviews/AssessmentReviews.svelte';
+	import ReviewVerdict from '#lib/components/reviews/ReviewVerdict.svelte';
 	import { drawers, toggleDrawer } from '#lib/utils/drawers.svelte.ts';
 	import RiskHeatmap from '#lib/components/RiskHeatmap.svelte';
 	import RiskLevelChip from '#lib/components/RiskLevelChip.svelte';
@@ -18,7 +20,7 @@
 	import { formatMoney } from '#lib/utils/fair.ts';
 	import { formatValue } from '#lib/utils/format.ts';
 	import type { RiskLevel } from '#lib/utils/risk.ts';
-	import type { ApiObject } from '#lib/types.ts';
+	import type { ApiObject, Ref } from '#lib/types.ts';
 
 	/**
 	 * Risk assessment (Spec §11.3 item 6): summary and actions, current and residual heatmaps whose
@@ -71,6 +73,13 @@
 {#key data.obj.id}
 	<DetailView urlModel="risk-assessments" obj={data.obj} choices={data.choices} schema={data.schema}>
 		{#snippet actions()}
+			{#if data.myReview}
+				<ReviewVerdict
+					reviewId={data.myReview.id}
+					validateLabel={m.rv_validate_risk()}
+					validateBody={m.rv_validate_body_risk()}
+				/>
+			{/if}
 			<a class="btn-secondary" href="/fe-api/risk-assessments/{data.obj.id}/export/csv/" download>
 				{m.export_csv()}
 			</a>
@@ -164,6 +173,14 @@
 				</div>
 			</section>
 		{/if}
+
+		<AssessmentReviews
+			reviews={data.reviews}
+			failed={data.reviewsFailed}
+			states={data.reviewStates}
+			hasReviewers={Boolean((data.obj.reviewers as Ref[] | undefined)?.length)}
+			emptyBody={m.rv_empty_risk()}
+		/>
 
 		<section aria-labelledby="scenarios-heading" class="card min-w-0">
 			<h2 id="scenarios-heading" class="border-b border-border px-4 py-3 text-base font-semibold text-text">

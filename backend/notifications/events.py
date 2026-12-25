@@ -26,6 +26,8 @@ EVENTS: dict[str, str] = {
     "risk_acceptance.submitted": "Risk acceptance submitted",
     "audit.review_requested": "Audit ready for review",
     "audit.review_decided": "Audit review decided",
+    "risk_assessment.review_requested": "Risk assessment ready for review",
+    "risk_assessment.review_decided": "Risk assessment review decided",
     "risk_acceptance.accepted": "Risk acceptance accepted",
     "risk_acceptance.rejected": "Risk acceptance rejected",
     "evidence.request_uploaded": "Evidence received through a request link",

@@ -180,6 +180,7 @@ SPECTACULAR_SETTINGS = {
         "AssignmentStatusEnum": "core.models.RequirementAssignment.Status",
         "VulnerabilityStatusEnum": "core.models.Vulnerability.Status",
         "AssessmentStatusEnum": "core.models.ComplianceAssessment.Status",
+        "AssessmentReviewStateEnum": "core.models.ComplianceAssessmentReview.State",
         "VendorCategoryEnum": "vendors.models.Vendor.Category",
         "ControlCategoryEnum": "library.models.ReferenceControl.Category",
         "IncidentSeverityEnum": "governance.models.Incident.Severity",

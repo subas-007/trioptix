@@ -25,7 +25,7 @@ from core.evidence_requests import (
     EvidenceRequestViewSet,
 )
 from core.evidence_views import EvidenceRevisionViewSet, EvidenceViewSet
-from core.reviews import ComplianceAssessmentReviewViewSet
+from core.reviews import ComplianceAssessmentReviewViewSet, RiskAssessmentReviewViewSet
 from core.risk_views import RiskAssessmentViewSet, RiskScenarioViewSet
 from core.views import (
     CHOICE_FIELDS,
@@ -138,6 +138,7 @@ router.register(
     ComplianceAssessmentReviewViewSet,
     basename="compliance-assessment-reviews",
 )
+router.register("risk-assessment-reviews", RiskAssessmentReviewViewSet, basename="risk-assessment-reviews")
 router.register("evidence-revisions", EvidenceRevisionViewSet, basename="evidence-revisions")
 router.register("evidence-requests", EvidenceRequestViewSet, basename="evidence-requests")
 router.register("questionnaires", QuestionnaireViewSet, basename="questionnaires")

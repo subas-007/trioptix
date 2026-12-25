@@ -2,6 +2,7 @@ import { error, fail, type RequestEvent } from '@sveltejs/kit';
 import { m } from '#lib/paraglide/messages.js';
 import { api, readJson, splitErrors } from '#lib/server/backend.ts';
 import { deleteAction, getJson, loadChoices, loadFormSchema } from '#lib/server/crud.ts';
+import { loadReviews, reviewAction } from '#lib/server/reviews.ts';
 import { getModel } from '#lib/utils/crud.ts';
 import type { ApiErrors, ApiObject, Choice, Page } from '#lib/types.ts';
 import { sections, type AuditTreeNode } from '#lib/utils/tree.ts';
@@ -36,33 +37,16 @@ async function choices(event: RequestEvent, path: string): Promise<Choice[]> {
 export const load: PageServerLoad = async (event) => {
 	const id = event.params.id;
 	if (!UUID.test(id)) error(404, m.error_404_title());
-	const [obj, metricsRes, treeRes, auditChoices, results, statuses, schema, reviewsRes, reviewStates] =
-		await Promise.all([
-			getJson<ApiObject>(event, `/compliance-assessments/${id}/`),
-			api(event, `/compliance-assessments/${id}/metrics/`),
-			api(event, `/compliance-assessments/${id}/tree/`),
-			loadChoices(event, def),
-			choices(event, 'requirement-assessments/result'),
-			choices(event, 'requirement-assessments/status'),
-			loadFormSchema(event, 'compliance-assessments'),
-			api(event, `/compliance-assessment-reviews/?compliance_assessment=${id}&limit=100`),
-			choices(event, 'compliance-assessment-reviews/state')
-		]);
-	// R2-4: the reviewers' verdicts, newest first; each says what its user may do with it.
-	const reviewsPage = reviewsRes.ok ? await readJson<Page<ApiObject>>(reviewsRes) : null;
-	const mine = (reviewsPage?.results ?? []).filter(
-		(r) => (r.reviewer as { id: string } | null)?.id === event.locals.user?.id
-	);
-	const myReview = await Promise.all(
-		mine.map((r) => getJson<ApiObject>(event, `/compliance-assessment-reviews/${String(r.id)}/`))
-	).then(
-		(list) =>
-			list.find(
-				(r) =>
-					(((r.permissions as Record<string, unknown> | undefined)?.actions as string[] | undefined) ?? [])
-						.length
-			) ?? null
-	);
+	const [obj, metricsRes, treeRes, auditChoices, results, statuses, schema, reviews] = await Promise.all([
+		getJson<ApiObject>(event, `/compliance-assessments/${id}/`),
+		api(event, `/compliance-assessments/${id}/metrics/`),
+		api(event, `/compliance-assessments/${id}/tree/`),
+		loadChoices(event, def),
+		choices(event, 'requirement-assessments/result'),
+		choices(event, 'requirement-assessments/status'),
+		loadFormSchema(event, 'compliance-assessments'),
+		loadReviews(event, 'compliance-assessment-reviews', 'compliance_assessment', id)
+	]);
 	const frameworkId = (obj.framework as { id: string }).id;
 	const framework = await getJson<ApiObject>(event, `/frameworks/${frameworkId}/`);
 	const tree = treeRes.ok ? await readJson<{ children: AuditTreeNode[] }>(treeRes) : null;
@@ -86,10 +70,7 @@ export const load: PageServerLoad = async (event) => {
 		groups: (framework.implementation_groups_definition as { ref_id: string; name: string }[] | null) ?? [],
 		results,
 		statuses,
-		reviews: reviewsPage?.results ?? [],
-		reviewsFailed: !reviewsRes.ok,
-		reviewStates,
-		myReview: myReview ? { id: String(myReview.id) } : null,
+		...reviews,
 		canAssess,
 		inferSources: sourcesRes?.ok ? ((await readJson<InferSource[]>(sourcesRes)) ?? []) : [],
 		canViewAssignments: (event.locals.user?.permissions?.view_requirementassignment ?? []).includes(folderId),
@@ -167,26 +148,7 @@ export const actions: Actions = {
 		if (!/^[0-9a-f-]{36}$/i.test(id)) return fail(400, { actionError: m.non_field_error() });
 		return send(event, `/audit-shares/${id}/revoke/`, 'POST');
 	},
-	review: async (event) => {
-		const data = await event.request.formData();
-		const id = String(data.get('id') ?? '');
-		const verdict = String(data.get('verdict') ?? '');
-		if (!UUID.test(id) || !['validate', 'request-changes'].includes(verdict)) {
-			return fail(400, { actionError: m.non_field_error() });
-		}
-		const observation = String(data.get('observation') ?? '').trim();
-		if (verdict === 'request-changes' && !observation) {
-			return fail(400, { reviewError: m.rv_note_required() });
-		}
-		const res = await api(event, `/compliance-assessment-reviews/${id}/${verdict}/`, {
-			method: 'POST',
-			json: { observation }
-		});
-		if (res.ok) return { reviewed: true };
-		return fail(res.status >= 500 ? 502 : res.status, {
-			reviewError: message(await readJson<ApiErrors>(res))
-		});
-	},
+	review: (event) => reviewAction(event, 'compliance-assessment-reviews'),
 	infer: async (event) => {
 		const data = await event.request.formData();
 		const source = String(data.get('source') ?? '');

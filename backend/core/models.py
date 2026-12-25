@@ -623,6 +623,35 @@ class RiskAssessment(AbstractBaseModel, FolderMixin, NameDescriptionMixin, Custo
         ]
 
 
+class RiskAssessmentReview(AbstractBaseModel, FolderMixin):
+    """P1-1 (Spec §6.9): one reviewer's verdict on a risk assessment. Editing it deprecates it."""
+
+    IAM_SCOPE_FIELD: ClassVar[str] = "risk_assessment"
+
+    State = ComplianceAssessmentReview.State
+    LIVE: ClassVar[tuple[str, ...]] = ComplianceAssessmentReview.LIVE
+
+    risk_assessment = models.ForeignKey(RiskAssessment, on_delete=models.CASCADE, related_name="reviews")
+    reviewer = models.ForeignKey("iam.User", on_delete=models.CASCADE, related_name="+")
+    state = models.CharField(max_length=20, choices=State.choices, default=State.CREATED)
+    observation = models.TextField(blank=True, default="")
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering: ClassVar = ["-created_at"]
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                "risk_assessment",
+                "reviewer",
+                condition=~Q(state="deprecated"),
+                name="core_risk_review_one_live_per_reviewer",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.risk_assessment} — {self.reviewer}"
+
+
 class RiskScenario(AbstractBaseModel, FolderMixin, NameDescriptionMixin, CustomFieldsMixin):
     """One risk: what could happen to which assets, and its levels before and after controls."""
 

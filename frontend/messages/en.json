@@ -161,8 +161,13 @@
 	"detail_fields": "Details",
 	"detail_empty_fields": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} empty field",
 				"countPlural=*": "{count} empty fields"
@@ -308,8 +313,13 @@
 	"metric_score": "Score",
 	"metric_distribution": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Results of {count} requirement",
 				"countPlural=*": "Results of {count} requirements"
@@ -512,8 +522,13 @@
 	"ra_heatmap_caption": "{stage}: scenarios per probability and impact. Select a cell to list its scenarios.",
 	"ra_unrated": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} scenario is not rated yet.",
 				"countPlural=*": "{count} scenarios are not rated yet."
@@ -591,8 +606,13 @@
 	"fc_export": "Export JSON",
 	"fc_fields": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} field",
 				"countPlural=*": "{count} fields"
@@ -852,8 +872,13 @@
 	"ih_only_matches": "Matching lines only",
 	"ih_matches": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} matching line",
 				"countPlural=*": "{count} matching lines"
@@ -862,8 +887,13 @@
 	],
 	"ih_lines": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} line",
 				"countPlural=*": "{count} lines"
@@ -879,8 +909,13 @@
 	"ih_automap": "Auto-map",
 	"ih_automapped": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "{count} field mapped by name.",
 				"countPlural=*": "{count} fields mapped by name."
@@ -903,8 +938,13 @@
 	"ih_match_on_hint": "A record whose value already exists in the domain is updated instead of created again.",
 	"ih_preview": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Preview of {count} mapped record",
 				"countPlural=*": "Preview of {count} mapped records"
@@ -987,8 +1027,13 @@
 	"tp_kind_review_due": "Review due",
 	"tp_alert_review_overdue": [
 		{
-			"declarations": ["input days", "local p = days: plural"],
-			"selectors": ["p"],
+			"declarations": [
+				"input days",
+				"local p = days: plural"
+			],
+			"selectors": [
+				"p"
+			],
 			"match": {
 				"p=one": "{days} day late",
 				"p=*": "{days} days late"
@@ -997,8 +1042,13 @@
 	],
 	"tp_alert_contract_expired": [
 		{
-			"declarations": ["input days", "local p = days: plural"],
-			"selectors": ["p"],
+			"declarations": [
+				"input days",
+				"local p = days: plural"
+			],
+			"selectors": [
+				"p"
+			],
 			"match": {
 				"p=one": "ended {days} day ago",
 				"p=*": "ended {days} days ago"
@@ -1007,8 +1057,13 @@
 	],
 	"tp_alert_finding_overdue": [
 		{
-			"declarations": ["input days", "local p = days: plural"],
-			"selectors": ["p"],
+			"declarations": [
+				"input days",
+				"local p = days: plural"
+			],
+			"selectors": [
+				"p"
+			],
 			"match": {
 				"p=one": "{days} day late",
 				"p=*": "{days} days late"
@@ -1017,8 +1072,13 @@
 	],
 	"tp_alert_renewal": [
 		{
-			"declarations": ["input days", "local p = days: plural"],
-			"selectors": ["p"],
+			"declarations": [
+				"input days",
+				"local p = days: plural"
+			],
+			"selectors": [
+				"p"
+			],
 			"match": {
 				"p=one": "contract ends in {days} day",
 				"p=*": "contract ends in {days} days"
@@ -1027,8 +1087,13 @@
 	],
 	"tp_alert_review_due": [
 		{
-			"declarations": ["input days", "local p = days: plural"],
-			"selectors": ["p"],
+			"declarations": [
+				"input days",
+				"local p = days: plural"
+			],
+			"selectors": [
+				"p"
+			],
 			"match": {
 				"p=one": "due in {days} day",
 				"p=*": "due in {days} days"
@@ -1086,8 +1151,13 @@
 	"exec_aging_empty": "No open vulnerabilities.",
 	"exec_aging_alt": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "Vulnerability aging: {count} open vulnerability, by age and severity.",
 				"countPlural=*": "Vulnerability aging: {count} open vulnerabilities, by age and severity."
@@ -1096,8 +1166,13 @@
 	],
 	"exec_aging_link": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "View the vulnerability",
 				"countPlural=*": "View all {count} open vulnerabilities"
@@ -1118,8 +1193,13 @@
 	"exec_patch_alt": "Patch compliance {percent}: {deployed} of {total} deployed, {overdue} overdue.",
 	"exec_patch_link": [
 		{
-			"declarations": ["input count", "local countPlural = count: plural"],
-			"selectors": ["countPlural"],
+			"declarations": [
+				"input count",
+				"local countPlural = count: plural"
+			],
+			"selectors": [
+				"countPlural"
+			],
 			"match": {
 				"countPlural=one": "View the patch",
 				"countPlural=*": "View all {count} patches"
@@ -1999,5 +2079,8 @@
 	"ai_api_key": "Anthropic API key",
 	"ai_api_key_hint": "Create one in the Claude Console. It is stored encrypted and never shown again.",
 	"ai_api_key_set": "A key is set ({key}). Enter a new one to replace it.",
-	"ai_remove_key": "Remove the key"
+	"ai_remove_key": "Remove the key",
+	"rv_empty_risk": "Reviews start when the risk assessment is set to In review.",
+	"rv_validate_risk": "Validate risk assessment",
+	"rv_validate_body_risk": "Your validation counts until the risk assessment or its scenarios are edited again."
 }
