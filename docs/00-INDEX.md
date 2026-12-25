@@ -26,6 +26,7 @@
 | 12 | [UI Design Baseline](12-UI-Design-Baseline.md) | Approved sidebar structure and colour palette | Product owner |
 | 13 | [Release 2 plan](13-R2-Plan.md) | Scope and exit gate per R2 area (spec §1.4), in build order | Tech lead |
 | 14 | [Release 3 plan](14-R3-Plan.md) | Scope and exit gate per R3 area (spec §1.4), in build order | Tech lead |
+| 15 | [After release 3](15-Hardening-Plan.md) | Gaps, production readiness and security pass (P1–P3), in build order | Tech lead |
 | — | [UAT dry-run log](uat/uat-log.md) · [defects](uat/defects.md) | Automated run of 10 (`make uat`): per-case method, evidence, result; defects found and fixed | QA lead, product owner |
 | — | [ADRs](decisions/) | Decisions already taken where the Spec is silent | Tech lead |
 
