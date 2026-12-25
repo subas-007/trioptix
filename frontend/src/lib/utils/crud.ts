@@ -239,6 +239,8 @@ const domainField: FieldDef = {
 	required: true,
 	optionsQuery: 'content_type=DO'
 };
+/** P1-2: records the API also keeps in an enclave (ADR-0009): a domain or an enclave. */
+const recordFolderField: FieldDef = { ...domainField, optionsQuery: 'content_type__in=DO,EN' };
 const referentialDetail: ColumnDef[] = [
 	{ field: 'ref_id', label: () => m.f_ref_id() },
 	{ field: 'name', label: () => m.f_name() },
@@ -453,7 +455,7 @@ const appliedControls: ModelDef = {
 		{ name: 'name', label: () => m.f_name(), kind: 'text', maxLength: 200 },
 		{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
 		{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
-		domainField,
+		recordFolderField,
 		{
 			name: 'reference_control',
 			label: () => m.f_reference_control(),
@@ -1251,7 +1253,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
 			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
 			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
-			domainField,
+			recordFolderField,
 			{ name: 'status', label: () => m.f_status(), kind: 'select', choices: 'evidences/status' },
 			{ name: 'expiry_date', label: () => m.f_expiry_date(), kind: 'date' },
 			{ name: 'owner', label: () => m.f_owner(), kind: 'm2m', target: 'users' },
@@ -1321,7 +1323,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
 			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
 			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
-			domainField,
+			recordFolderField,
 			{ name: 'type', label: () => m.f_asset_type(), kind: 'select', choices: 'assets/type', required: true },
 			{
 				name: 'criticality',
@@ -1463,7 +1465,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
 			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
 			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
-			domainField,
+			recordFolderField,
 			{ name: 'status', label: () => m.f_status(), kind: 'select', choices: 'vulnerabilities/status' },
 			{ name: 'severity', label: () => m.f_severity(), kind: 'select', choices: 'vulnerabilities/severity' },
 			{
@@ -1555,7 +1557,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
 			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
 			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
-			domainField,
+			recordFolderField,
 			{ name: 'vendor', label: () => m.f_vendor(), kind: 'text', maxLength: 200, placeholder: 'Microsoft' },
 			{
 				name: 'product',
@@ -1670,7 +1672,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
 			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
 			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
-			domainField,
+			recordFolderField,
 			{
 				name: 'indicator_type',
 				label: () => m.f_indicator_type(),

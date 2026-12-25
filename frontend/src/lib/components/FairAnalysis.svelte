@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { fromAction } from 'svelte/attachments';
+	import { get } from 'svelte/store';
 	import { superForm, type SuperValidated } from 'sveltekit-superforms';
 	import { zodClient as zod4Client } from 'sveltekit-superforms/adapters/zod4';
 	import { toast } from 'svelte-sonner';
@@ -54,13 +55,22 @@
 	let removeError = $state<string | null>(null);
 
 	// svelte-ignore state_referenced_locally
-	const { form, errors, message, enhance, submitting, reset } = superForm(data, {
+	const { form, errors, message, enhance, submitting, reset, validateForm } = superForm(data, {
 		id: 'fair',
 		dataType: 'json',
 		validators: zod4Client(fairSchema),
 		resetForm: false,
 		// The scenario form above may hold unsaved changes: keep them.
 		invalidateAll: false,
+		// P1-4: `novalidate` (no browser bubbles) also turns off superforms' own check on submit, so
+		// check here: a range error never leaves the browser.
+		async onSubmit({ cancel }) {
+			if (!(await validateForm({ update: true, focusOnError: true })).valid) cancel();
+		},
+		// P1-4: a refusal that comes back slowly must not undo what was typed while it was on its way.
+		onUpdate({ form: f }) {
+			if (!f.valid) f.data = structuredClone(get(form));
+		},
 		onUpdated({ form: f }) {
 			const msg = f.message as FairMessage | undefined;
 			if (f.valid && msg?.type === 'success') {

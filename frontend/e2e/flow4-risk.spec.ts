@@ -5,9 +5,12 @@ import { login, pick, world } from './world.ts';
 test('a rated scenario shows in its heatmap cell', async ({ page }) => {
 	const w = world();
 	await login(page, w.users.analyst);
-	const asset = `Order database ${w.run}`;
-	const assessment = `Risk review ${w.run}`;
-	const scenario = `Data theft ${w.run}`;
+	// P1-4: names unique per repeat too, and none a prefix of another (pickers match by prefix), so
+	// `--repeat-each` with several workers can hunt for flakes.
+	const tag = `${w.run}r${test.info().repeatEachIndex}x`;
+	const asset = `Order database ${tag}`;
+	const assessment = `Risk review ${tag}`;
+	const scenario = `Data theft ${tag}`;
 
 	// A primary asset with a security objective.
 	await page.goto('/assets');
@@ -38,7 +41,10 @@ test('a rated scenario shows in its heatmap cell', async ({ page }) => {
 	await dialog.getByRole('button', { name: 'Save' }).click();
 	await expect(dialog).toBeHidden();
 	await page.getByRole('link', { name: `View ${assessment}`, exact: true }).click();
-	await expect(page.getByRole('heading', { level: 1, name: assessment })).toBeVisible();
+	// A cold page with its matrix, scenarios and reviews: slower than the rest under parallel load.
+	await expect(page.getByRole('heading', { level: 1, name: assessment })).toBeVisible({
+		timeout: 15000
+	});
 	await expect(page.getByText('No risk scenarios yet')).toBeVisible();
 
 	// A scenario, opened in its editor straight after it is added.
@@ -48,7 +54,7 @@ test('a rated scenario shows in its heatmap cell', async ({ page }) => {
 	await dialog.getByRole('button', { name: 'Save' }).click();
 	await page.waitForURL(/\/risk-scenarios\/[0-9a-f-]{36}$/);
 
-	await pick(page, 'Assets', asset.slice(0, 8), asset);
+	await pick(page, 'Assets', asset, asset);
 	const current = page.getByRole('group', { name: 'Current' });
 	await current.getByLabel('Probability').selectOption({ label: 'Likely' });
 	await current.getByLabel('Impact').selectOption({ label: 'Major' });
@@ -81,14 +87,10 @@ test('a rated scenario shows in its heatmap cell', async ({ page }) => {
 	await perEvent.getByLabel('Maximum').fill('200000');
 	await fair.getByRole('button', { name: 'Run analysis' }).click();
 	await expect(lef.getByText(/The minimum cannot be above the most likely value/)).toBeVisible();
-	// Under a loaded full run the box once kept its old value: retype until it holds and the message clears.
-	await expect(async () => {
-		await lef.getByLabel('Minimum').fill('0.5');
-		await expect(lef.getByLabel('Minimum')).toHaveValue('0.5', { timeout: 1000 });
-		await expect(lef.getByText(/The minimum cannot be above the most likely value/)).toBeHidden({
-			timeout: 1000
-		});
-	}).toPass({ timeout: 10000 });
+	// P1-4: the range error is caught before anything is sent, so the fix is never undone by a late
+	// reply (this once failed under load, when the refusal came back after the retyping).
+	await lef.getByLabel('Minimum').fill('0.5');
+	await expect(lef.getByText(/The minimum cannot be above the most likely value/)).toBeHidden();
 	await fair.getByRole('button', { name: 'Run analysis' }).click();
 	await expect(page.getByText('Analysis updated.')).toBeVisible();
 	await expect(fair.getByText('Expected annual loss')).toBeVisible();
