@@ -25,6 +25,7 @@
 | 11 | [Risks & Open Questions](11-Risks-and-Open-Questions.md) | Project risk register + Spec ambiguities that need a decision before or during Phase 1 | Product owner |
 | 12 | [UI Design Baseline](12-UI-Design-Baseline.md) | Approved sidebar structure and colour palette | Product owner |
 | 13 | [Release 2 plan](13-R2-Plan.md) | Scope and exit gate per R2 area (spec §1.4), in build order | Tech lead |
+| 14 | [Release 3 plan](14-R3-Plan.md) | Scope and exit gate per R3 area (spec §1.4), in build order | Tech lead |
 | — | [UAT dry-run log](uat/uat-log.md) · [defects](uat/defects.md) | Automated run of 10 (`make uat`): per-case method, evidence, result; defects found and fixed | QA lead, product owner |
 | — | [ADRs](decisions/) | Decisions already taken where the Spec is silent | Tech lead |
 
@@ -44,4 +45,4 @@
 
 ## Release scope reminder (§1.4)
 
-**R1** is planned in detail here. R2/R3 items appear in the requirement list marked *Deferred*; R2 is planned in [13-R2-Plan](13-R2-Plan.md) (2026-12-24).
+**R1** is planned in detail here. R2/R3 items appear in the requirement list marked *Deferred*; R2 is planned in [13-R2-Plan](13-R2-Plan.md) and R3 in [14-R3-Plan](14-R3-Plan.md) (2026-12-24).

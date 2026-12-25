@@ -16,6 +16,7 @@
 	import { formatDate } from '#lib/utils/format.ts';
 	import type { Ref } from '#lib/types.ts';
 	import ResultBadge from '#lib/components/ResultBadge.svelte';
+	import AuditShares from '#lib/components/AuditShares.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import Checkbox from '#lib/components/fields/Checkbox.svelte';
 	import type { AuditSection } from '#lib/utils/tree.ts';
@@ -250,6 +251,15 @@
 					<EmptyState title={m.empty_title({ name: m.rv_title().toLowerCase() })} body={m.rv_empty()} />
 				{/if}
 			</section>
+		{/if}
+
+		{#if data.canSeeShares}
+			<AuditShares
+				shares={data.shares}
+				failed={data.sharesFailed}
+				canShare={data.canShare}
+				form={form as Record<string, unknown> | null}
+			/>
 		{/if}
 
 		{#if data.groups.length}

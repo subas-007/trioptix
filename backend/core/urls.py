@@ -1,9 +1,10 @@
 from django.conf import settings
-from django.urls import include, path
+from django.urls import include, path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.permissions import AllowAny
 from rest_framework.routers import DefaultRouter
 
+from assistant.views import AssistantChatView, AssistantSettingsView, AssistantStatusView
 from core.analytics_views import (
     AnalyticsOverviewView,
     ClockView,
@@ -13,6 +14,7 @@ from core.analytics_views import (
 )
 from core.asset_views import AssetViewSet, ObjectiveScaleView
 from core.assignment_views import RequirementAssignmentViewSet
+from core.audit_shares import AuditShareFileView, AuditShareOpenView, AuditShareViewSet
 from core.calendar_views import CalendarView
 from core.campaigns import CampaignViewSet
 from core.compliance_views import ComplianceAssessmentViewSet, RequirementAssessmentViewSet
@@ -37,6 +39,14 @@ from core.views import (
 )
 from core.vulnerability_views import VulnerabilityViewSet
 from customization.views import FormSchemaListView, FormSchemaView
+from ebios.views import (
+    EbiosStudyViewSet,
+    FearedEventViewSet,
+    OperationalScenarioViewSet,
+    RoToViewSet,
+    StakeholderViewSet,
+    StrategicScenarioViewSet,
+)
 from global_settings.views import FeatureFlagsView, GlobalSettingsView
 from governance.views import (
     FindingsAssessmentViewSet,
@@ -45,6 +55,9 @@ from governance.views import (
     RiskAcceptanceViewSet,
     SecurityExceptionViewSet,
 )
+from iam import scim
+from iam import sso_views as ssov
+from iam import two_factor_views as tfv
 from iam.auth_views import ChangePasswordView, CurrentUserView, FirstRunView, LoginView, LogoutView
 from iam.onboarding import (
     InvitationAcceptView,
@@ -63,7 +76,9 @@ from iam.views import (
     UserGroupViewSet,
     UserViewSet,
 )
+from integrations.ticket_views import TicketViewSet
 from integrations.views import ConnectionViewSet, TargetsView
+from library.draft_views import LibraryDraftViewSet
 from library.views import (
     FrameworkViewSet,
     LoadedLibraryViewSet,
@@ -75,6 +90,16 @@ from library.views import (
     ThreatViewSet,
 )
 from notifications.views import NotificationViewSet, WebhookViewSet
+from questionnaires.views import (
+    QuestionnaireLinkView,
+    QuestionnaireRemoveFileView,
+    QuestionnaireRequestViewSet,
+    QuestionnaireSaveView,
+    QuestionnaireUploadView,
+    QuestionnaireViewSet,
+)
+from reporting.views import FeedCsvView, FeedListView, FeedView, MetricViewSet
+from resilience.views import AssetAssessmentViewSet, BusinessImpactAnalysisViewSet
 from secops.views import PatchViewSet, ThreatIndicatorViewSet
 from vendors.views import (
     ThirdPartyOverviewView,
@@ -115,6 +140,21 @@ router.register(
 )
 router.register("evidence-revisions", EvidenceRevisionViewSet, basename="evidence-revisions")
 router.register("evidence-requests", EvidenceRequestViewSet, basename="evidence-requests")
+router.register("questionnaires", QuestionnaireViewSet, basename="questionnaires")
+router.register("tickets", TicketViewSet, basename="tickets")
+router.register(
+    "business-impact-analyses", BusinessImpactAnalysisViewSet, basename="business-impact-analyses"
+)
+router.register("asset-assessments", AssetAssessmentViewSet, basename="asset-assessments")
+router.register("ebios-studies", EbiosStudyViewSet, basename="ebios-studies")
+router.register("metrics", MetricViewSet, basename="metrics")
+router.register("feared-events", FearedEventViewSet, basename="feared-events")
+router.register("ro-to", RoToViewSet, basename="ro-to")
+router.register("stakeholders", StakeholderViewSet, basename="stakeholders")
+router.register("strategic-scenarios", StrategicScenarioViewSet, basename="strategic-scenarios")
+router.register("operational-scenarios", OperationalScenarioViewSet, basename="operational-scenarios")
+router.register("questionnaire-requests", QuestionnaireRequestViewSet, basename="questionnaire-requests")
+router.register("audit-shares", AuditShareViewSet, basename="audit-shares")
 router.register("users", UserViewSet, basename="users")
 router.register("user-groups", UserGroupViewSet, basename="user-groups")
 router.register("teams", TeamViewSet, basename="teams")
@@ -127,6 +167,7 @@ router.register("iam/auth-tokens", PersonalAccessTokenViewSet, basename="auth-to
 router.register("notifications", NotificationViewSet, basename="notifications")
 router.register("webhooks", WebhookViewSet, basename="webhooks")
 router.register("stored-libraries", StoredLibraryViewSet, basename="stored-libraries")
+router.register("library-drafts", LibraryDraftViewSet, basename="library-drafts")
 router.register("loaded-libraries", LoadedLibraryViewSet, basename="loaded-libraries")
 router.register("frameworks", FrameworkViewSet, basename="frameworks")
 router.register("requirement-nodes", RequirementNodeViewSet, basename="requirement-nodes")
@@ -144,6 +185,44 @@ urlpatterns = [
     path("health/", HealthView.as_view(), name="health"),
     path("build/", BuildView.as_view(), name="build"),
     path("iam/login/", LoginView.as_view(), name="login"),
+    path("iam/login/verify/", tfv.LoginVerifyView.as_view(), name="login-verify"),
+    path(
+        "iam/login/security-key/options/", tfv.LoginSecurityKeyOptionsView.as_view(), name="login-key-options"
+    ),
+    path("iam/login/enroll/", tfv.LoginEnrollView.as_view(), name="login-enroll"),
+    path("iam/login/enroll/confirm/", tfv.LoginEnrollConfirmView.as_view(), name="login-enroll-confirm"),
+    path("iam/two-factor/", tfv.TwoFactorView.as_view(), name="two-factor"),
+    path("iam/two-factor/totp/", tfv.TotpView.as_view(), name="two-factor-totp"),
+    path("iam/two-factor/totp/confirm/", tfv.TotpConfirmView.as_view(), name="two-factor-totp-confirm"),
+    path("iam/two-factor/recovery-codes/", tfv.RecoveryCodesView.as_view(), name="two-factor-recovery"),
+    path(
+        "iam/two-factor/security-keys/options/",
+        tfv.SecurityKeyOptionsView.as_view(),
+        name="two-factor-key-options",
+    ),
+    path("iam/two-factor/security-keys/", tfv.SecurityKeysView.as_view(), name="two-factor-keys"),
+    path(
+        "iam/two-factor/security-keys/<uuid:pk>/", tfv.SecurityKeyDetailView.as_view(), name="two-factor-key"
+    ),
+    path("users/<uuid:pk>/reset-two-factor/", tfv.ResetTwoFactorView.as_view(), name="reset-two-factor"),
+    path("iam/sso/providers/", ssov.ProvidersView.as_view(), name="sso-providers"),
+    path("iam/sso/oidc/start/", ssov.OidcStartView.as_view(), name="sso-oidc-start"),
+    path("iam/sso/oidc/finish/", ssov.OidcFinishView.as_view(), name="sso-oidc-finish"),
+    path("iam/sso/saml/start/", ssov.SamlStartView.as_view(), name="sso-saml-start"),
+    path("iam/sso/saml/acs/", ssov.SamlAcsView.as_view(), name="sso-saml-acs"),
+    path("iam/sso/saml/metadata/", ssov.SamlMetadataView.as_view(), name="sso-saml-metadata"),
+    path("iam/sso/exchange/", ssov.ExchangeView.as_view(), name="sso-exchange"),
+    path("iam/sign-in-settings/", ssov.SignInSettingsView.as_view(), name="sign-in-settings"),
+    path("iam/scim-tokens/", ssov.ScimTokensView.as_view(), name="scim-tokens"),
+    path("iam/scim-tokens/<uuid:pk>/", ssov.ScimTokenView.as_view(), name="scim-token"),
+    re_path(r"^scim/v2/Users/?$", scim.UsersView.as_view(), name="scim-users"),
+    re_path(r"^scim/v2/Users/(?P<pk>[^/]+)/?$", scim.UserView.as_view(), name="scim-user"),
+    re_path(r"^scim/v2/Groups/?$", scim.GroupsView.as_view(), name="scim-groups"),
+    re_path(r"^scim/v2/Groups/(?P<pk>[^/]+)/?$", scim.GroupView.as_view(), name="scim-group"),
+    re_path(
+        r"^scim/v2/ServiceProviderConfig/?$", scim.ServiceProviderConfigView.as_view(), name="scim-config"
+    ),
+    re_path(r"^scim/v2/ResourceTypes/?$", scim.ResourceTypesView.as_view(), name="scim-types"),
     path("iam/logout/", LogoutView.as_view(), name="logout"),
     path("iam/current-user/", CurrentUserView.as_view(), name="current-user"),
     path("iam/change-password/", ChangePasswordView.as_view(), name="change-password"),
@@ -154,8 +233,21 @@ urlpatterns = [
     path("iam/invitation/accept/", InvitationAcceptView.as_view(), name="invitation-accept"),
     path("evidence-request/preview/", EvidenceRequestPreviewView.as_view(), name="evidence-request-preview"),
     path("evidence-request/upload/", EvidenceRequestUploadView.as_view(), name="evidence-request-upload"),
+    path("questionnaire-link/", QuestionnaireLinkView.as_view(), name="questionnaire-link"),
+    path("questionnaire-link/save/", QuestionnaireSaveView.as_view(), name="questionnaire-link-save"),
+    path("questionnaire-link/upload/", QuestionnaireUploadView.as_view(), name="questionnaire-link-upload"),
+    path(
+        "questionnaire-link/remove-file/",
+        QuestionnaireRemoveFileView.as_view(),
+        name="questionnaire-link-remove",
+    ),
+    path("audit-share/", AuditShareOpenView.as_view(), name="audit-share-open"),
+    path("audit-share/file/", AuditShareFileView.as_view(), name="audit-share-file"),
     path("calendar/", CalendarView.as_view(), name="calendar"),
     path("xray/", XRayView.as_view(), name="xray"),
+    path("assistant/", AssistantStatusView.as_view(), name="assistant-status"),
+    path("assistant/settings/", AssistantSettingsView.as_view(), name="assistant-settings"),
+    path("assistant/chat/", AssistantChatView.as_view(), name="assistant-chat"),
     path("settings/global/", GlobalSettingsView.as_view(), name="settings-global"),
     path("settings/feature-flags/", FeatureFlagsView.as_view(), name="settings-feature-flags"),
     path("audit-log/", AuditLogView.as_view(), name="audit-log"),
@@ -174,6 +266,10 @@ urlpatterns = [
         ObjectiveScaleView.as_view(),
         name="choices-assets-security-objective-values",
     ),
+    # R3-5: read-only feeds for Power BI, with a personal access token.
+    path("feeds/", FeedListView.as_view(), name="feeds"),
+    path("feeds/<slug:dataset>/", FeedView.as_view(), name="feed"),
+    path("feeds/<slug:dataset>/csv/", FeedCsvView.as_view(), name="feed-csv"),
     path("", include(router.urls)),
 ]
 

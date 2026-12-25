@@ -9,6 +9,7 @@ from auditlog.context import auditlog_value
 from django.utils import timezone
 from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from knox.auth import TokenAuthentication
+from rest_framework.exceptions import AuthenticationFailed
 
 
 def _pat_of(auth_token: Any) -> Any:
@@ -39,6 +40,16 @@ class TrioptixTokenAuthentication(TokenAuthentication):
         return user, auth_token
 
 
+class PersonalAccessTokenAuthentication(TrioptixTokenAuthentication):
+    """R3-5 feeds: a personal access token only; a session token is refused."""
+
+    def authenticate_credentials(self, token: bytes) -> tuple[Any, Any]:
+        user, auth_token = super().authenticate_credentials(token)
+        if _pat_of(auth_token) is None:
+            raise AuthenticationFailed("Feeds take a personal access token (Settings → Access tokens).")
+        return user, auth_token
+
+
 def _set_audit_actor(user: Any) -> None:
     """AuditlogMiddleware runs before DRF authenticates the token; attach the actor now."""
     try:
@@ -58,4 +69,17 @@ class TokenAuthScheme(OpenApiAuthenticationExtension):  # type: ignore[no-untype
             "in": "header",
             "name": "Authorization",
             "description": "`Token <token>` (session token or personal access token).",
+        }
+
+
+class PersonalAccessTokenScheme(OpenApiAuthenticationExtension):  # type: ignore[no-untyped-call]
+    target_class = "iam.authentication.PersonalAccessTokenAuthentication"
+    name = "personalAccessToken"
+
+    def get_security_definition(self, auto_schema: Any) -> dict[str, str]:
+        return {
+            "type": "apiKey",
+            "in": "header",
+            "name": "Authorization",
+            "description": "`Token <personal access token>`; session tokens are refused.",
         }

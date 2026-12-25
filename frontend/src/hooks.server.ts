@@ -1,9 +1,9 @@
 /** BFF hooks (Spec §4.1, AT-FE-HOOKS): locale, the session from the httpOnly token, route guard. */
 import { redirect } from '@sveltejs/kit';
-import { sequence, type Handle } from '@sveltejs/kit/hooks';
+import { sequence, type Handle, type HandleFetch } from '@sveltejs/kit/hooks';
 
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
-import { backend, readJson, THEME_COOKIE, TOKEN_COOKIE } from '#lib/server/backend.ts';
+import { backend, isApiRequest, readJson, THEME_COOKIE, TOKEN_COOKIE } from '#lib/server/backend.ts';
 import type { CurrentUser, Theme } from '#lib/types.ts';
 
 const THEMES = new Set<Theme>(['light', 'dark', 'system']);
@@ -59,3 +59,23 @@ export const session: Handle = async ({ event, resolve }) => {
 };
 
 export const handle = sequence(i18n, session);
+
+/**
+ * R3-0: the API sees the visitor's address, not this server's, so its per-visitor throttles
+ * (login, password reset, invitations, upload links) hold for calls made through the web app.
+ * adapter-node takes the address from Caddy's X-Forwarded-For (ADDRESS_HEADER, XFF_DEPTH=1), so a
+ * header sent by the browser cannot choose it. Set, never appended: the API trusts one hop.
+ */
+export const handleFetch: HandleFetch = async ({ event, request, fetch }) => {
+	if (!isApiRequest(request.url)) return fetch(request);
+	let address = '';
+	try {
+		address = event.getClientAddress();
+	} catch {
+		// No address (adapter without one): the API falls back to the connection's own.
+	}
+	const headers = new Headers(request.headers);
+	if (address) headers.set('X-Forwarded-For', address);
+	else headers.delete('X-Forwarded-For');
+	return fetch(new Request(request, { headers }));
+};

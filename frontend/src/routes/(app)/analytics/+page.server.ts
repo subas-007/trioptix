@@ -2,7 +2,9 @@ import { m } from '#lib/paraglide/messages.js';
 import { api, readJson } from '#lib/server/backend.ts';
 import type { MatrixDefinition } from '#lib/components/RiskMatrixGrid.svelte';
 import type { RiskLevel } from '#lib/utils/risk.ts';
-import type { Choice, Ref } from '#lib/types.ts';
+import type { Choice, Page, Ref } from '#lib/types.ts';
+import { holdsAnywhere } from '#lib/utils/crud.ts';
+import type { Metric } from '#lib/utils/metrics.ts';
 import { parseRange, type Executive } from '#lib/utils/executive.ts';
 import type { PageServerLoad } from './$types';
 
@@ -52,9 +54,12 @@ export const load: PageServerLoad = async (event) => {
 	const query = folder ? `?folder=${folder}` : '';
 	const range = parseRange(event.url.searchParams.get('range'));
 	const execQuery = new URLSearchParams({ days: String(range), ...(folder ? { folder } : {}) });
-	const [res, exec, ...lists] = await Promise.all([
+	// R3-5: the metrics chosen for the dashboard, for whoever may see metrics.
+	const seesMetrics = holdsAnywhere(event.locals.user!.permissions, 'view_metric');
+	const [res, exec, metricsRes, ...lists] = await Promise.all([
 		api(event, `/analytics/overview/${query}`),
 		api(event, `/analytics/executive/?${execQuery}`),
+		seesMetrics ? api(event, '/metrics/?on_dashboard=true&limit=12&ordering=name') : null,
 		...Object.values(CHOICES).map(async (path) => {
 			const r = await api(event, `/${path}/`);
 			return r.ok ? ((await readJson<Choice[]>(r)) ?? []) : [];
@@ -69,6 +74,7 @@ export const load: PageServerLoad = async (event) => {
 		welcome: event.url.searchParams.has('welcome'),
 		overview: res.ok ? await readJson<Overview>(res) : null,
 		executive: exec.ok ? await readJson<Executive>(exec) : null,
+		metrics: metricsRes?.ok ? ((await readJson<Page<Metric>>(metricsRes))?.results ?? []) : [],
 		range,
 		choices
 	};

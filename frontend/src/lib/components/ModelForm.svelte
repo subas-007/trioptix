@@ -34,7 +34,8 @@
 		oncancel,
 		onsaved,
 		sticky = false,
-		schema = null
+		schema = null,
+		optionsQuery = {}
 	}: {
 		urlModel: UrlModel;
 		mode: 'create' | 'edit';
@@ -49,6 +50,8 @@
 		sticky?: boolean;
 		/** The module's form definition (release 2): labels, order, rules, custom fields. */
 		schema?: FormSchema | null;
+		/** Per field, the options query to use instead of the registry's (R3-3: a study's own parts). */
+		optionsQuery?: Record<string, string>;
 	} = $props();
 
 	const def = $derived(applySchema(getModel(urlModel)!, schema));
@@ -74,9 +77,8 @@
 
 	function endpointFor(field: FieldDef): string | undefined {
 		const target = field.target ? getModel(field.target) : null;
-		return target
-			? `/fe-api/${target.endpoint}/${field.optionsQuery ? `?${field.optionsQuery}` : ''}`
-			: undefined;
+		const query = optionsQuery[field.name] ?? field.optionsQuery;
+		return target ? `/fe-api/${target.endpoint}/${query ? `?${query}` : ''}` : undefined;
 	}
 
 	function optionFor(field: FieldDef) {

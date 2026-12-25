@@ -15,6 +15,7 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import ExecutiveOverview from '#lib/components/charts/ExecutiveOverview.svelte';
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
+	import MetricTile from '#lib/components/MetricTile.svelte';
 	import RiskHeatmap from '#lib/components/RiskHeatmap.svelte';
 	import RiskLevelChip from '#lib/components/RiskLevelChip.svelte';
 	import { isDrawable } from '#lib/components/RiskMatrixGrid.svelte';
@@ -145,6 +146,20 @@
 				)}
 			</ul>
 		</section>
+
+		{#if data.metrics.length}
+			<section aria-labelledby="metrics-heading">
+				<div class="mb-3 flex items-center gap-3">
+					<h2 id="metrics-heading" class="flex-1 text-base font-semibold text-text">{m.nav_metrics()}</h2>
+					<a class="link text-sm" href="/metrics">{m.mt_all()}</a>
+				</div>
+				<ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+					{#each data.metrics as metric (metric.id)}
+						<li class="flex flex-col [&>a]:flex-1"><MetricTile {metric} /></li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
 
 		{#if data.executive}
 			<ExecutiveOverview data={data.executive} range={data.range} hrefFor={rangeHref} />

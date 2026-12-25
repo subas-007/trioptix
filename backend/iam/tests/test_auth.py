@@ -51,6 +51,32 @@ def test_sixth_failure_is_throttled_and_success_resets(make_user):
     assert _login("ana@example.test", PASSWORD, ip="10.0.0.2").status_code == 200  # per IP+email
 
 
+def test_throttle_counts_the_visitor_behind_the_web_app(make_user):
+    """R3-0: calls through the web app share one connection; the forwarded hop tells visitors apart."""
+    make_user("ana@example.test")
+
+    def via_web_app(password: str, forwarded: str) -> int:
+        return (
+            APIClient()
+            .post(
+                LOGIN,
+                {"email": "ana@example.test", "password": password},
+                format="json",
+                REMOTE_ADDR="172.18.0.5",
+                HTTP_X_FORWARDED_FOR=forwarded,
+            )
+            .status_code
+        )
+
+    for _ in range(settings.LOGIN_MAX_FAILURES):
+        assert via_web_app("bad-password-000", "203.0.113.7") == 400
+    assert via_web_app(PASSWORD, "203.0.113.7") == 429
+    # Another visitor behind the same web app is not blocked by the first one's failures...
+    assert via_web_app(PASSWORD, "198.51.100.2") == 200
+    # ...and a forged first hop does not get the blocked visitor out: the last hop counts.
+    assert via_web_app(PASSWORD, "198.51.100.9, 203.0.113.7") == 429
+
+
 def test_success_resets_failure_counter(make_user):
     make_user("ana@example.test")
     for _ in range(settings.LOGIN_MAX_FAILURES - 1):

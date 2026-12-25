@@ -1,9 +1,12 @@
 /** One icon per sidebar link (Lucide, already a dependency). A link with no entry shows a dot. */
 import type { Component } from 'svelte';
+import Activity from '@lucide/svelte/icons/activity';
+import MessagesSquare from '@lucide/svelte/icons/messages-square';
 import BookCheck from '@lucide/svelte/icons/book-check';
 import BookOpen from '@lucide/svelte/icons/book-open';
 import Cable from '@lucide/svelte/icons/cable';
 import ClipboardList from '@lucide/svelte/icons/clipboard-list';
+import ClipboardPen from '@lucide/svelte/icons/clipboard-pen';
 import FileSearch from '@lucide/svelte/icons/file-search';
 import Handshake from '@lucide/svelte/icons/handshake';
 import Building from '@lucide/svelte/icons/building';
@@ -16,6 +19,8 @@ import Crosshair from '@lucide/svelte/icons/crosshair';
 import FileCheck from '@lucide/svelte/icons/file-check';
 import FolderTree from '@lucide/svelte/icons/folder-tree';
 import Gauge from '@lucide/svelte/icons/gauge';
+import Hourglass from '@lucide/svelte/icons/hourglass';
+import Route from '@lucide/svelte/icons/route';
 import FormInput from '@lucide/svelte/icons/text-cursor-input';
 import Grid3x3 from '@lucide/svelte/icons/grid-3x3';
 import KeyRound from '@lucide/svelte/icons/key-round';
@@ -33,12 +38,16 @@ import Users from '@lucide/svelte/icons/users';
 
 export const NAV_ICONS: Record<string, Component> = {
 	'/analytics': LayoutDashboard,
+	'/metrics': Activity,
+	'/assistant': MessagesSquare,
 	'/my-assignments': ListChecks,
 	'/compliance-assessments': ClipboardCheck,
 	'/requirement-assignments': ListTodo,
 	'/evidences': FileCheck,
 	'/risk-assessments': Gauge,
 	'/risk-scenarios': TriangleExclamationPoint,
+	'/business-impact-analyses': Hourglass,
+	'/ebios-studies': Route,
 	'/vulnerabilities': Bug,
 	'/patches': PackageCheck,
 	'/threat-intel': Radar,
@@ -47,6 +56,7 @@ export const NAV_ICONS: Record<string, Component> = {
 	'/vendors': Building,
 	'/vendor-reviews': ClipboardList,
 	'/vendor-findings': FileSearch,
+	'/questionnaires': ClipboardPen,
 	'/applied-controls': ShieldCheck,
 	'/assets': Server,
 	'/libraries': Library,

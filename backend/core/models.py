@@ -727,3 +727,64 @@ class RiskSnapshot(models.Model):
 
     def __str__(self) -> str:
         return f"{self.date} {self.folder_id}"
+
+
+class AuditShare(AbstractBaseModel, FolderMixin):
+    """R3-2: a read-only link to one audit for an external auditor (the pre-read).
+
+    The token is shown once; only its SHA-256 is kept. Every view and download is logged.
+    """
+
+    IAM_SCOPE_FIELD: ClassVar[str] = "compliance_assessment"
+
+    compliance_assessment = models.ForeignKey(
+        ComplianceAssessment, on_delete=models.CASCADE, related_name="shares"
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    recipient_name = models.CharField(max_length=200, blank=True, default="")
+    recipient_email = models.EmailField(max_length=254, blank=True, default="")
+    note = models.TextField(blank=True, default="", max_length=2000)
+    include_evidence = models.BooleanField(default=False)
+    token_digest = models.CharField(max_length=64, unique=True)
+    expires_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    opened_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering: ClassVar = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"Share of {self.compliance_assessment}"
+
+    @property
+    def state(self) -> str:
+        from django.utils import timezone
+
+        if self.revoked_at:
+            return "revoked"
+        return "expired" if self.expires_at <= timezone.now() else "open"
+
+
+class AuditShareAccess(models.Model):
+    """One view or download through an audit share (kept with the share)."""
+
+    IAM_SCOPE_FIELD: ClassVar[str] = "share"
+
+    class Kind(models.TextChoices):
+        VIEW = "view", "Viewed"
+        DOWNLOAD = "download", "Downloaded a file"
+
+    id = models.BigAutoField(primary_key=True)
+    share = models.ForeignKey(AuditShare, on_delete=models.CASCADE, related_name="accesses")
+    at = models.DateTimeField(auto_now_add=True)
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    address = models.CharField(max_length=64, blank=True, default="")
+    detail = models.CharField(max_length=300, blank=True, default="")
+
+    class Meta:
+        ordering: ClassVar = ["-at"]
+
+    def __str__(self) -> str:
+        return f"{self.kind} {self.at:%Y-%m-%d %H:%M}"

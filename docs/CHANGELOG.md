@@ -1,5 +1,343 @@
 # Changelog
 
+## R3-7 MCP server, AI assistant, Kafka — 2026-12-25
+
+Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3q](api.md).
+
+**Done**
+- **MCP server.** `tools/mcp-server`: a separate program on the official MCP Python SDK, over
+  stdio or streamable HTTP. It reaches Trioptix with one person's personal access token. Its tools
+  are search, get, dashboard, X-ray, create and update an applied control, and link evidence to a
+  control. The read tools are marked read-only. The README shows Claude Desktop and Claude Code
+  set-ups.
+- **AI assistant.** Overview → Assistant answers questions about the records the person may see,
+  and links the records it cites. It is off until an administrator switches it on and gives it
+  an Anthropic API key in Settings → AI assistant, where they also choose the model and effort.
+  The page always says that questions and the records read are sent to the provider.
+- **Kafka.** With `KAFKA_BOOTSTRAP_SERVERS` set, every webhook event is also published to a topic
+  by the worker, with the webhook's body. The compose profile `kafka` gives a local broker.
+
+**Decided**
+- The assistant's loop runs in Trioptix, on the Messages API, not as a hosted agent. Its tools
+  must run inside Trioptix under the person's own access rules. A self-hosted install should not
+  keep conversations with a hosted service, and nothing is stored here either.
+- Two read-only tools only (search and read one record), each the list's own viewset as the asker.
+  A record out of scope and a missing record give the same answer. A question takes at most 8
+  tool rounds.
+- Default model Claude Opus 5.5 at medium effort, with the provider's refusal fallback on the
+  models that offer it. The administrator can choose Sonnet 5.5, Haiku 5.5 or Fable 5.2.
+- The API key is sealed at rest like the integration secrets and never shown again. Settings are
+  for administrators only.
+- The MCP server's tool logic imports nothing from MCP, so the backend suite runs it against the
+  real API with a real token.
+- Kafka publishing is best effort: a broker failure is logged and not retried, as the webhook
+  deliveries keep their own retries.
+
+**Checks**
+- backend: 881 passed (14 new: an event reaches the topic with the webhook's body, nothing
+  without Kafka, a broker failure is not raised; the assistant is off until a key is set, the key
+  is sealed and masked, it reads only the asker's scope, a write is refused and changes nothing,
+  the request to the model, a refusal and refused conversations, a module switched off; the MCP
+  tools against the API with a token: scope for search and get, dashboard and X-ray, writes under
+  the same rules, linking evidence, a revoked token). ruff, mypy (145 files) and OpenAPI
+  `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint and prettier clean, 262 unit tests passed (4 new: the
+  conversation sent, and error text).
+- browser: UAT 131 passed, 2 skipped. E2E 37 passed, with flow23 (the assistant off, switched
+  on with a key, the notice; no question is sent). The first run found the assistant's text
+  replacing two strings of the auditor pre-read panel (shared `as_` keys), fixed in 484bbee.
+
+## R3-6 Library builder — 2026-12-24
+
+Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3p](api.md).
+
+**Done**
+- **Library builder.** Libraries → Library builder: start a library from scratch, or edit a copy
+  of a stored one, either as its next version or as a library of its own. The editor covers the
+  library's details, the requirement tree (add, move up and down, indent, outdent, remove), the
+  reference controls and threats and which requirements use them, implementation groups, and an
+  optional 3×3, 4×4 or 5×5 risk matrix to rename.
+- **Checks before publishing.** The draft shows the problems the upload would report. Publish is
+  allowed once there are none, and stores the draft as the next version. A loaded library is
+  then updated from the libraries page, keeping audit results (R2-5).
+- **Export.** The draft downloads as the YAML file it would publish.
+
+**Decided**
+- Drafts are for administrators only, like uploads: a draft becomes a library everyone can load.
+- Publishing goes through the upload's path, so a published draft and the same file uploaded
+  can't differ.
+- A copy as a new library moves every URN it defines under the new library's key, so it loads
+  beside the original without a clash.
+- Text left empty is left out of the saved document, as in a file written by hand.
+
+**Checks**
+- backend: library drafts 5 passed (a published draft equals the same upload; an invalid draft
+  says why and is not stored; a new version keeps audit results through the update; a copy as new
+  gets its own URNs and publishes; only administrators). Full suite 867 passed. ruff, mypy (138 files)
+  and OpenAPI `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint and prettier clean, 258 unit tests passed (6 new: the tree
+  operations, URNs, the default matrix, and leaving out empty text).
+- browser: UAT 131 passed, 2 skipped. E2E 36 passed, flow21 and flow22 included. flow22's first
+  run found the editor's run-time error on a new requirement's details (fixed in 90d6b18).
+
+## R3-5 Custom metrics, Power BI feeds — 2026-12-24
+
+Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3o](api.md).
+
+**Done**
+- **Custom metrics.** Overview → Metrics: a metric counts the rows of a list, or sums or averages
+  one of its number fields, with that list's own filters. The lists are applied controls, risk
+  scenarios, findings, incidents, vulnerabilities, assets, evidence, audits, requirement results
+  and vendors. A metric has a target and a direction (higher or lower is better) and an optional
+  unit, and it covers its domain and the domains under it. Each reader sees the value for what
+  they may see. The worker records the value every day, and the metric's page charts that history
+  against the target, with a table view.
+- **On the dashboard.** The metrics marked for it show as tiles: the value, the target and whether
+  it is met, and the change since the start of the history.
+- **Power BI feeds.** `/api/feeds/…`: audits, requirement results, applied controls, risk
+  scenarios, vendors and the metric history, as flat JSON or CSV. Each is scoped like its list
+  and read with a personal access token. Settings → Access tokens lists the addresses and gives
+  the Power Query to paste, with the token kept in a parameter.
+
+**Decided**
+- A metric runs its list's own viewset and filters, so it can't drift from the list. On the root
+  domain it is exactly the list's count with the same query.
+- The history is one value a day over the metric's whole domain, so it shows only to those who
+  may view that list there. Others see the value for their own scope, without a history.
+- Feeds refuse session tokens: a reporting tool gets its own token, which can be revoked on its
+  own.
+- A metric on a module that is switched off has no value (*Module off*), and its feed answers 403.
+- Filters on a related object use the list's search of that object. A saved filter on a related
+  object shows its ID until it is chosen again (no label lookup).
+
+**Checks**
+- backend: 862 passed (7 new: a metric equals its list under four sets of filters; a reader's
+  scope and a subdomain's history; the daily task; sum, average and the target; refused
+  definitions and the filter list; feeds with a PAT, refused with a session token or none, scoped,
+  flattened and as CSV; the metric history feed). ruff, mypy (136 files) and OpenAPI
+  `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint and prettier clean, 252 unit tests passed (4 new: values,
+  the trend, the draft and its payload, and the Power Query).
+- browser: UAT 131 passed, 2 skipped. E2E 34 passed; flow21 failed in its own setup (three
+  controls with one name, refused as duplicates in a domain) and was fixed with R3-6.
+
+## R3-4 Jira and ServiceNow tickets — 2026-12-24
+
+Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3n](api.md).
+
+**Done**
+- **Ticket systems in the API hub.** A new *Ticket systems* card adds a Jira connection (Cloud or
+  Data Center, REST API v2) or a ServiceNow connection (Table API). It takes the site's address
+  and a project key or a table. Its page has the hub's authentication, headers and TLS settings,
+  plus the ticket settings: issue type, done states, and *Set the control to Active when its
+  ticket is done*. *Check connection* reads the project or table with those credentials and
+  creates nothing.
+- **Tickets on controls, findings and incidents.** Their pages have a Tickets panel: choose a
+  ticket system, adjust the summary and the description, and *Open ticket*. A link back to the
+  record is always added. The panel lists each ticket with its key (a link to it), summary,
+  status, when that was read and the last error, and has *Refresh*. The worker reads open
+  tickets every 15 minutes.
+- Every call goes through the hub's guards: the address check before connecting and on the peer,
+  no redirects, the timeout, the response size limit and the encrypted secrets.
+
+**Decided**
+- A refused ticket is a `502` with the system's reason. Nothing is created, and the record is
+  unchanged. A failed refresh keeps the last known status and shows the error on the ticket.
+- Only a ticket opened from an applied control can change anything here, and only with the
+  connection's rule. Findings and incidents are never changed by a ticket.
+- Opening a ticket needs change on the record, so readers and approvers see tickets but don't
+  open them. Ticket connections are set up by administrators, like the rest of the hub.
+- Jira is done when its status category is *done*; ServiceNow when the state is one of the done
+  states.
+
+**Checks**
+- backend: 854 tests passed in the full suite, then the six ticket tests and the iam suite again
+  after the connection check was added (363 passed). The ticket tests cover Jira and ServiceNow
+  against recorded responses, create and refresh, a refused create (`502`, nothing created, the
+  control unchanged), a failed refresh, no connection or a disabled one, the address guard, the
+  connection settings, the check, the rule that activates the control, the periodic task, and
+  roles. ruff, mypy (129 files) and OpenAPI `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint and prettier clean, 248 unit tests passed (1 new: the
+  ticket settings a save sends).
+- browser: UAT 131 passed, 2 skipped; E2E 34 of 34 passed. That includes the new flow20: a Jira
+  connection set up and checked in the hub, and a ticket from a control. The stack's own backend
+  stands in for Jira, so the address guard refuses it, and the reason shows with no ticket created.
+
+## R3-3 Business impact analysis, EBIOS RM — 2026-12-24
+
+Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3m](api.md).
+
+**Done**
+- **Business impact analysis.** Risk → Business impact analyses: an analysis per perimeter,
+  on a risk matrix's impact scale. For each primary asset, the impact of an outage is rated at
+  each time point (1 h, 4 h, 1 day, 3 days, 1 week, 30 days by default; any list, in hours). The
+  maximum tolerable downtime is the last point before the impact reaches the tolerance. The
+  analysis then compares it with the asset's RTO, RPO and MTD and marks each objective that is
+  longer as a gap. The asset's supporting assets can be listed as dependencies. Ratings can't
+  fall over time, and a time point that still carries ratings can't be removed. The XLSX report
+  has a summary, the impact over time and the objectives with their gaps.
+- **EBIOS RM.** Risk → EBIOS RM studies: a study on a perimeter and a risk matrix, in the
+  method's five workshops on one page (its public structure; no guide text copied).
+  1. The assets in scope, the audits of the security baseline, and feared events on business
+     values with a severity.
+  2. Risk origins and their target objectives, with motivation, resources and activity, and
+     their pertinence (the rounded-up average).
+  3. Stakeholders, with a threat level of (dependency × penetration) ÷ (maturity × trust), an
+     optional link to the vendor register, and strategic scenarios. A strategic scenario's
+     severity is that of its worst selected feared event.
+  4. Operational scenarios through supporting assets, with threats, controls and a likelihood;
+     the risk level follows from the matrix.
+  5. *Create the risk assessment* makes one risk scenario per selected operational scenario.
+     Its current probability is the likelihood, and its impact the strategic scenario's
+     severity. It also takes the assets, threats, existing controls and the feared events'
+     qualifications, and links back. Running it again updates those scenarios and adds new ones.
+     It never deletes one.
+  Each part also has its own page, under the study. A part only links to parts of its own study.
+
+**Decided**
+- Both live in the Risk module (its feature flag) and are granted like risk assessments
+  (administrators, domain managers and analysts change them; approvers and readers view).
+- Severities and likelihoods are indexes on the study's own matrix, so they are rated on the
+  study page, not in the generic forms. The perimeter and the matrix of an analysis or a study
+  can't be changed after it is created.
+- The risk origin categories are generic (state-related, organised crime, activist, competitor,
+  insider…), and the four-step ratings are Low, Moderate, High, Very high.
+- The shared form component takes a per-field options query, so a study's forms only offer the
+  study's own feared events, risk origins, stakeholders and strategic scenarios.
+
+**Checks**
+- backend: 849 tests passed (16 new: tolerable downtime and gaps against seven hand-computed
+  cases, the checks, the XLSX report and roles for BIA; pertinence and threat level, workshop 5's
+  scenarios with the study's severity and likelihood, a second run updating them, the checks and
+  roles for EBIOS RM); ruff, mypy (126 files), OpenAPI `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint and prettier clean, 247 unit tests passed (17 new: the time
+  point labels, and the registry checks over the eight new resources).
+- browser: UAT 131 passed, 2 skipped; E2E 33 of 33 passed. That includes the new flow19: an impact
+  analysis rated over time with its tolerable downtime and gap, and an EBIOS study taken to workshop 5.
+
+## R3-2 Quick forms, third-party portal, auditor pre-read — 2026-12-24
+
+Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3l](api.md).
+
+**Done**
+- **Quick forms.** Third parties → Questionnaires: a questionnaire is a reusable template (name,
+  introduction, the R2-4 question types: single choice, several choices, free text; choices can
+  carry a result and a score). From its page, send it to anyone by link. The link is shown once
+  and emailed when mail is set up. The person answering needs no account: they can save a draft,
+  attach files (at most 20, the evidence upload checks), and submit with their name. Submitting
+  computes the result and score and makes the answers read-only.
+- **Third-party portal.** From a vendor review, send a questionnaire to the vendor's contact.
+  Sending moves a review not started to *questionnaire sent*. Submitted answers move it to
+  *under review* and notify the sender and the reviewers. The sent questionnaire's page shows
+  the answers, result, score and files. It can be sent back for changes with a message (the
+  same link opens again) or withdrawn.
+- **Auditor pre-read.** From an audit, *Shared with auditors* makes a read-only link: summary
+  metrics, results per section, and the requirements in scope with result, observation, applied
+  controls and evidence. Downloading the latest evidence files is an option. Every view and
+  download is logged with the visitor's address (the *Log* on each share). The first view
+  notifies the person who shared it.
+- Links: a random token, stored as a digest, sent in the request body (never in a query string).
+  They expire after 1-90 days (14 by default) and can be withdrawn. An unknown, expired or
+  withdrawn link answers 404. Calls are limited per visitor and link.
+- Two new notification kinds: *questionnaire submitted* and *audit share opened* (with
+  in-app and email choices, R3-0).
+
+**Decided**
+- Submitting needs every choice question answered; free-text questions may stay empty.
+- The questions are copied when a questionnaire is sent, so editing the template later doesn't
+  change a form already out.
+- The pre-read shows the requirements in scope and the evidence attached to their results, and
+  nothing else of the audit (no comments, assignments or history).
+- Questionnaires sit in the Third parties menu group.
+
+**Checks**
+- backend: 833 tests passed (11 new: forms by link, drafts, files, submit and send back, the
+  vendor review steps, expiry and withdrawal, the pre-read's scope, the access log and its
+  notification); ruff, mypy, OpenAPI `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint and prettier clean, 230 unit tests passed.
+- browser: UAT 131 passed, 2 skipped; E2E 31 of 31 passed. That includes the new flow18: a form
+  answered in a browser without an account, saved as a draft and submitted, and an audit opened
+  by link with the view in its log.
+
+## R3-1 Sign-in: two-step sign-in, single sign-on, SCIM — 2026-12-24
+
+Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3k](api.md).
+
+**Done**
+- **Two-step sign-in.** Settings → Sign-in security: an authenticator app (QR code, or the key
+  typed by hand; TOTP, SHA-1, 6 digits, 30 seconds, a code never accepted twice), security keys
+  (WebAuthn: a hardware key or the device's own sign-in) and ten single-use recovery codes, shown
+  once with copy and download. Removing a method or making new codes asks for the password.
+  At sign-in the password step leads to a code, key or recovery-code page; the step's challenge
+  is kept server-side (hashed) for five minutes and allows five wrong codes.
+- **Policy** (Settings → Sign-in, administrators): require two-step sign-in for everyone (people
+  without one set it up at their next sign-in, then see their recovery codes); password sign-in
+  for everyone or administrators only. While it is required, the last method can't be removed.
+  An administrator can reset a user's two-step sign-in from the user's page.
+- **Single sign-on.** One OpenID Connect provider (authorization code with PKCE, state, nonce;
+  the ID token checked against the issuer's published keys) and one SAML 2.0 identity provider
+  (signed assertion checked against the pasted certificate; issuer, audience, recipient,
+  `InResponseTo`, time window and replay checked; only the signed part is read). The settings
+  page shows the redirect URI, entity ID, reply URL and metadata URL to give the provider. A
+  first sign-on can create the account and put it in a chosen group. The client secret is stored
+  sealed and shown masked.
+- **SCIM 2.0** for identity providers: users (create, update, deactivate; filters on
+  `userName` and `externalId`) and groups as teams in a chosen domain. Tokens are made and
+  revoked on the Sign-in settings page and shown once.
+- An accepted invitation sends the person to sign in when two-step sign-in is required.
+
+**Libraries added** (all permissive; NOTICE.md and ADR-0001 updated): webauthn (BSD-3-Clause),
+segno (BSD-3-Clause), PyJWT (MIT), signxml (Apache-2.0), lxml (BSD-3-Clause), and their
+dependencies cbor2, pyOpenSSL, pyasn1, tsp-client. certifi (MPL-2.0) was already there.
+
+**Checks**
+- backend: 822 tests passed (39 new: 11 two-step, 23 single sign-on with a fake OpenID provider and a
+  signing SAML identity provider, including forged, unsigned, replayed and wrongly addressed
+  responses, 5 SCIM); ruff, mypy (110 files), OpenAPI `--fail-on-warn` clean; pip-audit clean
+  (the Pillow ignore as before).
+- frontend: svelte-check 0/0, eslint and prettier clean, 228 unit tests passed (3 new: base64url
+  both ways for WebAuthn).
+- browser: the first run found a real bug: after setting up two-step sign-in at sign-in, the
+  page reloaded and hid the recovery codes. Fixed (e9fc12f). The rerun: UAT 131 passed, 2 skipped;
+  E2E 28 of 29 passed, both two-step tests among them. The one failure was a race in the
+  notifications test (fixed in R3-2: the auditee already lands on My assignments, so the test
+  went on before the mark-as-read call had finished).
+
+## R3-0 Hardening: visitor address, notification choices — 2026-12-24
+
+Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`.
+
+**Done**
+- **Visitor address.** The web app's server stamps every call to the API with the visitor's
+  address (`handleFetch` in `hooks.server.ts`), taken from Caddy's `X-Forwarded-For` by
+  adapter-node (`ADDRESS_HEADER`, `XFF_DEPTH=1` in compose), so a header sent by the browser
+  can't choose it. The API now reads the **last** forwarded hop (the one our proxy wrote) instead
+  of the first, which a client could forge. Sign-in, password-reset, invitation and upload-link
+  throttles therefore count per visitor, not per web-app container. This fixes the note in the
+  R2 report.
+- **Notification choices per event.** Settings → Preferences has a table of every event kind
+  with *In the app* and *By email*; `notification_choices` in the user's preferences, merged on
+  save, validated (known kinds and channels, booleans only). Unset means on, so nothing changes
+  for anyone who doesn't choose. The email master switch still stops every email.
+
+**Decided**
+- **No more French** (owner, 2026-12-24). Server text (API errors, emails, report files) stays
+  English, and new screens get English messages only. `fr.json` is kept as it is; a message with
+  no French falls back to English (checked in the compiled Paraglide output), and
+  `tests/i18n.test.ts` now allows that while still checking the French that exists. The one
+  English message whose meaning changed (`nt_email_pref_hint`) had its French removed, so it
+  falls back rather than saying something no longer true.
+
+**Checks**
+- backend: 783 tests passed (7 new: the throttle counts the visitor behind the web app and a
+  forged first hop doesn't help; per-event choices for each channel, merged on save, listed by
+  `status/`; five refused values); ruff, mypy (105 files), OpenAPI `--fail-on-warn` clean.
+- frontend: svelte-check 0/0, eslint and prettier clean, 225 unit tests passed (4 new:
+  `handleFetch` sets the address, replaces one already there, drops a forged one when the address
+  is unknown, leaves other hosts alone).
+- browser (fresh UAT stack at 1a9fdc2): UAT 131 passed, 2 skipped; E2E 27 of 27 passed (new: a
+  user turns off one kind of email and keeps the rest).
+
 ## Release 1 accepted — 2026-12-24
 
 - **Signed:** the product owner (subas-007) accepted release 1 on 2026-12-24

@@ -77,6 +77,27 @@ check them with a licence scanner before a commercial release.
 | et-xmlfile (openpyxl dependency) | MIT |
 | defusedxml (safe XML parsing of uploaded spreadsheets) | PSF-2.0 |
 | huey (background jobs: email, webhooks, daily tasks; R2-1) | MIT |
+| webauthn (security keys; R3-1) | BSD-3-Clause |
+| cbor2 (webauthn dependency) | MIT |
+| pyOpenSSL (webauthn dependency) | Apache-2.0 |
+| pyasn1, pyasn1-modules (webauthn dependencies) | BSD-2-Clause |
+| segno (QR codes for authenticator apps; R3-1) | BSD-3-Clause |
+| PyJWT (OpenID Connect ID tokens; R3-1) | MIT |
+| signxml (SAML signature checks; R3-1) | Apache-2.0 |
+| lxml (SAML XML parsing) | BSD-3-Clause |
+| tsp-client (signxml dependency) | Apache-2.0 |
+| certifi (already used through httpx; signxml dependency) | MPL-2.0, used unmodified |
+| anthropic (the AI assistant's model calls; R3-7) | Apache-2.0 |
+| pydantic, pydantic-core, annotated-types, typing-inspection (anthropic dependencies) | MIT |
+| httpx2, httpcore2 (anthropic dependencies) | BSD-3-Clause |
+| jiter, docstring-parser, anyio, h11, truststore (anthropic dependencies) | MIT |
+| opentelemetry-api (anthropic dependency) | Apache-2.0 |
+| kafka-python (event publishing; R3-7) | Apache-2.0 |
+
+The MCP server in `tools/mcp-server` (R3-7) is a separate program. It uses the MCP Python SDK and
+mcp-types (MIT), httpx (BSD-3-Clause), Starlette, uvicorn, sse-starlette and click (BSD-3-Clause),
+python-multipart (Apache-2.0), jsonschema and its helpers, attrs, PyJWT and pydantic (MIT). The
+compose profile `kafka` runs the apache/kafka image (Apache-2.0) for checks by hand only.
 
 Used only to build the bundled libraries, not distributed: pdfplumber and pdfminer.six (MIT), pypdf
 (BSD-3-Clause), Beautiful Soup (MIT).

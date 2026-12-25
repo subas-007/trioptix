@@ -192,7 +192,7 @@ Writes on a scenario are refused with `403 {"detail": "Risk assessment is locked
 
 | Resource | Path | Notes |
 |---|---|---|
-| Notifications | `/api/notifications/` | Yours only (owner-only like tokens; nobody else, administrators included, sees them). Newest first; `?unread=true`. Each has `kind`, `title`, `body`, `link` (a path in the web app), `read_at`. `POST /<id>/read/`, `POST /read-all/` → `{"updated": n}`. `GET /status/` → `{"unread", "email_configured", "email_enabled"}` |
+| Notifications | `/api/notifications/` | Yours only (owner-only like tokens; nobody else, administrators included, sees them). Newest first; `?unread=true`. Each has `kind`, `title`, `body`, `link` (a path in the web app), `read_at`. `POST /<id>/read/`, `POST /read-all/` → `{"updated": n}`. `GET /status/` → `{"unread", "email_configured", "email_enabled", "choices"}`; `choices` lists every event kind as `{kind, label, in_app, email}` (R3-0) |
 | Webhooks | `/api/webhooks/` | Administrators only. `events` (at least one) from `GET /events/`: `assignment.started`, `assignment.submitted`, `assignment.changes_requested`, `assignment.closed`, `evidence.expired`, `controls.overdue`. `secret` is write-only; left out on create, one is generated and returned once in the `201` response; `secret_set` shows it masked. `GET /<id>/deliveries/` lists the last 50. `POST /<id>/ping/` sends a `webhook.ping` now and returns the delivery |
 
 **When notifications are sent.** Assignment start, request changes and close → the assignees;
@@ -200,8 +200,12 @@ submit → whoever started it and the audit's reviewers. The person who acted is
 their own action. Daily at 02:00 UTC, evidence past its expiry date is stored as `expired` and its
 owners are told; at 06:00 UTC each owner of overdue applied controls gets one digest, and the
 `controls.overdue` webhook event lists them all. A user can turn email copies off
-(`PATCH /api/iam/current-user/` with `{"preferences": {"email_notifications": false}}`); in-app
-notifications are always kept. A failed email or webhook never fails the request that caused it.
+(`PATCH /api/iam/current-user/` with `{"preferences": {"email_notifications": false}}`), and
+since R3-0 choose per event kind and channel:
+`{"preferences": {"notification_choices": {"evidence.expired": {"email": false}}}}`. Either
+channel may be left out; what is sent is merged into the saved choices; an unknown kind or channel,
+or a value that is not `true`/`false`, is a `400`. Unset means on. A failed email or webhook never
+fails the request that caused it.
 
 **A webhook delivery** is a `POST` with a JSON body
 `{"event", "title", "link", …event fields}` and the headers `X-Trioptix-Event`,
@@ -314,6 +318,180 @@ as the form.
 | Audit report | `/api/compliance-assessments/<id>/export/xlsx/`, `/export/pdf/` | Sheets (XLSX) or parts (PDF): **Summary** (from `metrics/`, the same figures as the audit page and the dashboard), **Sections** (per top-level section: requirements in scope by result, compliance), **Gaps** (requirements in scope answered non-compliant or partially compliant, each with its applied controls: status, owners and teams, ETA; "No control" when none), **Requirements** (as in R2-4). Sections and gaps count the requirements the caller may view; sheet cells are guarded against formulas |
 | X-ray | `/api/xray/?folder=<uuid>` | Quality checks over what the caller may view, optionally under one folder (`400` if not viewable). A list of `{key, count, items}`; `items` holds the first 100 as `{model, id, ref_id, name, context}`, where `model` is the object's list (so `/api/<model>/<id>/` opens it) and `context` its audit or risk assessment. Checks: `requirements_without_evidence` (in scope, compliant or partially compliant, no evidence on the requirement nor on its applied controls), `controls_without_owner` (no owner and no owner team; deprecated left out), `controls_without_eta` (undefined, to do, in progress or on hold, no ETA), `scenarios_without_treatment` (treatment open, or mitigate with no applied control). Deprecated audits and risk assessments are left out; modules turned off are left out |
 
+## 3k. Sign-in (R3-1: two-step sign-in, single sign-on, SCIM)
+
+**Two-step sign-in.** When the account has a second step, or the administrator requires one,
+`POST /api/iam/login/` answers `{"two_factor": "verify" | "enroll", "challenge": …, "methods": […]}`
+instead of a token. The challenge lasts five minutes and allows five wrong codes.
+
+| Resource | Path | Notes |
+|---|---|---|
+| Finish sign-in | `/api/iam/login/verify/` (POST, no account) | `challenge` and one of `code` (6 digits from the app), `recovery_code` (single use) or `credential` (a security key's answer). Answers the login token |
+| Security key options at sign-in | `/api/iam/login/security-key/options/` (POST) | `{"challenge": …}` → `{"options": …}` for `navigator.credentials.get` |
+| Set up at sign-in | `/api/iam/login/enroll/`, `/enroll/confirm/` (POST) | When two-step sign-in is required and the account has none. `enroll/` answers `{secret, otpauth_uri, qr_svg}` (the same secret until it is confirmed); `confirm/` takes `challenge` and `code` and answers the token plus `recovery_codes` |
+| Your second steps | `/api/iam/two-factor/` (GET) | `totp`, `recovery_codes_left`, `required`, `security_keys` [{id, name, created_at, last_used_at}] |
+| Authenticator app | `/api/iam/two-factor/totp/` | POST starts (a new secret), `confirm/` POST `{code}`; DELETE `{password}` removes it. TOTP: SHA-1, 6 digits, 30 seconds, one step either side, a code never accepted twice |
+| Recovery codes | `/api/iam/two-factor/recovery-codes/` (POST `{password}`) | Ten new codes; the old ones stop working. The first second step added also answers ten codes. Stored as digests |
+| Security keys | `/api/iam/two-factor/security-keys/` | `options/` POST → options for `navigator.credentials.create`; POST `{name, credential}` registers; `/<id>/` DELETE `{password}`. The relying party is the host of `APP_URL` |
+| Reset a user | `/api/users/<id>/reset-two-factor/` (POST, administrators) | Removes the user's app, keys and codes |
+
+With two-step sign-in required, the last method can't be removed (`400`), and an accepted
+invitation answers `{"sign_in": true}` instead of a token: the person signs in and sets one up.
+
+**Single sign-on.** One OpenID Connect provider and one SAML 2.0 identity provider, each
+turned on by an administrator. Sign-ins through them don't ask for a second step: the identity
+provider is in charge of that.
+
+| Resource | Path | Notes |
+|---|---|---|
+| Providers | `/api/iam/sso/providers/` (GET, no account) | [{kind: `oidc` \| `saml`, label}] for the sign-in page |
+| OpenID Connect | `/api/iam/sso/oidc/start/`, `/finish/` (POST, no account) | `start` `{next}` → `{url}` (authorization code with PKCE S256, state and nonce, ten minutes, single use). `finish` `{code, state}` → the token and `next`. The ID token is checked against the issuer's keys: issuer, audience, expiry, nonce; `email_verified: false` is refused. Redirect URI: `APP_URL/sso/oidc/callback` |
+| SAML | `/api/iam/sso/saml/start/` (POST), `/acs/` (POST form), `/metadata/` (GET) | `start` → `{url}` (HTTP-Redirect AuthnRequest). The identity provider posts the response to `acs/`, which redirects to `/sso/complete?code=…` (a two-minute single-use code) or `/login?sso_error=…`. The one assertion must be signed with the configured certificate; issuer, audience (the entity ID), recipient, `InResponseTo`, time window and replay are checked. Email from the configured attribute, or the NameID. Entity ID: the metadata URL |
+| Code exchange | `/api/iam/sso/exchange/` (POST `{code}`) | The token and `next` |
+| Sign-in settings | `/api/iam/sign-in-settings/` (GET, PATCH; administrators) | `require_two_factor`, `password_sign_in` (`everyone` \| `administrators`), `oidc_*` (the client secret is write-only, shown masked as `oidc_secret_set`), `saml_*`, `sso_create_users`, `sso_default_group`, `scim_team_folder`; read-only `oidc_redirect_uri`, `saml_entity_id`, `saml_acs_url`. Turning a provider on needs its fields; administrators-only password sign-in needs a provider on |
+
+With `password_sign_in` set to `administrators`, the password step answers `403` for anyone else.
+New accounts from single sign-on (`sso_create_users`) have no password and join
+`sso_default_group`.
+
+**SCIM 2.0** (for an identity provider to create, update and deactivate accounts), at
+`/api/scim/v2/` with `Authorization: Bearer scim_…`.
+
+| Resource | Path | Notes |
+|---|---|---|
+| SCIM tokens | `/api/iam/scim-tokens/` (administrators) | GET lists, POST `{name}` answers the token once (`scim_…`; a digest is kept), `/<id>/` DELETE revokes |
+| Users | `/api/scim/v2/Users` | List (`filter=userName eq "…"` or `externalId eq "…"`, `startIndex`, `count`), POST, GET, PUT, PATCH (`replace` of `active`, `name`, `externalId`…), DELETE (deactivates; nothing is deleted). New users have no password and join `sso_default_group` |
+| Groups | `/api/scim/v2/Groups` | Teams in `scim_team_folder` (else the root domain): list (`filter=displayName eq "…"`), POST, GET, PUT, PATCH (`add`/`remove`/`replace` of `members`, `displayName`), DELETE |
+| Discovery | `/api/scim/v2/ServiceProviderConfig`, `/ResourceTypes` | |
+
+Bodies are `application/scim+json`; errors use the SCIM error body.
+
+## 3l. Links for people without an account (R3-2: quick forms, third-party portal, auditor pre-read)
+
+A link carries a random token; only its digest is stored. Links expire (1-90 days, 14 by
+default) and can be withdrawn; an unknown, expired or withdrawn token answers `404`. The token is
+sent in the request body, never in a query string. Calls through a link are limited per visitor
+and link (`SHARED_LINK_CALLS_PER_HOUR`, 300 by default).
+
+| Resource | Path | Notes |
+|---|---|---|
+| Questionnaires | `/api/questionnaires/` | CRUD; `name`, `folder`, `description` (for the team only), `intro`, `questions` (the R2-4 question shape, checked the same way). `ref_id` `QF-…` |
+| Sent questionnaires | `/api/questionnaire-requests/` | List (`?questionnaire=`, `?vendor_review=`), GET. POST `{questionnaire, vendor_review?, recipient_name?, recipient_email?, note?, days?}` answers `{request, link, emailed}`; the link is shown once. The questions are copied, so later edits don't change a sent form. From a vendor review the vendor's contact email is used when none is given, and a review not started becomes *questionnaire sent* |
+| Withdraw | `/api/questionnaire-requests/<id>/revoke/` (POST) | The answers are kept |
+| Send back | `/api/questionnaire-requests/<id>/send-back/` (POST `{note}`) | Submitted answers open again for changes through the same link |
+| Attached file | `/api/questionnaire-requests/<id>/files/<file_id>/` (GET) | Download |
+| Open a form | `/api/questionnaire-link/` (POST `{token}`, no account) | Title, intro, note, questions, answers, files, `editable`, `return_note` |
+| Save or submit | `/api/questionnaire-link/save/` (POST `{token, answers, submit, submitted_by}`) | A draft can be partial. Submitting needs a name and every choice question answered, computes the result and score, makes the answers read-only, moves a vendor review to *under review* and notifies the sender and the review's reviewers (`questionnaire.submitted`) |
+| Files | `/api/questionnaire-link/upload/` (multipart `token`, `attachment`), `/remove-file/` (`{token, file}`) | At most 20 files; the upload checks of evidence files apply. Only while the form is editable |
+| Audit shares | `/api/audit-shares/` (`?compliance_assessment=`) | GET; POST `{compliance_assessment, recipient_name?, recipient_email?, note?, include_evidence, days?}` answers `{share, link, emailed}`, the link shown once. `views`, `downloads`, `opened_at`, `state` |
+| Withdraw, log | `/api/audit-shares/<id>/revoke/` (POST), `/accesses/` (GET) | Every view and download, newest first, with the visitor's address |
+| Pre-read | `/api/audit-share/` (POST `{token}`, no account) | The audit's name, framework, perimeter and dates, the metrics and results per section the audit page shows, and the requirements in scope with result, observation, applied controls and evidence. Each call is logged; the first notifies the sharer (`audit_share.opened`) |
+| Evidence file | `/api/audit-share/file/` (POST `{token, file}`) | Only with `include_evidence`, and only the latest file of an evidence on the audit's requirements; logged |
+
+## 3m. Resilience and EBIOS RM (R3-3)
+
+Both are in the Risk module (`risk` feature flag) and live in the perimeter's domain.
+
+| Resource | Path | Notes |
+|---|---|---|
+| Business impact analyses | `/api/business-impact-analyses/` | CRUD; `name`, `perimeter`, `risk_matrix` (both fixed after create), `status`, `due_date`, `authors`, `reviewers`, `time_points` (seconds, 1-20, one minute to one year), `tolerance` (an index on the matrix's impact scale: impact at or above it is not tolerable). Read-only `impact_scale`, `assets_count`. `ref_id` `BIA-…` |
+| XLSX report | `/api/business-impact-analyses/<id>/export/xlsx/` (GET) | Sheets: summary, impact over time, objectives and gaps |
+| Assets in an analysis | `/api/asset-assessments/` (`?bia=`, `?asset=`) | `bia`, `asset` (a primary asset, once per analysis; both fixed), `impacts` (`{"<seconds>": index}`, never decreasing over time), `dependencies` (supporting assets), `observation`. Read-only `tolerable_downtime` (seconds; 0 = under the first point; null when not reached), `tolerance_state` (`reached`, `not_reached`, `not_rated`, `no_tolerance`), `objectives` [{objective, seconds, gap}] from the asset's RTO, RPO and MTD, and `gap` |
+| EBIOS RM studies | `/api/ebios-studies/` | CRUD; `name`, `version`, `perimeter`, `risk_matrix` (both fixed), `status`, `due_date`, `authors`, `reviewers`, `assets`, `compliance_assessments` (the baseline), `baseline_notes`. Read-only `risk_assessment`, `counts`, `scales` {impact, probability}. `ref_id` `EBS-…` |
+| Workshop 5 | `/api/ebios-studies/<id>/risk-assessment/` (POST) | Creates the risk assessment on the first run and one risk scenario per selected operational scenario, or updates those it made: `{risk_assessment, created, updated}`. Needs change on the study and add risk assessment, add and change risk scenario in its domain (`permissions.risk_assessment`) |
+| Feared events | `/api/feared-events/` (`?study=`) | `study`, `name` (unique per study), `assets` (business values: primary assets), `qualifications`, `gravity` (an index on the impact scale, or -1) |
+| Risk origins | `/api/ro-to/` | `name` (the target objective), `risk_origin`, `motivation`, `resources`, `activity` (1-4), `feared_events`; read-only `pertinence` |
+| Stakeholders | `/api/stakeholders/` | `category`, `vendor`, `dependency`, `penetration`, `maturity`, `trust` (1-4), `applied_controls`; read-only `threat_level` |
+| Strategic scenarios | `/api/strategic-scenarios/` | `ro_to`, `feared_events`, `stakeholders`; read-only `gravity` (the worst selected feared event's) |
+| Operational scenarios | `/api/operational-scenarios/` | `strategic_scenario`, `assets` (supporting), `threats`, `applied_controls`, `likelihood` (an index on the probability scale, or -1); read-only `gravity`, `risk_level`, `risk_scenario` |
+
+Every part has `ref_id`, `name`, `description`, `study` (fixed after create), `is_selected` and
+`justification`. A part links only to parts of its own study (`400` otherwise).
+
+## 3n. Tickets in Jira and ServiceNow (R3-4)
+
+A ticket connection is a hub connection (§3h) with `kind` `jira` or `servicenow` (`import` is
+the default and the only kind that imports). The kind is fixed after create. A ticket connection
+has no `module`, and no `target_folder` to choose. It takes `ticket_config`:
+
+- Jira: `project_key` (capitals), `issue_type` (default `Task`), `activate_control`.
+- ServiceNow: `table` (default `incident`), `done_statuses` (state names; default Resolved,
+  Closed, Canceled), `activate_control`.
+
+Its `POST …/test/` is a check rather than a dry run. It reads the Jira project, or one row of the
+table, and answers `{ok, message}`. `…/import/` answers `409`.
+
+| Resource | Path | Notes |
+|---|---|---|
+| Tickets | `/api/tickets/` (`?target_id=`, `?target_type=`, `?connection=`, `?is_done=`) | GET, POST, DELETE. Read: `connection`, `target_type` (`applied_control`, `finding`, `incident`), `target_id`, `key`, `url`, `summary`, `status`, `is_done`, `last_synced_at`, `last_error`, `created_by`. Lives in the object's domain |
+| Open a ticket | `/api/tickets/` (POST) | `{connection, target_type, target_id, summary?, description?}`. Needs view and change on the object and add ticket in its domain. The summary defaults to the object's name. The description defaults to the object's description, and a link back is always added. The system's refusal is `502 {detail}`, and nothing is created |
+| Refresh | `/api/tickets/<id>/refresh/` (POST) | Reads the status now. A failure is kept in `last_error`, with the last known status |
+| Connections to choose | `/api/tickets/connections/` (GET) | The enabled ticket connections `[{id, name, kind}]`; empty without add ticket |
+
+The worker reads every open ticket's status every 15 minutes. When a ticket is done and its
+connection has `activate_control`, a ticket opened from an applied control sets that control to
+Active. Findings and incidents are never changed. Each call uses the hub's address guard, timeout,
+response size limit and encrypted secrets.
+
+## 3o. Custom metrics and feeds (R3-5)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Metrics | `/api/metrics/` (`?folder=`, `?source=`, `?on_dashboard=`) | CRUD; `name`, `description`, `folder`, `source` (one of the lists below), `aggregate` (`count`, `sum`, `avg`), `field` (a number field of the list, for sum and average), `filters` (the list's own query parameters: `{"status": "active"}` or `{"status": ["active", "deprecated"]}`, at most 10, `search` included), `target`, `direction` (`higher`, `lower`), `unit`, `on_dashboard`. Read-only `value`, `state` (`on_target`, `off_target`, `no_target`, `off` when the list's module is off), `history` ([{date, value}], the last 90 days, or null) and `ref_id` `MET-…` |
+| Sources | `/api/metrics/sources/` | The lists, each with `fields` (numbers) and `filters` [{id, label, kind: choice, boolean, related or text, choices, model}] |
+| Feeds | `/api/feeds/` | The datasets with their JSON and CSV addresses |
+| One feed | `/api/feeds/<dataset>/`, `/api/feeds/<dataset>/csv/` | `audits`, `requirement-results`, `applied-controls`, `risk-scenarios`, `vendors`, `metric-history`. One flat row per object, scoped like its list: references become their label and lists are joined with `; `. Unpaginated and streamed |
+
+Sources: `applied-controls`, `risk-scenarios`, `findings`, `incidents`, `vulnerabilities`, `assets`,
+`evidences`, `compliance-assessments`, `requirement-assessments`, `vendors`.
+
+A metric's value is its list's own viewset with those filters, limited to the metric's domain and
+the domains under it, as far as the reader can see. On the root domain it is exactly the list's
+`count` with the same query. The worker records a snapshot every day at 01:15, over the metric's
+domain whoever reads it. So the history is shown only to readers who may view that list in the
+metric's domain (`history` is null otherwise).
+
+Feeds take a **personal access token** only (`Authorization: Token <token>`). A session token is
+`401`, and so is no token. A dataset whose module is off is `403`. The metric history lists the
+metrics whose history the token's user may see.
+
+## 3p. Library builder (R3-6)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Drafts | `/api/library-drafts/` | Administrators only. Create with `name`, optional `provider`, optional `library` (a stored library to copy) and `as_new` (the copy becomes a library of its own: every URN it defines moves under `urn:custom:risk:…:<key>`). Read-only `errors` (the upload's checks on the draft as it would be published), `next_version`, `based_on`, `published` ([{id, version, created_at}]) |
+| One draft | `/api/library-drafts/<id>/` | `PATCH` `name` and `content`: the library document, the same structure as a YAML file. Content is limited to the upload's size |
+| Publish | `POST /api/library-drafts/<id>/publish/` | Needs `add_storedlibrary` on the root domain. Stores the draft as the next version of its URN, through the upload's path: `201` {stored_library, version, loaded}, or `400` {errors} |
+| Export | `GET /api/library-drafts/<id>/export/yaml/` | The draft as a library file, as it would be published |
+
+A published draft is the same library as its YAML uploaded: the same checks and the same storage.
+When the library is loaded, the new version is applied with R2-5's update
+(`POST /api/stored-libraries/<id>/update/`), which keeps audit results.
+
+## 3q. AI assistant, MCP server and Kafka (R3-7)
+
+| Resource | Path | Notes |
+|---|---|---|
+| Status | `GET /api/assistant/` | Anyone signed in: `available` (on and with a key), `model`, `notice` (what is sent to the provider), `can_configure` |
+| Settings | `GET`, `PATCH /api/assistant/settings/` | Administrators: `enabled`, `model` (`claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2`), `effort` (`low`, `medium`, `high`), `api_key` (write-only; `""` removes it). Read-only `api_key_set`: the last 4 characters at most |
+| Ask | `POST /api/assistant/chat/` | `{"messages": [{"role": "user"\|"assistant", "content": "…"}]}`: 1 to 20 turns that alternate, start and end with a question, 4000 characters each. Answers `{reply, stop_reason, sources: [{id, ref_id, name, link}], tools_used}`. `503` when off, `502` when the provider fails (the message says why). 30 questions a minute per person |
+
+The assistant runs the Messages API with two read-only tools, `search_records` and `get_record`,
+each one the list's own viewset as the person asking. It sees what they may see, with the modules
+that are on, and there is no tool that writes. Nothing is kept: the browser sends the text of the
+conversation with each question. The API key is sealed at rest like the integration secrets
+(`INTEGRATIONS_KEY`).
+
+**MCP server.** `tools/mcp-server` is a separate program: see its README. It calls this API with
+a personal access token and adds nothing to it.
+
+**Kafka.** With `KAFKA_BOOTSTRAP_SERVERS` set, every event that can go to a webhook is also
+published to `KAFKA_TOPIC` (default `trioptix.events`) by the worker. The value is the webhook's
+JSON body, byte for byte, and the key is the event kind. A broker failure is logged, and the event
+is not retried. Settings: `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`, `KAFKA_USERNAME`,
+`KAFKA_PASSWORD`, `KAFKA_TIMEOUT_SECONDS`. `docker compose --profile kafka up -d` starts a local
+broker for checks by hand.
+
 ## 4. List conventions (FR-PLT-06…08)
 
 - **Paging:** `?limit=&offset=`. The default limit is 50 and the maximum is 500. Responses look like `{"count", "next", "previous", "results"}`.
@@ -357,5 +535,11 @@ Errors use DRF's standard shapes.
 - Writing to a locked audit, or to any of its requirement assessments, returns `403` with `{"detail": "Audit is locked."}` for everyone, administrators included (OQ-04). Only `POST /api/compliance-assessments/{id}/unlock/` is accepted.
 
 ## 6. The web app's proxy
+
+**Visitor address (R3-0).** The API reads the caller's address from the last hop of
+`X-Forwarded-For`, else the connection. Caddy writes that header for `/api/` (it ignores one sent
+by the browser), and the web app's server sets it to the visitor's address on every call it makes,
+so per-address throttles (sign-in, password reset, invitations, upload links) count each visitor.
+The API port must not be published past Caddy and the web app.
 
 The browser never holds an API token. The SvelteKit server keeps the session token in an `HttpOnly` cookie and forwards requests from `/fe-api/<path>` to `/api/<path>`. It accepts a method other than `GET`, `HEAD` and `OPTIONS` only when the request's `Origin` is the app's own origin (LG-22). Scripts should call `/api/` with a token, not `/fe-api/`.

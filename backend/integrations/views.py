@@ -8,6 +8,7 @@ module (RBAC, feature flag, ref ids, the form schema) applies to imported record
 from __future__ import annotations
 
 import copy
+import re
 from typing import Any, ClassVar
 from urllib.parse import urlsplit
 
@@ -27,7 +28,7 @@ from core.api import BaseModelViewSet, Conflict, FeatureFlagRequired, ScopedRela
 from customization.engine import builtin_fields, schema_fields
 from iam import rbac
 from iam.models import Folder
-from integrations import client, mapping
+from integrations import client, mapping, tickets
 from integrations.crypto import mask, seal
 from integrations.models import Connection
 
@@ -130,6 +131,37 @@ class TargetsView(APIView):
 # --- the connection --------------------------------------------------------------------------
 
 
+JIRA_PROJECT = re.compile(r"^[A-Z][A-Z0-9_]{0,49}$")
+SN_TABLE = re.compile(r"^[a-z][a-z0-9_]{0,79}$")
+
+
+def tickets_config(kind: str, value: Any) -> dict[str, Any]:
+    """R3-4: check and clean a ticket connection's settings."""
+    if not isinstance(value, dict):
+        raise ValidationError({"ticket_config": ["Expected an object."]})
+    out: dict[str, Any] = {"activate_control": bool(value.get("activate_control", False))}
+    if kind == Connection.Kind.JIRA:
+        key = str(value.get("project_key", "")).strip()
+        if not JIRA_PROJECT.match(key):
+            raise ValidationError(
+                {"ticket_config": ["Give the Jira project key, in capitals (for example SEC)."]}
+            )
+        out["project_key"] = key
+        out["issue_type"] = str(value.get("issue_type") or "Task").strip()[:100]
+    else:
+        table = str(value.get("table") or "incident").strip()
+        if not SN_TABLE.match(table):
+            raise ValidationError(
+                {"ticket_config": ["Give the ServiceNow table name (for example incident)."]}
+            )
+        out["table"] = table
+        done = value.get("done_statuses") or []
+        if not isinstance(done, list) or any(not isinstance(d, str) or len(d) > 100 for d in done):
+            raise ValidationError({"ticket_config": ["Done states are a list of state names."]})
+        out["done_statuses"] = [d.strip() for d in done if d.strip()][:20]
+    return out
+
+
 class HeaderSerializer(serializers.Serializer):
     name = serializers.RegexField(r"^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$")
     value = serializers.CharField(max_length=4000, allow_blank=True, required=False, default="")
@@ -144,7 +176,8 @@ class RuleSerializer(serializers.Serializer):
 
 
 class ConnectionSerializer(serializers.ModelSerializer):
-    target_folder = ScopedRelatedField(model=Folder)
+    target_folder = ScopedRelatedField(model=Folder, required=False)
+    module = serializers.CharField(max_length=50, required=False, allow_blank=True, default="")
     headers = HeaderSerializer(many=True, required=False)
     mapping = RuleSerializer(many=True, required=False)
     #: Write-only. A key with a value sets it, with null or "" clears it; a key left out is kept.
@@ -164,6 +197,7 @@ class ConnectionSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "name",
+            "kind",
             "module",
             "target_folder",
             "enabled",
@@ -178,6 +212,7 @@ class ConnectionSerializer(serializers.ModelSerializer):
             "records_path",
             "mapping",
             "match_on",
+            "ticket_config",
             "secrets",
             "secrets_set",
             "last_test",
@@ -192,7 +227,7 @@ class ConnectionSerializer(serializers.ModelSerializer):
         return {k: mask(str(v)) for k, v in obj.secrets.items() if v}
 
     def validate_module(self, value: str) -> str:
-        if value not in VIEWSETS:
+        if value and value not in VIEWSETS:
             raise ValidationError(f"Choose one of: {', '.join(VIEWSETS)}.")
         return value
 
@@ -232,7 +267,20 @@ class ConnectionSerializer(serializers.ModelSerializer):
         def current(name: str, default: Any = None) -> Any:
             return attrs.get(name, getattr(self.instance, name, default))
 
+        kind = current("kind", Connection.Kind.IMPORT)
+        if self.instance is not None and "kind" in attrs and attrs["kind"] != self.instance.kind:
+            raise ValidationError({"kind": ["The kind of a connection can't be changed."]})
         module = current("module")
+        if kind == Connection.Kind.IMPORT:
+            if not module:
+                raise ValidationError({"module": ["Choose the module the records go to."]})
+            if current("target_folder") is None:
+                raise ValidationError({"target_folder": ["Choose the domain the records go into."]})
+        else:
+            attrs["ticket_config"] = tickets_config(kind, current("ticket_config", {}) or {})
+            attrs["module"] = ""
+            if current("target_folder") is None:
+                attrs["target_folder"] = Folder.get_root_folder()
         auth = current("auth_type", Connection.Auth.NONE)
         cfg = current("auth_config", {}) or {}
         if auth == Connection.Auth.BASIC and not cfg.get("username"):
@@ -302,7 +350,7 @@ class ConnectionViewSet(BaseModelViewSet):
     model = Connection
     serializer_class = ConnectionSerializer
     ordering: ClassVar[list[str]] = ["name"]
-    filterset_fields: ClassVar[list[str]] = ["module", "enabled"]
+    filterset_fields: ClassVar[list[str]] = ["module", "enabled", "kind"]
     search_fields: ClassVar[list[str]] = ["name", "base_url"]
 
     def get_target_folder(self, validated_data: dict[str, Any]) -> Folder:
@@ -336,6 +384,8 @@ class ConnectionViewSet(BaseModelViewSet):
         if not rbac.can_on_object(request.user, "change", conn):
             raise PermissionDenied()
         staged = self._staged(conn, request)
+        if staged.kind != Connection.Kind.IMPORT:
+            return self._check_tickets(conn, staged)
         out = client.run(staged)
         report = _report(out, staged)
         if staged is conn:
@@ -348,6 +398,17 @@ class ConnectionViewSet(BaseModelViewSet):
             conn.save(update_fields=["last_test", "updated_at"])
         return Response(report)
 
+    def _check_tickets(self, conn: Connection, staged: Connection) -> Response:
+        """R3-4: a ticket connection's check: {"ok", "message"}, recorded like a dry run."""
+        try:
+            ok, message = True, tickets.check(staged)
+        except tickets.TicketError as exc:
+            ok, message = False, str(exc)
+        if staged is conn:
+            conn.last_test = {"at": timezone.now().isoformat(), "ok": ok, "status": None, "latency_ms": None}
+            conn.save(update_fields=["last_test", "updated_at"])
+        return Response({"ok": ok, "message": message})
+
     @extend_schema(request=None, responses={200: OpenApiTypes.OBJECT}, operation_id="connections_import")
     @action(detail=True, methods=["post"], url_path="import")
     def run_import(self, request: Request, pk: str | None = None) -> Response:
@@ -357,6 +418,8 @@ class ConnectionViewSet(BaseModelViewSet):
             raise PermissionDenied()
         if not conn.enabled:
             raise Conflict("This connection is disabled.")
+        if conn.kind != Connection.Kind.IMPORT:
+            raise Conflict("This connection creates tickets; it does not import records.")
         if not conn.mapping:
             raise Conflict("Map at least one field before importing.")
         out = client.run(conn)

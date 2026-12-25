@@ -21,6 +21,7 @@ class LibraryConfig(AppConfig):
 
         from library.models import (
             Framework,
+            LibraryDraft,
             LoadedLibrary,
             ReferenceControl,
             RiskMatrix,
@@ -32,5 +33,6 @@ class LibraryConfig(AppConfig):
         # Requirement nodes come and go with their library; the library's own entry records that.
         auditlog.register(StoredLibrary, exclude_fields=["content"])
         auditlog.register(LoadedLibrary)
+        auditlog.register(LibraryDraft, exclude_fields=["content"])
         for model in (Framework, ReferenceControl, Threat, RiskMatrix):
             auditlog.register(model)

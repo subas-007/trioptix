@@ -29,6 +29,8 @@ EVENTS: dict[str, str] = {
     "risk_acceptance.accepted": "Risk acceptance accepted",
     "risk_acceptance.rejected": "Risk acceptance rejected",
     "evidence.request_uploaded": "Evidence received through a request link",
+    "questionnaire.submitted": "Questionnaire answered through a link",
+    "audit_share.opened": "Shared audit opened by an external auditor",
 }
 #: Sent only by the "Send test" button, to one webhook.
 PING = "webhook.ping"
@@ -38,9 +40,41 @@ def mail_configured() -> bool:
     return bool(settings.MAIL_ENABLED)
 
 
+#: R3-0: the two ways a notification reaches someone, each chosen per event kind.
+CHANNELS = ("in_app", "email")
+
+
+def _prefs(user: Any) -> dict[str, Any]:
+    return user.preferences if isinstance(user.preferences, dict) else {}
+
+
 def wants_email(user: Any) -> bool:
-    prefs = user.preferences if isinstance(user.preferences, dict) else {}
-    return bool(user.email) and prefs.get("email_notifications", True) is not False
+    """The master switch for email copies (R2-1)."""
+    return bool(user.email) and _prefs(user).get("email_notifications", True) is not False
+
+
+def chosen(user: Any, kind: str, channel: str) -> bool:
+    """R3-0: the user's choice for `kind` by `channel`. Unset means yes, so defaults keep R2."""
+    choices = _prefs(user).get("notification_choices")
+    choice = choices.get(kind) if isinstance(choices, dict) else None
+    return not (isinstance(choice, dict) and choice.get(channel) is False)
+
+
+def wants(user: Any, kind: str, channel: str) -> bool:
+    """Whether `kind` reaches `user` by `channel`: their choice, and for email the master switch."""
+    if channel == "email" and not wants_email(user):
+        return False
+    return chosen(user, kind, channel)
+
+
+def valid_choices(value: Any) -> bool:
+    """`{kind: {"in_app": bool, "email": bool}}` with known kinds; either channel may be left out."""
+    return isinstance(value, dict) and all(
+        kind in EVENTS
+        and isinstance(choice, dict)
+        and all(ch in CHANNELS and type(on) is bool for ch, on in choice.items())
+        for kind, choice in value.items()
+    )
 
 
 def emit(
@@ -71,17 +105,23 @@ def _send(
     from notifications.models import Notification, Webhook, WebhookDelivery
 
     Notification.objects.bulk_create(
-        Notification(user=u, kind=kind, title=title, body=body, link=link) for u in users
+        Notification(user=u, kind=kind, title=title, body=body, link=link)
+        for u in users
+        if wants(u, kind, "in_app")
     )
     if mail_configured():
         for user in users:
-            if wants_email(user):
+            if wants(user, kind, "email"):
                 tasks.send_email(user.email, title, body, link)
     data = {"event": kind, "title": title, "link": _absolute(link) if link else "", **(payload or {})}
     for hook in Webhook.objects.filter(enabled=True):
         if kind in (hook.events or []):
             delivery = WebhookDelivery.objects.create(webhook=hook, event=kind, payload=data)
             tasks.deliver_webhook(str(delivery.pk))
+    from notifications import kafka
+
+    if kafka.configured():
+        tasks.publish_event(kind, data)
 
 
 def _absolute(link: str) -> str:

@@ -35,6 +35,7 @@ from rest_framework.views import APIView
 
 from core.api import BaseModelSerializer, BaseModelViewSet, ScopedRelatedField, request_user
 from iam import rbac
+from iam import two_factor as tf
 from iam.auth_views import TokenResponse, _client_ip, _token_payload
 from iam.models import Folder, Invitation, User, UserGroup
 
@@ -395,4 +396,7 @@ class InvitationAcceptView(APIView):
             invitation.accepted_at = timezone.now()
             invitation.accepted_user = user
             invitation.save(update_fields=["accepted_at", "accepted_user", "updated_at"])
+        # R3-1: where two-factor sign-in is required, the new user signs in and sets it up first.
+        if tf.required():
+            return Response({"sign_in": True}, status=status.HTTP_201_CREATED)
         return Response(_token_payload(user), status=status.HTTP_201_CREATED)

@@ -77,3 +77,10 @@ class IamConfig(AppConfig):
             auditlog.register(model)
         auditlog.register(User, exclude_fields=["password", "last_login"], m2m_fields={"user_groups"})
         auditlog.register(RoleAssignment, m2m_fields={"perimeter_folders"})
+        # R3-1: second factors come and go in the audit log; secrets never enter it.
+        from iam.models import ScimToken, SecurityKey, SignInSettings, TotpDevice
+
+        auditlog.register(TotpDevice, include_fields=["user", "confirmed_at"])
+        auditlog.register(SecurityKey, include_fields=["user", "name"])
+        auditlog.register(SignInSettings, exclude_fields=["oidc_secret_sealed"])
+        auditlog.register(ScimToken, include_fields=["name", "created_by"])

@@ -70,6 +70,10 @@ services:
     environment:
       PUBLIC_BACKEND_API_URL: http://backend:8000/api
       PORT: "3000"
+      # R3-0: the visitor's address is the last X-Forwarded-For hop, the one Caddy writes (it
+      # ignores the browser's own header); the web app passes it on to the API.
+      ADDRESS_HEADER: X-Forwarded-For
+      XFF_DEPTH: "1"
       # adapter-node derives url.origin from ORIGIN: the BFF Origin check (LG-22) compares against it.
       ORIGIN: ${APP_URL:-https://localhost:8443}
       # Library uploads are up to 10 MB (FR-LIB-01); the headroom lets a larger file reach
@@ -95,6 +99,21 @@ services:
     image: axllent/mailpit:latest
     profiles: [dev]
     ports: ["127.0.0.1:8025:8025"]
+    networks: [internal]
+
+  # R3-7: a one-node Kafka broker for checking event publishing by hand (not for production).
+  kafka:
+    image: apache/kafka:4.1.1
+    profiles: [kafka]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
     networks: [internal]
 
 volumes:

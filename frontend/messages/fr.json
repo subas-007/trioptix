@@ -1207,7 +1207,6 @@
 	"nt_open": "Ouvrir",
 	"nt_mark_read": "Marquer comme lu",
 	"nt_email_pref": "M'envoyer mes notifications par e-mail",
-	"nt_email_pref_hint": "Les notifications dans l'application sont toujours conservées. Les copies par e-mail partent à l'adresse de votre compte.",
 	"nt_email_off_server": "L'e-mail n'est pas configuré sur ce serveur : les notifications apparaissent seulement ici.",
 	"settings_webhooks_body": "Envoyez des événements à d'autres systèmes sous forme de requêtes HTTP signées.",
 	"wh_title": "Webhooks",

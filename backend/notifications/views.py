@@ -76,13 +76,24 @@ class NotificationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, view
                     "unread": serializers.IntegerField(),
                     "email_configured": serializers.BooleanField(),
                     "email_enabled": serializers.BooleanField(),
+                    "choices": inline_serializer(
+                        "NotificationChoice",
+                        {
+                            "kind": serializers.CharField(),
+                            "label": serializers.CharField(),
+                            "in_app": serializers.BooleanField(),
+                            "email": serializers.BooleanField(),
+                        },
+                        many=True,
+                    ),
                 },
             )
         }
     )
     @action(detail=False, methods=["get"])
     def status(self, request: Request) -> Response:
-        """The unread count for the bell, and whether email reaches you."""
+        """The unread count for the bell, whether email reaches you, and your choice per event."""
+        user = request.user
         unread = (
             Notification.objects.filter(pk__in=rbac.viewable_ids(request.user, Notification))
             .filter(read_at__isnull=True)
@@ -92,7 +103,17 @@ class NotificationViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, view
             {
                 "unread": unread,
                 "email_configured": ev.mail_configured(),
-                "email_enabled": ev.wants_email(request.user),
+                "email_enabled": ev.wants_email(user),
+                # R3-0: `email` is the choice for that event, before the master switch.
+                "choices": [
+                    {
+                        "kind": kind,
+                        "label": label,
+                        "in_app": ev.chosen(user, kind, "in_app"),
+                        "email": ev.chosen(user, kind, "email"),
+                    }
+                    for kind, label in ev.EVENTS.items()
+                ],
             }
         )
 

@@ -172,3 +172,26 @@ class RiskMatrix(ReferentialObjectMixin):
     class Meta:
         ordering: ClassVar = ["name"]
         verbose_name_plural = "risk matrices"
+
+
+class LibraryDraft(AbstractBaseModel, FolderMixin):
+    """R3-6: a library being written in the app. `content` is the library document itself (the
+    structure of an uploaded YAML file); publishing stores it as the next version of its URN."""
+
+    name = models.CharField(max_length=255)
+    content = models.JSONField(default=dict)
+    #: The stored library it was copied from, if any.
+    based_on = models.ForeignKey(
+        StoredLibrary, null=True, blank=True, on_delete=models.SET_NULL, related_name="drafts"
+    )
+    #: The stored libraries it became, newest last.
+    published = models.ManyToManyField(StoredLibrary, blank=True, related_name="published_from")
+    created_by = models.ForeignKey(
+        "iam.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        ordering: ClassVar = ["name"]
+
+    def __str__(self) -> str:
+        return self.name

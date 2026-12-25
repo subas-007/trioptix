@@ -41,6 +41,13 @@ Use the majors below. Lockfiles (`uv.lock`, `pnpm-lock.yaml`) pin exact patches 
 | gunicorn | 27 | 27.0.1 | — | |
 | psycopg (with `[binary]`) | 3.3 | 3.3.10 | — | PostgreSQL driver (not named in §3; needed for PostgreSQL). |
 | huey | 3 | 3.5.5 | — | R2 only. Not installed in R1. |
+| webauthn | 3.1 | 3.1.0 | — | R3-1 security keys. BSD-3-Clause; brings cbor2 (MIT), pyOpenSSL (Apache-2.0), pyasn1 (BSD-2-Clause). |
+| segno | 1.6 | 1.6.6 | — | R3-1 QR code for authenticator apps. BSD-3-Clause, no dependencies. |
+| PyJWT (with `[crypto]`) | 2.15 | 2.15.1 | — | R3-1 OpenID Connect ID-token checks. MIT. |
+| signxml / lxml | 5.6 / 6.2 | 5.6.1 / 6.2.1 | — | R3-1 SAML. Apache-2.0 / BSD-3-Clause; signxml brings tsp-client (Apache-2.0) and certifi (MPL-2.0, already present through httpx). |
+| anthropic | 2.25 | 2.25.0 | — | R3-7 AI assistant. Apache-2.0, the official SDK; brings pydantic (MIT), httpx2 (BSD-3-Clause), jiter (MIT), opentelemetry-api (Apache-2.0). Off until an administrator sets a key. |
+| kafka-python | 3.0 | 3.0.13 | — | R3-7 event publishing. Apache-2.0, pure Python. Imported only when `KAFKA_BOOTSTRAP_SERVERS` is set. |
+| mcp (tools/mcp-server only) | 2.4 | 2.4.1 | — | R3-7 MCP server, a separate program. MIT, the official SDK. Not a backend dependency. |
 | pytest / pytest-django / pytest-cov | 9 / 4 / 7 | 9.2.0 / 4.14.0 / 7.1.0 | pytest-django declares up to 6.0 | ⚠ Same check as drf-spectacular: the S1 test run on 6.1 is the evidence. |
 | ruff / mypy | 0.17 / 2 | 0.17.8 / 2.5.0 | — | Pin ruff exactly (pre-1.0). |
 | django-stubs / djangorestframework-stubs | 6.1 / 3.18 | 6.1.3 / 3.18.2 | 6.1 | Keep these matched to the Django and DRF minors. |

@@ -30,7 +30,8 @@
 		secretKeyOf,
 		type Draft,
 		type ImportResult,
-		type TestReport
+		type TestReport,
+		type TicketCheck
 	} from '#lib/utils/integrations.ts';
 
 	/**
@@ -41,15 +42,17 @@
 
 	const conn = $derived(data.connection);
 	let draft = $state<Draft>(untrack(() => draftOf(data.connection)));
-	let saved = $state(untrack(() => JSON.stringify(payloadOf(draftOf(data.connection)))));
+	let saved = $state(
+		untrack(() => JSON.stringify(payloadOf(draftOf(data.connection), data.connection.kind)))
+	);
 	$effect(() => {
 		void data.connection;
 		untrack(() => {
 			draft = draftOf(data.connection);
-			saved = JSON.stringify(payloadOf(draft));
+			saved = JSON.stringify(payloadOf(draft, data.connection.kind));
 		});
 	});
-	const payload = $derived(JSON.stringify(payloadOf(draft)));
+	const payload = $derived(JSON.stringify(payloadOf(draft, conn.kind)));
 	const dirty = $derived(payload !== saved);
 	const disabled = $derived(!data.canChange);
 	const fieldErrors = $derived((form?.fieldErrors ?? {}) as Record<string, string[]>);
@@ -59,6 +62,13 @@
 	let testing = $state(false);
 	let importing = $state(false);
 	let report = $state<TestReport | null>(null);
+	/** R3-4: a ticket connection is checked, not dry-run: it has no records to map. */
+	const isTicket = $derived(conn.kind !== 'import');
+	let check = $state<TicketCheck | null>(null);
+	const KIND_LABEL: Record<string, () => string> = {
+		jira: () => m.ih_kind_jira(),
+		servicenow: () => m.ih_kind_servicenow()
+	};
 	let imported = $state<ImportResult | null>(null);
 	let actionError = $state<string[] | null>(null);
 	let reveal = $state<Record<string, boolean>>({});
@@ -132,9 +142,10 @@
 		testing = true;
 		actionError = null;
 		try {
-			const res = await call('test', { config: dirty ? payloadOf(draft) : {} });
+			const res = await call('test', { config: dirty ? payloadOf(draft, conn.kind) : {} });
 			if (res.ok) {
-				report = res.json as TestReport;
+				if (isTicket) check = res.json as TicketCheck;
+				else report = res.json as TestReport;
 				if (!dirty) await invalidateAll();
 			} else actionError = messagesOf(res.json);
 		} catch {
@@ -262,7 +273,11 @@
 <div class="flex max-w-6xl flex-col gap-4">
 	<section class="card flex flex-wrap items-center gap-4 p-4" aria-label={m.ih_summary()}>
 		<div class="min-w-56 flex-1">
-			<p class="text-sm text-text-muted">{data.moduleLabel} → {conn.target_folder.str}</p>
+			<p class="text-sm text-text-muted">
+				{isTicket
+					? m.ih_kind_tickets({ system: KIND_LABEL[conn.kind]!() })
+					: `${data.moduleLabel} → ${conn.target_folder.str}`}
+			</p>
 			<p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-text">
 				<StatusBadge value={status} label={STATUS_LABEL[status]()} />
 				{#if conn.last_test}
@@ -287,9 +302,9 @@
 			data-testid="test-connection"
 		>
 			<Play aria-hidden="true" class="size-4" />
-			{testing ? m.ih_testing() : m.ih_test()}
+			{testing ? m.ih_testing() : isTicket ? m.ih_check() : m.ih_test()}
 		</button>
-		{#if data.canChange}
+		{#if data.canChange && !isTicket}
 			<button
 				type="button"
 				class="btn-primary"
@@ -358,29 +373,85 @@
 					hint={m.ih_enabled_hint()}
 					bind:checked={draft.enabled}
 				/>
-				<div class="grid gap-4 sm:grid-cols-[8rem_1fr]">
-					<Select
-						name="method"
-						label={m.ih_method()}
-						bind:value={draft.method}
-						options={[
-							{ value: 'GET', label: 'GET' },
-							{ value: 'POST', label: 'POST' }
-						]}
-					/>
+				<div class={['grid gap-4', !isTicket && 'sm:grid-cols-[8rem_1fr]']}>
+					{#if !isTicket}<Select
+							name="method"
+							label={m.ih_method()}
+							bind:value={draft.method}
+							options={[
+								{ value: 'GET', label: 'GET' },
+								{ value: 'POST', label: 'POST' }
+							]}
+						/>{/if}
 					<TextField
 						name="base_url"
 						type="url"
 						class="font-mono"
 						label={m.ih_base_url()}
 						required
-						hint={m.ih_base_url_hint()}
+						hint={isTicket ? m.ih_ticket_url_hint() : m.ih_base_url_hint()}
 						bind:value={draft.base_url}
 						errors={fieldErrors.base_url}
 						{disabled}
 					/>
 				</div>
-				{#if draft.method === 'POST'}
+				{#if isTicket}
+					<fieldset class="flex flex-col gap-4 rounded-md border border-border p-4">
+						<legend class="px-1 text-sm font-semibold text-text">{m.ih_ticket_settings()}</legend>
+						{#if conn.kind === 'jira'}
+							<div class="grid gap-4 sm:grid-cols-2">
+								<TextField
+									name="project_key"
+									class="font-mono"
+									label={m.ih_project_key()}
+									required
+									hint={m.ih_project_key_hint()}
+									placeholder="SEC"
+									bind:value={draft.ticket.project_key}
+									{disabled}
+								/>
+								<TextField
+									name="issue_type"
+									label={m.ih_issue_type()}
+									hint={m.ih_issue_type_hint()}
+									bind:value={draft.ticket.issue_type}
+									{disabled}
+								/>
+							</div>
+						{:else}
+							<div class="grid gap-4 sm:grid-cols-2">
+								<TextField
+									name="table"
+									class="font-mono"
+									label={m.ih_table()}
+									required
+									hint={m.ih_table_hint()}
+									placeholder="incident"
+									bind:value={draft.ticket.table}
+									{disabled}
+								/>
+								<TextField
+									name="done_statuses"
+									label={m.ih_done_states()}
+									hint={m.ih_done_states_hint()}
+									placeholder="Resolved, Closed, Canceled"
+									bind:value={draft.ticket.done}
+									{disabled}
+								/>
+							</div>
+						{/if}
+						<Checkbox
+							name="activate_control"
+							label={m.ih_activate_control()}
+							hint={m.ih_activate_control_hint()}
+							bind:checked={draft.ticket.activate_control}
+						/>
+						{#if fieldErrors.ticket_config}<p class="field-error">
+								{fieldErrors.ticket_config.join(' ')}
+							</p>{/if}
+					</fieldset>
+				{/if}
+				{#if draft.method === 'POST' && !isTicket}
 					<TextArea name="body" label={m.ih_body_label()} hint={m.ih_body_hint()} bind:value={draft.body} />
 				{/if}
 
@@ -489,26 +560,26 @@
 					</div>
 				</fieldset>
 
-				<div class="grid gap-4 sm:grid-cols-2">
-					<Select
-						name="polling_minutes"
-						label={m.ih_polling()}
-						hint={m.ih_polling_hint()}
-						bind:value={polling}
-						options={POLLING.map((p) => ({ value: String(p), label: POLL_LABEL(p) }))}
-						errors={fieldErrors.polling_minutes}
-					/>
-					<TextField
-						name="records_path"
-						class="font-mono"
-						label={m.ih_records_path()}
-						hint={m.ih_records_path_hint()}
-						placeholder="data.items"
-						bind:value={draft.records_path}
-						errors={fieldErrors.records_path}
-						{disabled}
-					/>
-				</div>
+				{#if !isTicket}<div class="grid gap-4 sm:grid-cols-2">
+						<Select
+							name="polling_minutes"
+							label={m.ih_polling()}
+							hint={m.ih_polling_hint()}
+							bind:value={polling}
+							options={POLLING.map((p) => ({ value: String(p), label: POLL_LABEL(p) }))}
+							errors={fieldErrors.polling_minutes}
+						/>
+						<TextField
+							name="records_path"
+							class="font-mono"
+							label={m.ih_records_path()}
+							hint={m.ih_records_path_hint()}
+							placeholder="data.items"
+							bind:value={draft.records_path}
+							errors={fieldErrors.records_path}
+							{disabled}
+						/>
+					</div>{/if}
 				<Checkbox
 					name="verify_tls"
 					label={m.ih_verify_tls()}
@@ -520,14 +591,28 @@
 
 		<section class="card xl:sticky xl:top-20" aria-labelledby="ih-ts-heading" data-tour="api-troubleshooter">
 			<div class="flex items-center gap-3 border-b border-border px-4 py-3">
-				<h2 id="ih-ts-heading" class="flex-1 text-base font-semibold text-text">{m.ih_troubleshooter()}</h2>
+				<h2 id="ih-ts-heading" class="flex-1 text-base font-semibold text-text">
+					{isTicket ? m.ih_check_title() : m.ih_troubleshooter()}
+				</h2>
 				<button type="button" class="btn-secondary" disabled={testing} onclick={runTest}>
 					<Play aria-hidden="true" class="size-4" />
-					{testing ? m.ih_testing() : m.ih_test()}
+					{testing ? m.ih_testing() : isTicket ? m.ih_check() : m.ih_test()}
 				</button>
 			</div>
 			<div class="p-4" aria-live="polite" aria-busy={testing}>
-				{#if report}
+				{#if isTicket}
+					{#if check}
+						<p class="flex flex-wrap items-center gap-2 text-sm text-text" data-testid="ticket-check">
+							<StatusBadge
+								value={check.ok ? 'ok' : 'failing'}
+								label={check.ok ? m.ih_status_ok() : m.ih_status_failing()}
+							/>
+							{check.message}
+						</p>
+					{:else}
+						<p class="text-sm text-text-muted">{dirty ? m.ih_check_intro_unsaved() : m.ih_check_intro()}</p>
+					{/if}
+				{:else if report}
 					<Troubleshooter {report} />
 				{:else}
 					<p class="text-sm text-text-muted">{dirty ? m.ih_ts_intro_unsaved() : m.ih_ts_intro()}</p>
@@ -536,34 +621,34 @@
 		</section>
 	</div>
 
-	<section class="card" aria-labelledby="ih-map-heading">
-		<h2 id="ih-map-heading" class="border-b border-border px-4 py-3 text-base font-semibold text-text">
-			{m.ih_mapping()}
-		</h2>
-		<div class="p-4">
-			{#if fieldErrors.mapping}<ErrorBanner messages={fieldErrors.mapping} />{/if}
-			<FieldMapper
-				bind:rules={draft.mapping}
-				bind:matchOn={draft.match_on}
-				fields={data.fields}
-				{report}
-				{disabled}
-			/>
-			{#if report?.preview.length}
-				<details class="mt-4">
-					<summary class="cursor-pointer text-sm font-medium text-text">
-						{m.ih_preview({ count: report.preview.length })}
-					</summary>
-					<pre
-						class="mt-2 max-h-72 overflow-auto rounded-md border border-border bg-page p-2 font-mono text-xs text-text">{JSON.stringify(
-							report.preview,
-							null,
-							2
-						)}</pre>
-				</details>
-			{/if}
-		</div>
-	</section>
+	{#if !isTicket}<section class="card" aria-labelledby="ih-map-heading">
+			<h2 id="ih-map-heading" class="border-b border-border px-4 py-3 text-base font-semibold text-text">
+				{m.ih_mapping()}
+			</h2>
+			<div class="p-4">
+				{#if fieldErrors.mapping}<ErrorBanner messages={fieldErrors.mapping} />{/if}
+				<FieldMapper
+					bind:rules={draft.mapping}
+					bind:matchOn={draft.match_on}
+					fields={data.fields}
+					{report}
+					{disabled}
+				/>
+				{#if report?.preview.length}
+					<details class="mt-4">
+						<summary class="cursor-pointer text-sm font-medium text-text">
+							{m.ih_preview({ count: report.preview.length })}
+						</summary>
+						<pre
+							class="mt-2 max-h-72 overflow-auto rounded-md border border-border bg-page p-2 font-mono text-xs text-text">{JSON.stringify(
+								report.preview,
+								null,
+								2
+							)}</pre>
+					</details>
+				{/if}
+			</div>
+		</section>{/if}
 
 	{#if data.canDelete}
 		<section class="card flex flex-wrap items-center gap-4 p-4" aria-labelledby="ih-delete-heading">

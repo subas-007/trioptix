@@ -71,6 +71,12 @@ export const load: PageServerLoad = async (event) => {
 	const canAssess = !obj.is_locked && assessIds.includes(folderId);
 	// R2-5: audits this one can take results from (same framework, or linked by a mapping set).
 	const sourcesRes = canAssess ? await api(event, `/compliance-assessments/${id}/infer-sources/`) : null;
+	// R3-2: read-only links for external auditors, for whoever may see or share them.
+	const canShare = (event.locals.user?.permissions?.add_auditshare ?? []).includes(folderId);
+	const canSeeShares = canShare || (event.locals.user?.permissions?.view_auditshare ?? []).includes(folderId);
+	const sharesRes = canSeeShares
+		? await api(event, `/audit-shares/?compliance_assessment=${id}&limit=100`)
+		: null;
 	return {
 		obj,
 		schema,
@@ -87,6 +93,10 @@ export const load: PageServerLoad = async (event) => {
 		canAssess,
 		inferSources: sourcesRes?.ok ? ((await readJson<InferSource[]>(sourcesRes)) ?? []) : [],
 		canViewAssignments: (event.locals.user?.permissions?.view_requirementassignment ?? []).includes(folderId),
+		canShare,
+		canSeeShares,
+		shares: sharesRes?.ok ? ((await readJson<Page<ApiObject>>(sharesRes))?.results ?? []) : [],
+		sharesFailed: Boolean(sharesRes && !sharesRes.ok),
 		title: String(obj.name),
 		crumbs: [{ label: def.plural(), href: '/compliance-assessments' }, { label: String(obj.name) }]
 	};
@@ -129,6 +139,33 @@ export const actions: Actions = {
 			return fail(400, { doneBlocked: status.join(' ') });
 		}
 		return fail(res.status >= 500 ? 502 : res.status, { actionError: message(body) });
+	},
+	// R3-2: share the audit read-only with an external auditor; the link is shown once.
+	share: async (event) => {
+		const data = await event.request.formData();
+		const res = await api(event, '/audit-shares/', {
+			method: 'POST',
+			json: {
+				compliance_assessment: event.params.id,
+				recipient_name: String(data.get('recipient_name') ?? '').trim(),
+				recipient_email: String(data.get('recipient_email') ?? '').trim(),
+				note: String(data.get('note') ?? '').trim(),
+				include_evidence: data.get('include_evidence') === 'on',
+				days: Number(data.get('days') || 14)
+			}
+		});
+		const body = await readJson<ApiErrors & { link?: string; emailed?: boolean }>(res);
+		if (res.ok && body?.link) return { shareLink: body.link, shareEmailed: Boolean(body.emailed) };
+		const { formErrors, fieldErrors } = splitErrors(body);
+		return fail(res.status >= 500 ? 502 : 400, {
+			shareErrors: fieldErrors,
+			shareError: formErrors.join(' ') || (Object.keys(fieldErrors).length ? '' : m.error_403_body())
+		});
+	},
+	unshare: async (event) => {
+		const id = String((await event.request.formData()).get('id') ?? '');
+		if (!/^[0-9a-f-]{36}$/i.test(id)) return fail(400, { actionError: m.non_field_error() });
+		return send(event, `/audit-shares/${id}/revoke/`, 'POST');
 	},
 	review: async (event) => {
 		const data = await event.request.formData();

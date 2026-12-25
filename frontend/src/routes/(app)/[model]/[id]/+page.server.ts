@@ -73,6 +73,42 @@ export const load: PageServerLoad = async (event) => {
 		const res = await api(event, `/evidence-requests/?evidence=${event.params.id}&limit=100`);
 		requests = res.ok ? ((await readJson<Page<ApiObject>>(res))?.results ?? []) : [];
 	}
+	// R3-2: what a questionnaire sent, or what a vendor review sent (the third-party portal).
+	const sendable = Boolean(def.questionnaire) || def.urlModel === 'vendor-reviews';
+	const canSend =
+		sendable && (event.locals.user?.permissions?.add_questionnairerequest ?? []).includes(evidenceFolder);
+	let sent: ApiObject[] = [];
+	let sentFailed = false;
+	let forms: Choice[] = [];
+	if (sendable) {
+		const param = def.questionnaire ? 'questionnaire' : 'vendor_review';
+		const res = await api(event, `/questionnaire-requests/?${param}=${event.params.id}&limit=100`);
+		sent = res.ok ? ((await readJson<Page<ApiObject>>(res))?.results ?? []) : [];
+		sentFailed = !res.ok;
+		if (!def.questionnaire && canSend) {
+			const list = await api(event, '/questionnaires/?limit=200&ordering=name');
+			const rows = list.ok ? ((await readJson<Page<ApiObject>>(list))?.results ?? []) : [];
+			forms = rows.map((r) => ({ value: String(r.id), label: String(r.name) }));
+		}
+	}
+	// R3-4: tickets in Jira or ServiceNow for this control, finding or incident.
+	let tickets: ApiObject[] = [];
+	let ticketsFailed = false;
+	let ticketConnections: Choice[] = [];
+	const canOpenTicket =
+		Boolean(def.tickets) &&
+		Boolean((obj.permissions as { change?: boolean } | undefined)?.change) &&
+		(event.locals.user?.permissions?.add_ticket ?? []).includes(evidenceFolder);
+	if (def.tickets) {
+		const [list, conns] = await Promise.all([
+			api(event, `/tickets/?target_id=${event.params.id}&limit=100`),
+			canOpenTicket ? api(event, '/tickets/connections/') : null
+		]);
+		tickets = list.ok ? ((await readJson<Page<ApiObject>>(list))?.results ?? []) : [];
+		ticketsFailed = !list.ok;
+		const rows = conns?.ok ? ((await readJson<{ id: string; name: string }[]>(conns)) ?? []) : [];
+		ticketConnections = rows.map((c) => ({ value: c.id, label: c.name }));
+	}
 	// Incidents: their timeline, newest first; a failure shows in that section only.
 	let timeline: ApiObject[] = [];
 	let timelineFailed = false;
@@ -87,8 +123,17 @@ export const load: PageServerLoad = async (event) => {
 	}
 	return {
 		urlModel: def.urlModel,
+		sendable,
+		canSend,
+		sent,
+		sentFailed,
+		forms,
 		timeline,
 		timelineFailed,
+		tickets,
+		ticketsFailed,
+		ticketConnections,
+		canOpenTicket,
 		schema,
 		obj,
 		choices,
@@ -101,11 +146,17 @@ export const load: PageServerLoad = async (event) => {
 		treeError,
 		title: name,
 		// A nested domain shows where it sits: Domains › Finance › Payroll.
-		crumbs: [
-			{ label: def.plural(), href: `/${def.urlModel}` },
-			...(def.urlModel === 'folders' ? await domainTrail(event, obj.parent_folder as Ref | null) : []),
-			{ label: name }
-		]
+		crumbs: def.studyPart
+			? [
+					{ label: m.model_ebiosstudy_plural(), href: '/ebios-studies' },
+					{ label: (obj.study as Ref).str, href: `/ebios-studies/${(obj.study as Ref).id}` },
+					{ label: name }
+				]
+			: [
+					{ label: def.plural(), href: `/${def.urlModel}` },
+					...(def.urlModel === 'folders' ? await domainTrail(event, obj.parent_folder as Ref | null) : []),
+					{ label: name }
+				]
 	};
 };
 
@@ -121,6 +172,8 @@ export const actions: Actions = {
 	delete: (event) => deleteAction(event, modelOr404(event.params.model)),
 	deactivate: (event) => post(event, `/users/${event.params.id}/deactivate/`),
 	activate: (event) => post(event, `/users/${event.params.id}/activate/`),
+	// R3-1: an administrator removes a user's second factors (a lost phone or key).
+	resetTwoFactor: (event) => post(event, `/users/${event.params.id}/reset-two-factor/`),
 	revision: (event) => uploadAction(event, '/evidence-revisions/', { evidence: event.params.id }),
 	duplicate: async (event) => {
 		const def = modelOr404(event.params.model);
@@ -194,6 +247,70 @@ export const actions: Actions = {
 		const id = String((await event.request.formData()).get('id') ?? '');
 		if (!UUID.test(id)) return fail(400, { actionError: m.non_field_error() });
 		return post(event, `/evidence-requests/${id}/revoke/`);
+	},
+	// R3-2: the questionnaire's questions, sent whole (the API checks them).
+	questions: async (event) => {
+		let list: unknown;
+		try {
+			list = JSON.parse(String((await event.request.formData()).get('local_questions') ?? '[]'));
+		} catch {
+			return fail(400, { actionError: m.non_field_error() });
+		}
+		const res = await api(event, `/questionnaires/${event.params.id}/`, {
+			method: 'PATCH',
+			json: { questions: list }
+		});
+		if (res.ok) return { done: true };
+		const { formErrors, fieldErrors } = splitErrors(await readJson<ApiErrors>(res));
+		return fail(400, { actionError: [...formErrors, ...Object.values(fieldErrors).flat()].join(' ') });
+	},
+	// R3-2: send a questionnaire by link, from the questionnaire or from a vendor review.
+	sendForm: async (event) => {
+		const data = await event.request.formData();
+		const fromReview = event.params.model === 'vendor-reviews';
+		const json = {
+			questionnaire: fromReview ? String(data.get('questionnaire') ?? '') : event.params.id,
+			...(fromReview ? { vendor_review: event.params.id } : {}),
+			recipient_name: String(data.get('recipient_name') ?? '').trim(),
+			recipient_email: String(data.get('recipient_email') ?? '').trim(),
+			note: String(data.get('note') ?? '').trim(),
+			days: Number(data.get('days') || 14)
+		};
+		const res = await api(event, '/questionnaire-requests/', { method: 'POST', json });
+		const body = await readJson<ApiErrors & { link?: string; emailed?: boolean }>(res);
+		if (res.ok && body?.link) return { sentLink: body.link, sentEmailed: Boolean(body.emailed) };
+		const { formErrors, fieldErrors } = splitErrors(body);
+		return fail(res.status >= 500 ? 502 : 400, {
+			sendErrors: fieldErrors,
+			sendError: formErrors.join(' ') || (Object.keys(fieldErrors).length ? '' : m.error_403_body())
+		});
+	},
+	// R3-4: open a ticket for this object; the API sends it and answers 502 with what went wrong.
+	openTicket: async (event) => {
+		const def = modelOr404(event.params.model);
+		if (!def.tickets) error(404, m.error_404_title());
+		const data = await event.request.formData();
+		const json = {
+			connection: String(data.get('connection') ?? ''),
+			target_type: def.tickets,
+			target_id: event.params.id,
+			summary: String(data.get('summary') ?? '').trim(),
+			description: String(data.get('description') ?? '').trim()
+		};
+		const res = await api(event, '/tickets/', { method: 'POST', json });
+		const body = await readJson<ApiErrors & { key?: string }>(res);
+		if (res.ok) return { ticketOpened: body?.key ?? '' };
+		const { formErrors, fieldErrors } = splitErrors(body);
+		return fail(res.status >= 500 ? 502 : 400, {
+			ticketErrors: fieldErrors,
+			ticketError: formErrors.join(' ') || (Object.keys(fieldErrors).length ? '' : m.error_403_body())
+		});
+	},
+	refreshTicket: async (event) => {
+		const data = await event.request.formData();
+		const id = String(data.get('ticket') ?? '');
+		if (!UUID.test(id)) error(404, m.error_404_title());
+		return post(event, `/tickets/${id}/refresh/`);
 	},
 	members: async (event) => {
 		const data = await event.request.formData();

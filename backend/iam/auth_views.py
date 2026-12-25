@@ -23,17 +23,22 @@ from rest_framework.views import APIView
 
 from core.api import request_payload, request_user
 from iam import rbac
+from iam import two_factor as tf
 from iam.builtins import add_to_administrators
-from iam.models import User
+from iam.models import SignInSettings, User
+from notifications import events as ev
 
 INVALID_CREDENTIALS = "Invalid credentials."
 _DUMMY_HASH = make_password("dummy-password-for-timing-equalisation")
 
 
 def _client_ip(request: Request) -> str:
-    # Caddy is the only entry point and sets X-Forwarded-For; take the left-most hop.
+    # R3-0: the API is reachable only from Caddy (which writes the visitor's address and ignores
+    # the browser's header) and from the web app (which passes that address on). Take the last
+    # hop, the one our own proxy wrote: earlier hops can be forged by the client.
     forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    return forwarded.split(",")[0].strip() if forwarded else request.META.get("REMOTE_ADDR", "")
+    hop = forwarded.split(",")[-1].strip() if forwarded else ""
+    return hop or request.META.get("REMOTE_ADDR", "")
 
 
 def _throttle_key(request: Request, email: str) -> str:
@@ -54,13 +59,26 @@ class LoginSerializer(serializers.Serializer):
 TokenResponse = inline_serializer(
     "TokenResponse", {"token": serializers.CharField(), "expiry": serializers.DateTimeField()}
 )
+# R3-1: either a token, or the next step: `two_factor` is "verify" (prove a second factor) or
+# "enroll" (required and none set up), with a single-use `challenge` for that step.
+LoginResponse = inline_serializer(
+    "LoginResponse",
+    {
+        "token": serializers.CharField(required=False),
+        "expiry": serializers.DateTimeField(required=False),
+        "two_factor": serializers.ChoiceField(choices=["verify", "enroll"], required=False),
+        "challenge": serializers.CharField(required=False),
+        "methods": serializers.ListField(child=serializers.CharField(), required=False),
+    },
+)
+PASSWORD_SIGN_IN_OFF = "Password sign-in is turned off for your account. Use single sign-on."  # noqa: S105 - a message
 
 
 class LoginView(APIView):
     permission_classes = (AllowAny,)
     authentication_classes = ()
 
-    @extend_schema(request=LoginSerializer, responses={200: TokenResponse}, summary="Log in (LG-01)")
+    @extend_schema(request=LoginSerializer, responses={200: LoginResponse}, summary="Log in (LG-01)")
     def post(self, request: Request) -> Response:
         ser = LoginSerializer(data=request.data)
         if not ser.is_valid():
@@ -82,6 +100,18 @@ class LoginView(APIView):
         cache.delete(key)
         if user is None:  # unreachable: ok implies a user
             raise ValidationError({"non_field_errors": [INVALID_CREDENTIALS]})
+        # R3-1: with SSO in place, an administrator may keep password sign-in for administrators.
+        policy = SignInSettings.load()
+        if policy.password_sign_in == SignInSettings.PasswordSignIn.ADMINISTRATORS and not rbac.is_admin(
+            user
+        ):
+            raise PermissionDenied(PASSWORD_SIGN_IN_OFF)
+        step = tf.step_after_password(user)
+        if step is not None:
+            body: dict[str, Any] = {"two_factor": step, "challenge": tf.new_challenge(user, step)}
+            if step == tf.VERIFY:
+                body["methods"] = tf.methods(user)
+            return Response(body)
         user.last_login = timezone.now()
         user.save(update_fields=["last_login"])
         return Response(_token_payload(user))
@@ -140,7 +170,10 @@ class CurrentUserView(APIView):
     @extend_schema(
         request=inline_serializer("PreferencesUpdate", {"preferences": serializers.DictField()}),
         responses={200: None},
-        summary="Update own preferences {lang, theme, field_help, tour_completed, email_notifications}",
+        summary=(
+            "Update own preferences {lang, theme, field_help, tour_completed, email_notifications,"
+            " notification_choices}"
+        ),
     )
     def patch(self, request: Request) -> Response:
         prefs = request_payload(request).get("preferences", {})
@@ -154,11 +187,21 @@ class CurrentUserView(APIView):
             # R2-1: email copies of notifications (default on; in-app ones are always kept).
             "email_notifications": {True, False},
         }
-        if not isinstance(prefs, dict) or any(
+        if not isinstance(prefs, dict):
+            raise ValidationError({"preferences": ["Unsupported preference value."]})
+        # R3-0: per event kind, in-app and email chosen separately; merged into what is saved.
+        choices = prefs.pop("notification_choices", None)
+        if (choices is not None and not ev.valid_choices(choices)) or any(
             k not in allowed or type(v) is not type(next(iter(allowed[k]))) or v not in allowed[k]
             for k, v in prefs.items()
         ):
             raise ValidationError({"preferences": ["Unsupported preference value."]})
+        if choices is not None:
+            saved = user.preferences.get("notification_choices")
+            merged = dict(saved) if isinstance(saved, dict) else {}
+            for kind, choice in choices.items():
+                merged[kind] = {**merged.get(kind, {}), **choice}
+            prefs["notification_choices"] = merged
         user.preferences = {**user.preferences, **prefs}
         user.save(update_fields=["preferences"])
         return self.get(request)

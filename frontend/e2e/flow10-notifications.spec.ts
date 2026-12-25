@@ -35,7 +35,10 @@ test('an assignment notifies the auditee in the app and by email', async ({ page
 	await bell.click();
 	const item = page.getByRole('menuitem', { name: new RegExp(`New assignment: ${name}`) });
 	await expect(item).toBeVisible();
+	// The auditee already lands on My assignments, so wait for the read itself, not the address.
+	const read = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/read/'));
 	await item.click();
+	await read;
 	await expect(page).toHaveURL(/\/my-assignments$/);
 
 	// The notifications page has it, now read (no "Mark as read" for it).
@@ -94,4 +97,29 @@ test('an administrator adds a webhook; internal addresses are refused', async ({
 	await expect(page.getByText(/^Test failed: .*internal address/)).toBeVisible();
 	await row.getByRole('link', { name: hook }).click();
 	await expect(page.getByRole('row').filter({ hasText: 'webhook.ping' })).toContainText('Failed');
+});
+
+test('a user turns off one kind of email and keeps the rest (R3-0)', async ({ page }) => {
+	const w = world();
+	await login(page, w.users.reader);
+	await page.goto('/settings/preferences');
+	const row = page.getByRole('row', { name: /Evidence expired/ });
+	const email = row.getByRole('checkbox', { name: 'Evidence expired by email' });
+	const inApp = row.getByRole('checkbox', { name: 'Evidence expired in the app' });
+	await expect(email).toBeChecked();
+	try {
+		await email.uncheck();
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(page.getByText('Preferences saved')).toBeVisible();
+		await page.reload();
+		await expect(email).not.toBeChecked();
+		await expect(inApp).toBeChecked();
+		await expect(
+			page.getByRole('checkbox', { name: 'Assignment started by email', exact: true })
+		).toBeChecked();
+	} finally {
+		await email.check();
+		await page.getByRole('button', { name: 'Save', exact: true }).click();
+		await expect(page.getByText('Preferences saved')).toBeVisible();
+	}
 });

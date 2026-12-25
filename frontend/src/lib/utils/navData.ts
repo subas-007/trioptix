@@ -35,8 +35,10 @@ export const NAV: NavGroup[] = [
 		label: () => m.nav_group_overview(),
 		items: [
 			{ href: '/analytics', label: () => m.nav_dashboard() },
+			{ href: '/metrics', label: () => m.nav_metrics(), model: 'metric' },
 			{ href: '/calendar', label: () => m.nav_calendar() },
 			{ href: '/xray', label: () => m.nav_xray() },
+			{ href: '/assistant', label: () => m.nav_assistant() },
 			// FR-ASG-10: everyone may be an assignee; auditees see only this (Spec §11.1).
 			{ href: '/my-assignments', label: () => m.nav_my_assignments(), everyone: true, flag: 'compliance' }
 		]
@@ -75,6 +77,18 @@ export const NAV: NavGroup[] = [
 				href: '/risk-scenarios',
 				label: () => m.model_riskscenario_plural(),
 				model: 'riskscenario',
+				flag: 'risk'
+			},
+			{
+				href: '/business-impact-analyses',
+				label: () => m.model_businessimpactanalysis_plural(),
+				model: 'businessimpactanalysis',
+				flag: 'risk'
+			},
+			{
+				href: '/ebios-studies',
+				label: () => m.model_ebiosstudy_plural(),
+				model: 'ebiosstudy',
 				flag: 'risk'
 			},
 			{
@@ -144,7 +158,9 @@ export const NAV: NavGroup[] = [
 				label: () => m.model_vendorfinding_plural(),
 				model: 'vendorfinding',
 				flag: 'third_party'
-			}
+			},
+			// R3-2: quick forms (also sent from vendor reviews).
+			{ href: '/questionnaires', label: () => m.model_questionnaire_plural(), model: 'questionnaire' }
 		]
 	},
 	{
