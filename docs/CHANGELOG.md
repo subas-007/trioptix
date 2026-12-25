@@ -1,5 +1,101 @@
 # Changelog
 
+## P1–P3 Gaps, production readiness, security pass — 2026-12-25
+
+Plan: [15-Hardening-Plan](15-Hardening-Plan.md). Branch `p-hardening`. API: [api.md §3r, §3s](api.md).
+Operations: [16-Operations](16-Operations.md). Security review: [17-Security-Review](17-Security-Review.md).
+
+**Done**
+- **P1-1 Risk assessment reviews** (Spec §6.9). These work like audit reviews: each reviewer
+  validates or asks for changes with a note. An edit to the risk assessment or its scenarios makes
+  the live reviews out of date. `done` waits until every named reviewer has validated. The audit
+  page's reviews panel and verdict dialog are now shared components, used by both pages.
+- **P1-2 Enclaves** ([ADR-0009](decisions/0009-enclaves.md)). An enclave is a restricted area
+  inside a domain: inherited roles see it only as a container, and only roles given on the enclave
+  reach its records. Folders gain a Type field and column, and an enclave's page says who sees its
+  records. Record forms offer enclaves in their Domain picker.
+- **P1-3 Questions in the import kit.** An optional Questions sheet, with one row per choice,
+  checked by the same rules as YAML questions.
+- **P1-4 Fixes from the browser runs.**
+  - The FAIR form checks its ranges before sending, and a refusal keeps what was typed after it.
+  - A closed inline drawer always unmounts.
+  - E2E flow 4 can be repeated to hunt flakes.
+- **P2-1 Backup and restore.**
+  - `make backup` writes the database, the evidence files, a manifest and checksums.
+  - `make restore` checks the backup and refuses a damaged one, or one from a newer version, before
+    changing anything.
+  - `make test-backup` (also a CI job) backs up, wipes, restores and compares on its own stack.
+- **P2-2 Deployment.**
+  - `check --deploy` runs at start and warns about demo data, a weak secret key and similar
+    (`trioptix.W001`–`W007`).
+  - Caddy's certificates can be internal, from ACME, from files, or off behind a load balancer
+    (`CADDY_TRUSTED_PROXIES`). `docker-compose.prod.yml` serves 80/443.
+- **P2-3 Monitoring.** `/api/health/ready/`, Prometheus metrics at `/api/health/metrics/`
+  (`METRICS_TOKEN`), `X-Request-ID` on every response, and a heartbeat the worker's health check
+  reads.
+- **P2-4 Load.**
+  - `manage.py seed_load --scale N` creates the load data.
+  - `scripts/load_test.py` reports p50/p95 against the targets.
+  - Query-count tests check that a list page costs the same for 5 rows as for 25. Two N+1 queries
+    were found and fixed (risk scenarios, users).
+  - CSV exports serialise 500 rows at a time instead of one row at a time. Exporting 10,000
+    controls went from 16.7 s to 3.1 s (median). Assets no longer make two queries per row.
+- **P3-1 Security scans in CI.**
+  - bandit and Trivy now run beside pip-audit, `pnpm audit` and gitleaks, weekly as well as on each
+    change.
+  - Accepted findings live in `security/accepted-findings.yml`, each with a review date.
+  - The images lost their unused pip, setuptools, npm and uv cache.
+- **P3-2/P3-3 Security review and fixes.**
+  - Outbound requests check the address they connect to, which closes DNS rebinding.
+  - The page CSP carries a nonce and allows no inline scripts.
+  - Shared address space (100.64.0.0/10) is refused.
+  - No critical, high or medium finding is open.
+
+**Decided**
+- Only roles inherited from the root manage an enclave's role assignments, groups and folder. This
+  is stricter than the plan's first draft, so that a domain manager cannot grant themselves an
+  enclave.
+- Metrics live at `/api/health/metrics/`, because `/api/metrics/` is the R3-5 custom metrics
+  resource. No per-route request counts: with several gunicorn workers each would count only its
+  own requests.
+- With ACME, Caddy registers without an email (an empty one is refused), and the operator can add one.
+- `style-src` keeps `'unsafe-inline'`, because Svelte and the charts set style attributes
+  (accepted as SR-05).
+
+**Not done**
+- P4, the live checks against a real identity provider, Jira, ServiceNow, Anthropic and Kafka:
+  these need the owner's accounts.
+
+**Checks**
+- backend: 962 passed (P1–P3 added these tests and more):
+  - risk assessment reviews and enclaves, both in the role matrix and the access oracle;
+  - import-kit questions;
+  - deploy checks W001–W007, readiness, metrics and request ids;
+  - load data, plus query counts for 8 lists and 4 exports;
+  - DNS rebinding and internal answers refused at connect, including shared address space.
+- No migration changes. The OpenAPI schema is valid with `--fail-on-warn`. mypy is clean
+  (152 files), and ruff is clean.
+- frontend: svelte-check 0/0, eslint and prettier clean, vitest 28 files and 262 tests passed.
+  `messages/en.json` was reformatted: layout only, the same content.
+- Security scans: pip-audit clean (1 accepted, reviewed by 2027-03-31), bandit with nothing at
+  medium or above, `pnpm audit` clean, gitleaks clean, Trivy clean on both images.
+- `make test-backup`: 168 tables and 9 files match after back up, wipe and restore. A damaged
+  backup and a newer one are refused. The script had never worked before this check:
+  - its SQL lost its quotes inside `sh -c`;
+  - Git Bash rewrote the in-container paths.
+  Both are fixed.
+- Load test at scale 1 (10,000 controls, 5,000 evidence, 51,700 requirement assessments), 10 runs
+  at 4 at a time: 20 of 20 within target.
+  - Lists have p95 of 0.04–0.57 s (target 1 s).
+  - Exporting every control has p95 6.1 s, and every evidence record 2.4 s (target 10 s).
+- Browser run on a fresh stack:
+  - UAT: 129 passed, 2 skipped. UAT-OPS-02 failed once on a fault in its own new check, and passes
+    since the fix.
+  - E2E: 39 passed.
+  - Signing in and opening the dashboards, analytics, lists and settings shows no CSP violation and
+    no page error.
+  - Flow 4 passed 20 of 20 serially and 30 of 30 at 2 workers.
+
 ## R3-7 MCP server, AI assistant, Kafka — 2026-12-25
 
 Plan: [14-R3-Plan](14-R3-Plan.md). Branch `r3-advanced`. API: [api.md §3q](api.md).
