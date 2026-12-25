@@ -86,6 +86,8 @@ Use the majors below. Lockfiles (`uv.lock`, `pnpm-lock.yaml`) pin exact patches 
 | pnpm/action-setup | v6.1.1 |
 | gitleaks | v8.30.1 (container image) |
 | actionlint | v1.7.12 (local and CI lint of the workflow) |
+| bandit | 1.9.4 (P3-1, Python code scan; Apache-2.0; run with uvx, not a dependency) |
+| Trivy | 0.69.1 (P3-1, container image scan; Apache-2.0; container image) |
 
 ## Consequences
 

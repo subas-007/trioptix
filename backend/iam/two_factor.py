@@ -130,7 +130,7 @@ def step_after_password(user: User) -> str | None:
 
 
 def _totp(secret: bytes) -> TOTP:
-    return TOTP(secret, DIGITS, SHA1(), STEP_SECONDS, enforce_key_length=True)  # noqa: S303 - RFC 6238 default; apps expect it
+    return TOTP(secret, DIGITS, SHA1(), STEP_SECONDS, enforce_key_length=True)  # noqa: S303  # nosec B303 - HMAC-SHA1 is RFC 6238's default; apps expect it
 
 
 def start_totp(user: User, *, reuse: bool = False) -> dict[str, str]:

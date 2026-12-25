@@ -7,6 +7,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # P3-1: the scans again every Monday, for vulnerabilities published since the last change.
+  schedule:
+    - cron: "0 6 * * 1"
 
 permissions:
   contents: read
@@ -49,6 +52,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
+      - name: accepted security findings are still in date (P3-1)
+        run: uv run --no-project --python "$PYTHON_VERSION" --with pyyaml python scripts/accepted_findings.py --check
       - name: demo library structure (OQ-11)
         run: uv run --no-project --python "$PYTHON_VERSION" --with pyyaml python scripts/check_demo_library.py
 
@@ -96,13 +101,14 @@ jobs:
           uv run coverage report --include='iam/*,core/*' --fail-under=85
       - name: OpenAPI schema
         run: uv run python manage.py spectacular --validate --fail-on-warn --file /tmp/openapi.yaml
-      # GHSA-rr9w-vmjp-9cg9 (Pillow 13.0.0, no fixed release yet): a crash in ImageMath
-      # divide/modulo. Pillow comes in only through reportlab, which never calls ImageMath, and
-      # uploaded files are never decoded as images. Drop the ignore once Pillow ships a fix.
-      - name: dependency audit
-        run: >-
-          uv export --format requirements-txt --no-hashes > /tmp/req.txt &&
-          uv run pip-audit -r /tmp/req.txt --strict --ignore-vuln GHSA-rr9w-vmjp-9cg9
+      # P3-1: accepted findings, with their reasons, are in security/accepted-findings.yml.
+      - name: dependency audit (pip-audit)
+        run: |
+          uv export --format requirements-txt --no-hashes > /tmp/req.txt
+          read -ra ignores <<< "$(uv run --no-project --with pyyaml python ../scripts/accepted_findings.py pip-audit)"
+          uv run pip-audit -r /tmp/req.txt --strict "${ignores[@]}"
+      - name: code scan (bandit, medium and above; `# nosec <id> - why` marks an accepted one)
+        run: uvx --python "$PYTHON_VERSION" bandit==1.9.4 -r . -x './.venv,*/tests/*,*/migrations/*' -ll -q
 
   frontend:
     needs: detect
@@ -142,6 +148,18 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - name: build images
         run: docker build -t trioptix-backend backend && docker build -t trioptix-frontend frontend
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+      # P3-1: critical and high findings with a fix fail the build.
+      - name: image scan (Trivy)
+        run: |
+          uv run --no-project --python "$PYTHON_VERSION" --with pyyaml python scripts/accepted_findings.py trivy > .trivyignore
+          for image in trioptix-backend trioptix-frontend; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore:/.trivyignore:ro" \
+              aquasec/trivy:0.69.1 image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+              --ignorefile /.trivyignore --exit-code 1 "$image"
+          done
 
   # P2-1: back up, wipe, restore and compare, on its own stack (scripts/test_backup.sh).
   backup:

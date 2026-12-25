@@ -400,17 +400,17 @@ TREE_FIELDS = (
 )
 
 
-def nest(nodes: Any, extra: Any = None) -> list[dict[str, Any]]:
+def nest(nodes: Any, more: Any = None) -> list[dict[str, Any]]:
     """Serialized requirement nodes (file order) → nested children lists, by parent_urn.
 
-    `extra(node)` may return more keys for each item (the audit tree adds its assessment).
+    `more(node)` may return more keys for each item (the audit tree adds its assessment).
     """
     by_urn: dict[str, dict[str, Any]] = {}
     roots: list[dict[str, Any]] = []
     for node in nodes:
         item = {k: node[k] for k in TREE_FIELDS}
-        if extra is not None:
-            item.update(extra(node))
+        if more is not None:
+            item.update(more(node))
         item["children"] = []
         by_urn[node["urn"]] = item
         parent = by_urn.get(node["parent_urn"] or "")
