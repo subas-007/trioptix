@@ -6,18 +6,36 @@ with heatmaps, vulnerabilities, patches and threat intelligence, third-party gov
 reviews, findings), an API integration hub, customisable forms, and a dashboard with an executive
 overview.
 
+- **Sign-in:** two-step sign-in (authenticator app or security key, with recovery codes), single
+  sign-on with OIDC or SAML, and SCIM to provision users from your identity provider.
 - **People:** invitations, password reset by email, teams that can own controls and take
   assignments; in-app and email notifications, and webhooks for other tools.
 - **Risk:** risk acceptances, security exceptions, incidents with a timeline, findings assessments.
+- **Resilience:** business impact analysis (the impact of an outage over time for each primary
+  asset, the maximum tolerable downtime, recovery objectives) and EBIOS RM studies, following the
+  method's public structure.
+- **Third parties:** questionnaires sent by link, answered by the vendor without an account, with a
+  computed score; a read-only link that lets an external auditor see an audit before fieldwork.
 - **Compliance:** questions with a computed score, assessment reviews, campaigns, and audit reports
   in CSV, Excel and PDF (results per section, gaps with their controls).
 - **Libraries:** updates that carry existing results across, and mapping sets that infer results
-  from one framework to another.
+  from one framework to another; a library builder to write or copy a library in the app, publish
+  it as a new version and export it as YAML.
 - **Controls and evidence:** policies, a Kanban board, a calendar of due dates, upload links for
   people without an account, and a zip of evidence files.
 - **Quality checks:** records that look done but miss something, such as a compliant requirement
   with no evidence or a control with no owner.
-- **Languages:** English and French.
+- **Metrics:** custom metrics with a daily history and dashboard tiles, and data feeds that Power BI
+  and other tools read with a personal access token.
+- **Integrations:** Jira and ServiceNow tickets raised from controls, incidents and findings; every
+  webhook event can also be published to Kafka.
+- **AI:** an optional assistant that answers questions about your records, reading only what the
+  person asking may see. It is off until an administrator adds an Anthropic API key; once on, each
+  question and the records read to answer it are sent to Anthropic. An MCP server in
+  [`tools/mcp-server`](tools/mcp-server/README.md) lets AI tools use the API with a personal
+  access token.
+- **Language:** English. A French translation covers the releases before R3 and is no longer
+  extended.
 
 **Frameworks:** NIST CSF 2.0, SP 800-53 Rev. 5 (with its baselines, for FISMA), SP 800-37 (RMF),
 SP 800-61, CMMC 2.0, the HIPAA Security Rule, GDPR, NIS2 and DORA are bundled. Copyrighted standards
@@ -26,8 +44,8 @@ spreadsheet templates to fill from your licensed copy and upload. Risk scenarios
 quantified with a FAIR analysis (expected annual loss and a loss exceedance curve).
 
 **Status:** on `main`: release 1 (phases 1–3), the seven product-owner requests, release 3
-(frameworks, import kit, FAIR) and the specification's release 2, phases R2-1…R2-7
-([plan](docs/13-R2-Plan.md)). Release 1 acceptance is recorded in
+(frameworks, import kit, FAIR), the specification's release 2, phases R2-1…R2-7
+([plan](docs/13-R2-Plan.md)), and its release 3, phases R3-0…R3-7 ([plan](docs/14-R3-Plan.md)). Release 1 acceptance is recorded in
 [`docs/uat/r1-signoff.md`](docs/uat/r1-signoff.md): accepted by the product owner on 2026-12-24.
 See [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 The engineering documents are in [`docs/`](docs/00-INDEX.md) and the API reference in
@@ -78,7 +96,7 @@ app, and invitation and upload links are shown once on screen. To read mail loca
 | `make db` / `make migrate` | PostgreSQL only (port 5432 on localhost), then migrations, for local development |
 | `make dev` | API on :8000 and the web app with hot reload on :5173 (after `make db migrate`) |
 | `make test` | backend tests with the coverage gate, then frontend unit tests |
-| `make e2e` | the Playwright flows (16, the axe accessibility suite among them) against the stack; set `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` to an administrator |
+| `make e2e` | the Playwright flows (23, the axe accessibility suite among them) against the stack; set `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` to an administrator |
 | `make uat` | the UAT dry run of docs/10 on a fresh, separate stack (`https://localhost:9443`, removed afterwards); writes `docs/uat/uat-log.md` |
 | `make lint` | ruff, mypy, prettier, eslint, svelte-check |
 | `make schema` | export and validate the OpenAPI schema to `docs/openapi.yaml` |
@@ -88,11 +106,15 @@ app, and invitation and upload links are shown once on screen. To read mail loca
 ```
 backend/    Django 6 + DRF API: iam (users, domains, roles), library, core (audits, controls,
             evidence, assets, risk, analytics, reports), governance (risk acceptances, exceptions,
-            incidents), notifications (in-app, email, webhooks), secops (patches, threat
-            intelligence), vendors, integrations (API hub), customization (form schemas),
-            global_settings; a Huey worker runs the background jobs
+            incidents), notifications (in-app, email, webhooks, Kafka), secops (patches, threat
+            intelligence), vendors, questionnaires (forms by link, vendor portal), resilience
+            (business impact analysis), ebios (EBIOS RM studies), integrations (API hub, Jira,
+            ServiceNow), reporting (metrics, data feeds), assistant (AI assistant), customization
+            (form schemas), global_settings; a Huey worker runs the background jobs
 frontend/   SvelteKit web app; the browser talks only to it, and it proxies the API (/fe-api);
-            its text is in messages/en.json and messages/fr.json
+            its text is in messages/en.json
+tools/      mcp-server (a separate program that exposes the API to AI tools over MCP), and
+            libraries (builds the bundled framework libraries from the publishers' files)
 docs/       specification pack, ADRs, API reference, changelog
 ```
 
@@ -105,6 +127,12 @@ Every setting is in `.env` (see `.env.example`). Production checklist: `DJANGO_D
 off outside test stacks. Set `INTEGRATIONS_KEY` so the API hub's stored secrets do not depend on
 `DJANGO_SECRET_KEY`, and leave `INTEGRATIONS_ALLOW_PRIVATE_NETWORKS=False` unless the hub must reach
 internal scanners.
+
+To publish events to Kafka, set `KAFKA_BOOTSTRAP_SERVERS`, plus `KAFKA_TOPIC` and the
+`KAFKA_SECURITY_PROTOCOL` and SASL settings your broker needs; `docker compose --profile kafka up -d`
+starts a local broker. Single sign-on, SCIM, Jira, ServiceNow and the AI assistant are set up in
+the app, under **Settings**, by an administrator. Their passwords and keys are stored encrypted
+with `INTEGRATIONS_KEY`; SCIM tokens are stored only as a hash.
 
 ## Licence
 
