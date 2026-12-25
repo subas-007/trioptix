@@ -766,13 +766,24 @@ class FindingViewSet(BaseModelViewSet):
         serializer.instance = self.get_queryset().get(pk=obj.pk)
 
 
+def visible_acceptances(user: Any) -> Any:
+    """The accepted (not revoked) acceptances the caller can see, newest first; for a prefetch."""
+    return RiskAcceptance.objects.filter(
+        state=A.ACCEPTED, pk__in=rbac.viewable_ids(user, RiskAcceptance)
+    ).order_by("-accepted_at")
+
+
 def acceptance_of(scenario: RiskScenario, user: Any) -> dict[str, Any] | None:
-    """The scenario's accepted (not revoked) acceptance the caller can see, newest first."""
-    acc = (
-        scenario.risk_acceptances.filter(state=A.ACCEPTED, pk__in=rbac.viewable_ids(user, RiskAcceptance))
-        .order_by("-accepted_at")
-        .first()
-    )
+    """The scenario's accepted (not revoked) acceptance the caller can see, newest first.
+
+    P2-4: a list prefetches them (RiskScenarioViewSet, to_attr "visible_acceptances"), so this
+    costs no query per row there.
+    """
+    prefetched = getattr(scenario, "visible_acceptances", None)
+    if prefetched is not None:
+        acc = prefetched[0] if prefetched else None
+    else:
+        acc = visible_acceptances(user).filter(risk_scenarios=scenario).first()
     if acc is None:
         return None
     return {

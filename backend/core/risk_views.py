@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, ClassVar
 
 import django_filters
-from django.db.models import Count, Q
+from django.db.models import Count, Prefetch, Q
 from django.http import StreamingHttpResponse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -556,6 +556,8 @@ class RiskScenarioViewSet(BaseModelViewSet):
     }
 
     def get_queryset(self) -> Any:
+        from governance.views import visible_acceptances
+
         return (
             super()
             .get_queryset()
@@ -567,6 +569,11 @@ class RiskScenarioViewSet(BaseModelViewSet):
                 "existing_applied_controls",
                 "applied_controls",
                 "owner",
+                Prefetch(
+                    "risk_acceptances",
+                    queryset=visible_acceptances(self.request.user),
+                    to_attr="visible_acceptances",
+                ),
             )
         )
 

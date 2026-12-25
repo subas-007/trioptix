@@ -229,6 +229,10 @@ class UserViewSet(BaseModelViewSet):
     ordering: ClassVar = ["email"]
     permission_overrides: ClassVar = {"deactivate": "change_user"}
 
+    def get_queryset(self) -> Any:
+        # P2-4: each row lists its groups; one query for the page, not one per user.
+        return super().get_queryset().prefetch_related("user_groups")
+
     def get_serializer_class(self) -> Any:
         # The OpenAPI generator has no signed-in user and may run on an empty database (CI): it
         # documents the full shape without asking the database whose view this is.
