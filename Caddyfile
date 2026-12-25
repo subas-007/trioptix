@@ -1,10 +1,39 @@
 # Single origin: /api/* → Django, everything else → SvelteKit (Spec §4, §8.8).
+#
+# P2-2: the certificate comes from CADDY_TLS (docs/16-Operations.md):
+#   internal  a local certificate (the default; browsers warn)
+#   acme      a public certificate for CADDY_SITE, a public host name (Caddy's automatic HTTPS: it
+#             obtains and renews it itself; ports 80 and 443 must reach it)
+#   files     your own certificate: CADDY_TLS_CERT and CADDY_TLS_KEY, paths inside the container
+#   off       plain HTTP behind a load balancer that ends TLS (CADDY_SITE=http://:8443, say)
+#
+# Behind a load balancer, CADDY_TRUSTED_PROXIES lists its addresses (CIDR, space separated): Caddy
+# then reads the visitor's address from the balancer's X-Forwarded-For, right to left, and passes
+# that one address on. The default trusts no one, so a header sent by a browser is never believed.
 {
 	admin off
+	servers {
+		trusted_proxies static {$CADDY_TRUSTED_PROXIES:127.0.0.1/32}
+		trusted_proxies_strict
+	}
+}
+
+(tls-internal) {
+	tls internal
+}
+
+(tls-acme) {
+}
+
+(tls-files) {
+	tls {$CADDY_TLS_CERT:/certs/cert.pem} {$CADDY_TLS_KEY:/certs/key.pem}
+}
+
+(tls-off) {
 }
 
 {$CADDY_SITE:localhost:8443} {
-	tls internal
+	import tls-{$CADDY_TLS:internal}
 	encode zstd gzip
 
 	header {
@@ -17,11 +46,15 @@
 
 	@api path /api/*
 	handle @api {
-		reverse_proxy backend:8000
+		reverse_proxy backend:8000 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	handle {
 		header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
-		reverse_proxy frontend:3000
+		reverse_proxy frontend:3000 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 }

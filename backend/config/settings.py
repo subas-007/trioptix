@@ -60,6 +60,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "core.middleware.SecurityHeadersMiddleware",
     "auditlog.middleware.AuditlogMiddleware",
+    "core.monitoring.RequestIdMiddleware",
     "django_structlog.middlewares.RequestMiddleware",
 ]
 
@@ -126,6 +127,9 @@ X_FRAME_OPTIONS = "DENY"
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# P2-2: Caddy redirects HTTP to HTTPS in front of the API (an in-app redirect would break the
+# containers' own health checks), and HSTS preloading is the operator's choice, not ours.
+SILENCED_SYSTEM_CHECKS = ["security.W008", "security.W021"]
 if not DEBUG:
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
@@ -218,6 +222,8 @@ INTEGRATIONS_TIMEOUT_SECONDS = env_int("INTEGRATIONS_TIMEOUT_SECONDS", 10)
 INTEGRATIONS_MAX_RESPONSE_KB = env_int("INTEGRATIONS_MAX_RESPONSE_KB", 2048)
 
 # --- Logging -------------------------------------------------------------------
+# P2-3: the bearer token for /api/health/metrics/ (Prometheus); empty turns the endpoint off.
+METRICS_TOKEN = env_str("METRICS_TOKEN")
 LOGGING = build_logging(env_str("LOG_LEVEL", "INFO").upper(), env_str("LOG_FORMAT", "plain").lower())
 DJANGO_STRUCTLOG_CELERY_ENABLED = False
 

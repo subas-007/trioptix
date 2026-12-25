@@ -8,6 +8,7 @@ class CoreConfig(AppConfig):
     def ready(self) -> None:
         from auditlog.registry import auditlog
 
+        from core import deploy_checks  # noqa: F401  (P2-2: registers the production check)
         from core.models import (
             AppliedControl,
             Asset,
