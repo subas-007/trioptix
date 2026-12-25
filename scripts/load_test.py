@@ -119,8 +119,11 @@ def main() -> int:
             )
         client.headers["Authorization"] = f"Token {login.json()['token']}"
         rows = endpoints(client)
-        for _, path, _ in rows:  # warm up once: the first call of a worker process pays for imports
-            timed(client, path)
+        # Warm up at the same concurrency, so every worker process has paid for its imports (one
+        # call at a time would warm only the worker the connection lands on).
+        with concurrent.futures.ThreadPoolExecutor(args.concurrency) as pool:
+            for _, path, _ in rows:
+                list(pool.map(timed, [client] * args.concurrency, [path] * args.concurrency))
 
         missed = 0
         print(f"{'endpoint':46} {'p50':>7} {'p95':>7} {'max':>7}  target")
