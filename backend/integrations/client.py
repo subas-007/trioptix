@@ -96,7 +96,7 @@ class _GuardedBackend(httpcore.SyncBackend):
             infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
         except socket.gaierror as exc:
             raise httpcore.ConnectError(str(exc)) from exc
-        addresses = list(dict.fromkeys(info[4][0] for info in infos))
+        addresses = list(dict.fromkeys(str(info[4][0]) for info in infos))
         if not addresses or not all(_ip_allowed(ipaddress.ip_address(a)) for a in addresses):
             raise httpcore.ConnectError(f"{host} resolves to an internal address: not connected.")
         last: Exception | None = None
