@@ -3,7 +3,7 @@
 The API serves everything the web app shows. Anything the UI can do can be scripted against it.
 
 - **Base URL:** `https://<host>/api/`. Caddy is the only entry point. The examples use `https://localhost:8443/api/`, the default in `.env.example`.
-- **Schema:** OpenAPI 3 at `GET /api/schema/`. It needs no authentication. Swagger UI at `/api/schema/swagger/` is served only when `DJANGO_DEBUG=True` (FR-PLT-05).
+- **Schema:** OpenAPI 3 at `GET /api/schema/`, with a token (since P5: it is not shown to visitors who are not signed in). In the web app, Help links to it. Swagger UI at `/api/schema/swagger/` is served only when `DJANGO_DEBUG=True` (FR-PLT-05).
 - **Format:** request bodies are JSON (`Content-Type: application/json`), and responses are JSON unless stated otherwise. Every path ends in `/`.
 
 ## 1. Authentication
@@ -35,7 +35,8 @@ POST /api/iam/login/
 ```
 
 - A wrong email, a wrong password, an inactive account and a malformed body all return the same response: `400 {"non_field_errors": ["Invalid credentials."]}`. The response never says which part was wrong (LG-01).
-- After 5 failed attempts from one client address for one email within 15 minutes, the API returns `429 {"detail": "Too many failed attempts. Try again later."}` until the window passes. A successful login clears the count.
+- After 5 failed attempts from one client address for one email within 15 minutes, the API returns `429 {"detail": "Too many failed attempts. Try again later."}` until the window passes. A successful login clears that count.
+- Two more limits in the same window answer the same way (P5): `LOGIN_MAX_FAILURES_PER_CLIENT` (30) failures from one client address over all emails, which stops one password being tried on many accounts, and `LOGIN_MAX_FAILURES_PER_ACCOUNT` (20) failures for one email from all addresses, which stops guesses shared out over many machines. These two are not cleared by a successful login. An email with no account counts the same, so the answer never tells whether an account exists. Wrong current passwords in `change-password` count against the account too.
 
 ### 1.2 Log out
 

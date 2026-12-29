@@ -29,6 +29,7 @@ from iam.models import SignInSettings, User
 from notifications import events as ev
 
 INVALID_CREDENTIALS = "Invalid credentials."
+TOO_MANY_ATTEMPTS = "Too many failed attempts. Try again later."
 _DUMMY_HASH = make_password("dummy-password-for-timing-equalisation")
 
 
@@ -44,6 +45,31 @@ def _client_ip(request: Request) -> str:
 def _throttle_key(request: Request, email: str) -> str:
     digest = hashlib.sha256(f"{_client_ip(request)}|{email.lower()}".encode()).hexdigest()
     return f"login-fail:{digest}"
+
+
+def _failure_limits(request: Request, email: str) -> dict[str, int]:
+    """Each failure counter and its limit. P5 (pen test): the address-and-account counter alone let
+    one client try a password on every account (spraying) and many clients share the guesses on one
+    account. Unknown addresses count the same, so a refusal never says whether an account exists."""
+    client = hashlib.sha256(_client_ip(request).encode()).hexdigest()
+    account = hashlib.sha256(email.lower().encode()).hexdigest()
+    return {
+        _throttle_key(request, email): settings.LOGIN_MAX_FAILURES,
+        f"login-fail-client:{client}": settings.LOGIN_MAX_FAILURES_PER_CLIENT,
+        f"login-fail-account:{account}": settings.LOGIN_MAX_FAILURES_PER_ACCOUNT,
+    }
+
+
+def _locked_out(limits: dict[str, int]) -> bool:
+    counts = cache.get_many(list(limits))
+    return any(counts.get(key, 0) >= limit for key, limit in limits.items())
+
+
+def _record_failure(limits: dict[str, int]) -> None:
+    counts = cache.get_many(list(limits))
+    cache.set_many(
+        {key: counts.get(key, 0) + 1 for key in limits}, timeout=settings.LOGIN_FAILURE_WINDOW_SECONDS
+    )
 
 
 def _token_payload(user: User, expiry: timedelta | None = None) -> dict[str, Any]:
@@ -84,10 +110,9 @@ class LoginView(APIView):
         if not ser.is_valid():
             raise ValidationError({"non_field_errors": [INVALID_CREDENTIALS]})
         email, password = ser.validated_data["email"].strip(), ser.validated_data["password"]
-        key = _throttle_key(request, email)
-        failures = cache.get(key, 0)
-        if failures >= settings.LOGIN_MAX_FAILURES:
-            raise Throttled(detail="Too many failed attempts. Try again later.")
+        limits = _failure_limits(request, email)
+        if _locked_out(limits):
+            raise Throttled(detail=TOO_MANY_ATTEMPTS)
         user = User.objects.filter(email__iexact=email).first()
         if user is None:
             check_password(password, _DUMMY_HASH)  # equalise timing (LG-01)
@@ -95,9 +120,11 @@ class LoginView(APIView):
         else:
             ok = user.check_password(password) and user.is_active
         if not ok:
-            cache.set(key, failures + 1, timeout=settings.LOGIN_FAILURE_WINDOW_SECONDS)
+            _record_failure(limits)
             raise ValidationError({"non_field_errors": [INVALID_CREDENTIALS]})
-        cache.delete(key)
+        # Only this client's counter is cleared: the client and account totals run out with the
+        # window, so signing in between guesses does not give an attacker new tries.
+        cache.delete(_throttle_key(request, email))
         if user is None:  # unreachable: ok implies a user
             raise ValidationError({"non_field_errors": [INVALID_CREDENTIALS]})
         # R3-1: with SSO in place, an administrator may keep password sign-in for administrators.
@@ -219,7 +246,13 @@ class ChangePasswordView(APIView):
         ser = ChangePasswordSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
         user = request_user(request)
+        # P5: someone holding a stolen session must not guess the password to take the account
+        # for good; these guesses count against the account like sign-in failures.
+        limits = _failure_limits(request, user.email)
+        if _locked_out(limits):
+            raise Throttled(detail=TOO_MANY_ATTEMPTS)
         if not user.check_password(ser.validated_data["old_password"]):
+            _record_failure(limits)
             raise ValidationError({"old_password": ["Current password is incorrect."]})
         try:
             password_validation.validate_password(ser.validated_data["new_password"], user)

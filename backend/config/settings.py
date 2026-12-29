@@ -148,6 +148,10 @@ REST_KNOX = {
 KNOX_TOKEN_MODEL = "knox.AuthToken"
 PAT_MAX_DAYS = 365
 LOGIN_MAX_FAILURES = 5
+# P5 (pen test): failures from one client over all accounts (password spraying), and against one
+# account from all clients (guesses shared out over many addresses), in the same window.
+LOGIN_MAX_FAILURES_PER_CLIENT = env_int("LOGIN_MAX_FAILURES_PER_CLIENT", 30)
+LOGIN_MAX_FAILURES_PER_ACCOUNT = env_int("LOGIN_MAX_FAILURES_PER_ACCOUNT", 20)
 LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60
 # R2-2: password reset links (single-use, one hour) and invitations (seven days).
 PASSWORD_RESET_TIMEOUT = 60 * 60
@@ -180,6 +184,8 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Self-hosted GRC platform API. Authenticate with `Authorization: Token <token>`.",
     "VERSION": VERSION,
     "SERVE_INCLUDE_SCHEMA": False,
+    # P5 (pen test): the full map of the API is for signed-in users and integrations, not visitors.
+    "SERVE_PERMISSIONS": ["rest_framework.permissions.IsAuthenticated"],
     "COMPONENT_SPLIT_REQUEST": True,
     "ENUM_NAME_OVERRIDES": {
         "AssignmentStatusEnum": "core.models.RequirementAssignment.Status",

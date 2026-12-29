@@ -86,6 +86,48 @@ def test_success_resets_failure_counter(make_user):
         assert _login("ana@example.test", "bad-password-000").status_code == 400
 
 
+def test_one_client_spraying_many_accounts_is_stopped(make_user, settings):
+    """P5 (pen test): one password tried on many accounts from one address."""
+    settings.LOGIN_MAX_FAILURES_PER_CLIENT = 6
+    make_user("ana@example.test")
+    for i in range(6):  # unknown and real addresses count alike
+        assert _login(f"user{i}@example.test", "Winter-2026-pass").status_code == 400
+    assert _login("ana@example.test", PASSWORD).status_code == 429
+    assert _login("ana@example.test", PASSWORD, ip="10.0.0.2").status_code == 200  # other clients unaffected
+
+
+def test_guesses_shared_out_over_many_clients_are_stopped(make_user, settings):
+    """P5: many addresses taking turns at one account; a sign-in in between gives no new tries."""
+    settings.LOGIN_MAX_FAILURES_PER_ACCOUNT = 8
+    make_user("ana@example.test")
+    for i in range(4):
+        assert _login("ana@example.test", "bad-password-000", ip=f"10.1.0.{i}").status_code == 400
+    assert _login("ana@example.test", PASSWORD, ip="10.9.9.9").status_code == 200
+    for i in range(4, 8):
+        assert _login("ana@example.test", "bad-password-000", ip=f"10.1.0.{i}").status_code == 400
+    assert _login("ana@example.test", PASSWORD, ip="10.2.0.1").status_code == 429
+    # The same refusal for an address with no account: the limit does not reveal who exists.
+    for i in range(8):
+        _login("ghost@example.test", "bad-password-000", ip=f"10.3.0.{i}")
+    assert _login("ghost@example.test", "bad-password-000", ip="10.4.0.1").status_code == 429
+
+
+def test_change_password_guesses_count_against_the_account(make_user, settings):
+    """P5: a stolen session cannot guess the current password without limit."""
+    settings.LOGIN_MAX_FAILURES_PER_ACCOUNT = 3
+    user = make_user("ana@example.test")
+    client = APIClient()
+    client.force_authenticate(user)
+    url = "/api/iam/change-password/"
+    for _ in range(3):
+        resp = client.post(
+            url, {"old_password": "guess-0000-x", "new_password": "N3w-Pass-2026-x"}, format="json"
+        )
+        assert resp.status_code == 400
+    resp = client.post(url, {"old_password": PASSWORD, "new_password": "N3w-Pass-2026-x"}, format="json")
+    assert resp.status_code == 429
+
+
 def test_argon2_is_the_hasher(make_user):
     assert make_user().password.startswith("argon2")
 

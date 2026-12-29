@@ -12,6 +12,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -419,7 +420,8 @@ class VendorFindingViewSet(BaseModelViewSet):
 class ThirdPartyOverviewView(APIView):
     """GET /api/third-party/overview/?folder=: the four KPIs, the tier mix and what needs attention."""
 
-    permission_classes = (FeatureFlagRequired,)
+    # P5 (pen test): naming only the flag here dropped the default sign-in check.
+    permission_classes = (IsAuthenticated, FeatureFlagRequired)
     feature_flag = "third_party"
 
     @extend_schema(

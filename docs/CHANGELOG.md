@@ -1,5 +1,27 @@
 # Changelog
 
+## Offensive security test (P5) — 2026-12-29
+
+On the owner's request (2026-12-29): attack the application as an outsider and as an insider, with
+static and dynamic testing, and fix what is found. Branch `p-hardening`. Method, attacks and results:
+[17-Security-Review.md](17-Security-Review.md#offensive-test-p5).
+
+**Fixed**
+- **SR-08 (medium): password spraying.** Sign-in now also limits failures from one address over all
+  accounts (`LOGIN_MAX_FAILURES_PER_CLIENT`, 30), and on one account from all addresses
+  (`LOGIN_MAX_FAILURES_PER_ACCOUNT`, 20), in the same 15 minutes. Unknown emails count the same.
+  Wrong current passwords in `change-password` count against the account.
+- **SR-09: the third-party overview answered visitors** who were not signed in (zeros only). It now
+  requires a sign-in. A new test calls every route as a visitor and fails on any answer that is not a
+  refusal.
+- **SR-10: the API schema** needs a token.
+- **SR-11: CI actions** are pinned to commits, not tags.
+
+**Accepted** (with reasons in the review): the readiness check stays public (SR-12), the user
+directory is visible to signed-in users (SR-13), the account limit can lock an account's password
+sign-in for 15 minutes (SR-14), and administrators see the internal address an SSRF refusal names
+(SR-15).
+
 ## English only; encrypted backups — 2026-12-29
 
 On the owner's request (2026-12-29: "remove French and add backup encryption"). Branch `p-hardening`.
