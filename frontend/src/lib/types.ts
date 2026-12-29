@@ -1,7 +1,6 @@
 /** Shapes returned by the Django API (docs/04, Spec §9). */
 
 export type Theme = 'light' | 'dark' | 'system';
-export type Lang = 'en' | 'fr';
 
 export interface CurrentUser {
 	id: string;
@@ -12,7 +11,7 @@ export interface CurrentUser {
 	roles: string[];
 	/** LG-23: `{codename: [folder_ids]}` — the same rule the API applies. */
 	permissions: Record<string, string[]>;
-	preferences: { lang?: Lang; theme?: Theme; field_help?: boolean; tour_completed?: boolean };
+	preferences: { theme?: Theme; field_help?: boolean; tour_completed?: boolean };
 	first_login: boolean;
 }
 

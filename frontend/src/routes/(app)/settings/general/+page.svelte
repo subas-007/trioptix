@@ -7,7 +7,6 @@
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
 	import Select from '#lib/components/fields/Select.svelte';
 	import TextField from '#lib/components/fields/TextField.svelte';
-	import { LANGUAGES } from '#lib/utils/languages.ts';
 	import { generalSchema, SCALE_OPTIONS } from './schema.ts';
 
 	let { data } = $props();
@@ -32,14 +31,6 @@
 				bind:value={$form.currency}
 				errors={$errors.currency}
 				maxlength={5}
-			/>
-			<Select
-				name="default_language"
-				label={m.settings_default_language()}
-				required
-				options={LANGUAGES}
-				bind:value={$form.default_language}
-				errors={$errors.default_language}
 			/>
 			<Select
 				name="security_objective_scale"

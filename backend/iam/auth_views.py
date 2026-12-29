@@ -180,7 +180,6 @@ class CurrentUserView(APIView):
         user = request_user(request)
         # Release 2: Field Help on/off (request 3) and the product tour seen (request 5).
         allowed: dict[str, set[Any]] = {
-            "lang": {"en", "fr"},
             "theme": {"light", "dark", "system"},
             "field_help": {True, False},
             "tour_completed": {True, False},

@@ -51,14 +51,14 @@ POST /api/iam/login/
   "is_admin": false,
   "roles": ["Analyst"],
   "permissions": {"view_perimeter": ["<folder id>", "…"], "change_perimeter": ["<folder id>"]},
-  "preferences": {"lang": "en", "theme": "system"},
+  "preferences": {"theme": "system"},
   "first_login": false
 }
 ```
 
 `permissions` maps each permission codename to the folders where you hold it. It tells a client what to offer. The server checks every request again on its own.
 
-`PATCH /api/iam/current-user/` with `{"preferences": {"lang": "fr", "theme": "dark"}}` updates your own preferences. The allowed values are `lang` ∈ {en, fr} and `theme` ∈ {light, dark, system}.
+`PATCH /api/iam/current-user/` with `{"preferences": {"theme": "dark"}}` updates your own preferences. `theme` is one of light, dark or system. The interface is English only, so there is no `lang` preference (`400` if one is sent).
 
 ### 1.4 Change password
 
@@ -175,7 +175,7 @@ Writes on a scenario are refused with `403 {"detail": "Risk assessment is locked
 | Resource | Path | Notes |
 |---|---|---|
 | Form schemas | `GET /api/form-schemas/`, `GET`/`PUT /api/form-schemas/<module>/` | One definition per module: built-in fields (label, help, required, hidden, order) and custom fields (text, number, select, multi-select, date, textarea, toggle, url, email, file). `PUT` is for administrators. Custom values are sent and returned in each record's `custom_fields` and checked on every save. A field is archived, never deleted |
-| Preferences | `PATCH /api/iam/current-user/` | `{"preferences": {…}}` with any of `lang`, `theme`, and (release 2) `field_help` and `tour_completed`, both booleans. Keys not sent are kept; an unknown key or value is `400` |
+| Preferences | `PATCH /api/iam/current-user/` | `{"preferences": {…}}` with any of `theme`, and (release 2) `field_help` and `tour_completed`, both booleans. Keys not sent are kept; an unknown key or value is `400` |
 | Patches | `/api/patches/` | `PAT-n`. `severity` uses the vulnerability scale. `status` is pending, approved, scheduled, deployed, failed or not_applicable. Links to assets and vulnerabilities |
 | Threat intelligence | `/api/threat-intel/` | `TI-n`. An indicator `kind` (IP or range, domain, URL, file hash, email, CVE, threat actor, campaign, other) with its value, confidence (low, medium, high) and status (under review, active, expired, false positive) |
 | Vulnerabilities | `/api/vulnerabilities/` | Adds `cvss_score` (0.0–10.0) and `detected_at` |

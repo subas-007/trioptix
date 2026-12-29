@@ -56,8 +56,6 @@ class GlobalSettingsView(_SingletonView):
     model = GlobalSettings
 
     def validate_value(self, value: dict[str, Any]) -> None:
-        if "default_language" in value and value["default_language"] not in {"en", "fr"}:
-            raise ValidationError({"value": ["default_language must be en or fr."]})
         if "currency" in value and (not isinstance(value["currency"], str) or len(value["currency"]) > 5):
             raise ValidationError({"value": ["currency must be a short string."]})
         if "security_objective_scale" in value and value["security_objective_scale"] not in DISPLAY_SCALES:

@@ -34,8 +34,8 @@ overview.
   question and the records read to answer it are sent to Anthropic. An MCP server in
   [`tools/mcp-server`](tools/mcp-server/README.md) lets AI tools use the API with a personal
   access token.
-- **Language:** English. A French translation covers the releases before R3 and is no longer
-  extended.
+- **Language:** English only. The French translation was removed on the owner's decision
+  (2026-12-24).
 
 **Frameworks:** NIST CSF 2.0, SP 800-53 Rev. 5 (with its baselines, for FISMA), SP 800-37 (RMF),
 SP 800-61, CMMC 2.0, the HIPAA Security Rule, GDPR, NIS2 and DORA are bundled. Copyrighted standards

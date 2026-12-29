@@ -6,9 +6,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
-	import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
-	import { LANGUAGES } from '#lib/utils/languages.ts';
-	import type { Crumb, CurrentUser, Lang, Ref, Theme } from '#lib/types.ts';
+	import type { Crumb, CurrentUser, Ref, Theme } from '#lib/types.ts';
 	import Breadcrumbs from './Breadcrumbs.svelte';
 	import NotificationBell from './NotificationBell.svelte';
 
@@ -48,7 +46,7 @@
 		void savePreference({ field_help: fieldHelp.on });
 	}
 
-	async function savePreference(prefs: Partial<{ theme: Theme; lang: Lang; field_help: boolean }>) {
+	async function savePreference(prefs: Partial<{ theme: Theme; field_help: boolean }>) {
 		await fetch('/fe-api/iam/current-user/', {
 			method: 'PATCH',
 			headers: { 'Content-Type': 'application/json' },
@@ -63,11 +61,6 @@
 		document.cookie = `theme=${next}; path=/; max-age=31536000; samesite=lax`;
 		chosen = next;
 		void savePreference({ theme: next });
-	}
-
-	async function chooseLang(value: string) {
-		await savePreference({ lang: value as Lang });
-		setLocale(value as Lang);
 	}
 
 	function chooseDomain(event: Event) {
@@ -228,19 +221,6 @@
 				<DropdownMenu.Item class="menu-item" onSelect={() => void startTour(user)}>
 					{m.tour_restart()}
 				</DropdownMenu.Item>
-				<DropdownMenu.Separator class="my-1 h-px bg-border" />
-				<DropdownMenu.RadioGroup value={getLocale()} onValueChange={chooseLang}>
-					<DropdownMenu.GroupHeading class="px-3 py-1 text-xs font-semibold text-text-muted">
-						{m.language()}
-					</DropdownMenu.GroupHeading>
-					{#each LANGUAGES as lang (lang.value)}
-						<DropdownMenu.RadioItem class="menu-item" value={lang.value}>
-							{#snippet children({ checked })}
-								<span class="w-4" aria-hidden="true">{checked ? '✓' : ''}</span>{lang.label}
-							{/snippet}
-						</DropdownMenu.RadioItem>
-					{/each}
-				</DropdownMenu.RadioGroup>
 				<DropdownMenu.Separator class="my-1 h-px bg-border" />
 				<DropdownMenu.Item class="menu-item" onSelect={() => logoutForm?.requestSubmit()}>
 					{m.log_out()}

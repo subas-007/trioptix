@@ -377,16 +377,18 @@ def test_local_objects_must_live_in_a_domain(admin_client, root):
 # --- translations (FR-LIB-07) ---------------------------------------------------------------
 
 
-def test_translations_follow_accept_language(admin_client):
+def test_translations_are_kept_but_the_interface_language_is_english(admin_client):
+    """English only (owner's decision, 2026-12-24): a library may carry translations; they load and
+    are kept, and the API shows the library's own text whatever the browser asks for."""
     doc = _lib("tr")
     doc["objects"]["threats"][0]["translations"] = {"fr": {"name": "Menace"}}
     stored_id = _upload(admin_client, doc).json()["id"]
-    admin_client.post(f"/api/stored-libraries/{stored_id}/import/")
+    assert admin_client.post(f"/api/stored-libraries/{stored_id}/import/").status_code in (200, 201)
     threat = Threat.objects.get(urn="urn:t:risk:threat:tr:th1")
+    assert threat.translations == {"fr": {"name": "Menace"}}
     url = f"/api/threats/{threat.pk}/"
-    assert admin_client.get(url, HTTP_ACCEPT_LANGUAGE="fr").json()["name"] == "Menace"
-    assert admin_client.get(url, HTTP_ACCEPT_LANGUAGE="en").json()["name"] == "Threat"
-    assert admin_client.get(url, HTTP_ACCEPT_LANGUAGE="de").json()["name"] == "Threat"  # library locale
+    for lang in ("fr", "en", "de"):
+        assert admin_client.get(url, HTTP_ACCEPT_LANGUAGE=lang).json()["name"] == "Threat"
 
 
 def test_choice_endpoints(admin_client):

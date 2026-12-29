@@ -311,3 +311,26 @@ def test_env_bootstrap_skips_without_env(db, settings):
     settings.ADMIN_EMAIL, settings.ADMIN_PASSWORD = "", ""
     call_command("bootstrap_admin")
     assert not User.objects.exists()
+
+
+def test_english_only_no_language_preference(make_user, client_for):
+    """French was dropped (owner, 2026-12-24): there is no interface language to choose."""
+    user = make_user()
+    client = client_for(user)
+    assert "lang" not in client.get("/api/iam/current-user/").json()["preferences"]
+    for lang in ("fr", "en"):
+        bad = client.patch("/api/iam/current-user/", {"preferences": {"lang": lang}}, format="json")
+        assert bad.status_code == 400
+
+
+def test_the_migration_drops_a_saved_language(make_user):
+    import importlib
+
+    from django.apps import apps
+
+    user = make_user()
+    user.preferences = {"lang": "fr", "theme": "dark"}
+    user.save(update_fields=["preferences"])
+    importlib.import_module("iam.migrations.0006_drop_language_preference").drop_lang(apps, None)
+    user.refresh_from_db()
+    assert user.preferences == {"theme": "dark"}

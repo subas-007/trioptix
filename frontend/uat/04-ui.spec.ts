@@ -222,17 +222,11 @@ test('UAT-UI-09 Translated choice labels', async ({ page }) => {
 		await page.getByRole('combobox', { name: 'Filter by Status' }).locator('option').allTextContents()
 	).slice(1);
 	expect(options).toEqual(choices.map((c) => c.label));
-	await page.getByRole('button', { name: /Account menu/ }).click();
-	await page.getByRole('menuitemradio', { name: 'Français' }).click();
-	await page.reload();
-	await page.getByRole('button', { name: /Account menu|Menu du compte/ }).click();
-	await expect(page.getByRole('menuitem', { name: 'Se déconnecter' })).toBeVisible();
-	await expect(page.getByText('Langue')).toBeVisible();
-	await page.getByRole('menuitemradio', { name: 'English' }).click();
-	await page.reload();
+	// English only (owner's decision, 2026-12-24): the account menu offers no language.
 	await page.getByRole('button', { name: /Account menu/ }).click();
 	await expect(page.getByRole('menuitem', { name: 'Log out' })).toBeVisible();
+	await expect(page.getByRole('menuitemradio')).toHaveCount(0);
 	evidence(
-		`Status options = server choices (${options.join(', ')}). French: "Se déconnecter", "Langue" shown; back to English.`
+		`Status options = server choices (${options.join(', ')}). English only: no language choice in the account menu.`
 	);
 });

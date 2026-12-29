@@ -40,7 +40,7 @@ Docker Compose on a single host: Caddy 2 (TLS, :8443) → SvelteKit SSR (node :3
 ### 2.4 Assumptions
 - Single-tenant, one organization per installation.
 - Server timezone defaults to UTC (§7.12).
-- English UI in R1, with a French stub proving i18n plumbing (§11.4).
+- English UI in R1, with a French stub proving i18n plumbing (§11.4). *French (dropped on the owner's decision of 2026-12-24): the UI is English only; every string still goes through Paraglide.*
 
 ---
 
@@ -193,7 +193,7 @@ Docker Compose on a single host: Caddy 2 (TLS, :8443) → SvelteKit SSR (node :3
 | FR-PLT-01 | `GET /api/health/` (no auth, checks DB) and `GET /api/build/` (version, commit). | M | §9.2 | T |
 | FR-PLT-02 | Audit log on every operational and IAM model; `GET /api/audit-log/` admin-only, filter by actor, model, date. | M | §5, §8.11 | T |
 | FR-PLT-03 | Filtering labels (`^\w{1,36}$`, unique, root); any `add_filteringlabel` holder creates; only admins change/delete. | M | §6.8 | T |
-| FR-PLT-04 | Global settings singleton: currency, security_objective_scale, default_language. Feature flags singleton; disabled modules hidden in UI and rejected by API. | M | §6.8 | T |
+| FR-PLT-04 | Global settings singleton: currency, security_objective_scale (default_language (dropped on the owner's decision of 2026-12-24)). Feature flags singleton; disabled modules hidden in UI and rejected by API. | M | §6.8 | T |
 | FR-PLT-05 | OpenAPI 3 at `/api/schema/`; Swagger only when DEBUG. | M | §3, §8.13 | T |
 | FR-PLT-06 | List conventions: limit/offset (default 50, max 500), `search`, `ordering`, `folder`, `filtering_labels`, field filters; `{count,next,previous,results}`. | M | §9.1 | T |
 | FR-PLT-07 | Read serializers expand relations as `{id, str}`; detail includes `permissions: {change, delete}`. | M | §9.1 | T |
@@ -253,7 +253,7 @@ Docker Compose on a single host: Caddy 2 (TLS, :8443) → SvelteKit SSR (node :3
 | NFR-UX-04 | Responsive at 360 / 768 / 1280 px; sidebar drawer < 1024 px. | §11.4 | D |
 | NFR-A11Y-01 | WCAG 2.1 AA; axe zero serious/critical on main pages light + dark; full keyboard operation of tree, tables, modals, combobox. | §11.4 | T |
 | NFR-A11Y-02 | Risk colors always paired with a text label; contrast ≥ 4.5:1. | §11.4 | T, I |
-| NFR-I18N-01 | No literal UI strings; all via Paraglide `m.key()`; English complete, French stub. | §11.4 | I |
+| NFR-I18N-01 | No literal UI strings; all via Paraglide `m.key()`; English complete (French stub (dropped on the owner's decision of 2026-12-24)). | §11.4 | I |
 
 ### 4.4 Compliance & licensing
 
