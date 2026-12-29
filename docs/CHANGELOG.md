@@ -33,7 +33,8 @@ On the owner's request (2026-12-29: "remove French and add backup encryption"). 
 - SR-07 in the security review is now fixed.
 
 **Checks**
-- backend: 23 new tests.
+- backend: 982 passed (20 new tests). No migration changes are pending, the OpenAPI schema is
+  valid, and mypy, ruff and bandit are clean.
   - Encryption: round trips at every chunk boundary; a wrong or short passphrase; a changed byte
     anywhere; chunks reordered, added or cut; a plain file; the passphrase required.
   - English only: no `lang` preference, the migration drops a saved one, no `default_language`
@@ -43,7 +44,8 @@ On the owner's request (2026-12-29: "remove French and add backup encryption"). 
 - `make test-backup`: the plain and the encrypted round trips both pass (168 tables, 9 files).
   - Without the passphrase, or with a wrong one, the restore is refused and the stack keeps working.
   - A short passphrase is refused.
-- Other results: see the browser-run entry below.
+- Browser run on a fresh stack: UAT 131 passed and 2 skipped, E2E 39 passed. The account menu,
+  Preferences and General settings were also checked on screen.
 
 ## P1–P3 Gaps, production readiness, security pass — 2026-12-25
 
