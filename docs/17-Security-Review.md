@@ -6,14 +6,14 @@ in a browser run, or both. The automated scans (P3-1) run in CI and are not repe
 
 **Result.** One medium finding (DNS rebinding) and one low finding (shared address space) were
 found and fixed. The planned CSP change is done. No critical, high or medium finding is open.
-Three low findings are accepted, with reasons.
+Two low findings are accepted, with reasons.
 
 | Severity | Open | Fixed | Accepted |
 |---|---|---|---|
 | Critical | 0 | 0 | 0 |
 | High | 0 | 0 | 0 |
 | Medium | 0 | 2 | 0 |
-| Low | 0 | 2 | 3 |
+| Low | 0 | 3 | 2 |
 
 ## Findings
 
@@ -25,7 +25,7 @@ Three low findings are accepted, with reasons.
 | SR-04 | Low | Operations | The images carried tools the application never uses: pip, ensurepip and a setuptools copy in the backend image, and npm with its bundled node-tar in the frontend image. They held known CVEs. | **Fixed in P3-1.** These tools are removed from the final images, and Trivy now fails the build on fixable high and critical findings. |
 | SR-05 | Low | Browser | `style-src` keeps `'unsafe-inline'`. Svelte transitions and the charts set `style` attributes, and nonces cannot cover attributes. | **Accepted.** Injecting a style cannot run code. Scripts, the vector that matters, are locked down (SR-02). We will revisit this if the chart library drops inline styles. |
 | SR-06 | Low | Public links | The per-link throttle counts calls per address *and* token. Someone trying many different tokens is counted once per token. | **Accepted.** Tokens are 256-bit (`secrets.token_urlsafe(32)`) and stored only as SHA-256 digests, so guessing one is not feasible. The throttle protects a link someone already holds, which is its purpose. |
-| SR-07 | Low | Operations | Backups are not encrypted by the scripts. | **Accepted, documented.** They are written with `umask 077`. [16-Operations.md](16-Operations.md) §4 says they hold everything in clear and must be copied to a place at least as well protected. Encryption at rest belongs to the storage the operator chooses (an encrypted volume or bucket). |
+| SR-07 | Low | Operations | Backups were not encrypted by the scripts. | **Fixed (2026-12-29).** With `BACKUP_PASSPHRASE` or `BACKUP_PASSPHRASE_FILE`, the dump and the files are encrypted as they are written, using AES-256-GCM in authenticated chunks and a key from scrypt (`core/backup_crypto.py`). Nothing unencrypted reaches the disk. A restore decrypts both files in full as a check before it changes anything. Without a passphrase a backup is still written in clear (`umask 077`) and the script says so. [16-Operations.md](16-Operations.md) §4. Tests: `core/tests/test_backup_crypto.py` (wrong passphrase, changed byte, reordered or cut-short chunks) and the encrypted round of `make test-backup`. |
 
 ## Areas checked
 
@@ -117,7 +117,7 @@ The log redaction processor (`config/logging.py`) masks any key containing `pass
   `/api/health/metrics/` returns 404 until `METRICS_TOKEN` is set.
 - **Containers.** They run as non-root users on read-only root filesystems, with writable volumes
   only for data. Build tools are removed from the final images (SR-04).
-- **Backups.** See SR-07.
+- **Backups.** Encrypted with a passphrase (SR-07). The passphrase is read from the environment or a file, never from the command line.
 - **Proxy trust.** Caddy trusts `X-Forwarded-For` only from `CADDY_TRUSTED_PROXIES` and passes the
   resolved client address on. The throttles therefore count the real client, and a visitor cannot
   set their own address.

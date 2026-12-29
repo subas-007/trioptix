@@ -98,8 +98,8 @@ app, and invitation and upload links are shown once on screen. To read mail loca
 | `make test` | backend tests with the coverage gate, then frontend unit tests |
 | `make e2e` | the Playwright flows (23, the axe accessibility suite among them) against the stack; set `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` to an administrator |
 | `make uat` | the UAT dry run of docs/10 on a fresh, separate stack (`https://localhost:9443`, removed afterwards); writes `docs/uat/uat-log.md` |
-| `make backup` | the running stack's database, evidence files and a manifest, in `backups/<UTC time>/` (not encrypted: store it somewhere protected) |
-| `make restore BACKUP=backups/<dir>` | checks a backup, then **replaces** the stack's data with it (asks first; refuses a damaged backup or one from a newer version) |
+| `make backup` | the running stack's database, evidence files and a manifest, in `backups/<UTC time>/`; encrypted when `BACKUP_PASSPHRASE` or `BACKUP_PASSPHRASE_FILE` is set ([docs/16](docs/16-Operations.md) §4) |
+| `make restore BACKUP=backups/<dir>` | checks a backup, then **replaces** the stack's data with it (asks first; refuses a damaged backup, one from a newer version, or a wrong passphrase) |
 | `make test-backup` | back up, wipe, restore and compare, on a separate stack |
 | `make lint` | ruff, mypy, prettier, eslint, svelte-check |
 | `make schema` | export and validate the OpenAPI schema to `docs/openapi.yaml` |

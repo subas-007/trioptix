@@ -43,11 +43,11 @@ echo "2. Back up"
 sh scripts/backup.sh "$WORK/b" >/dev/null
 
 echo "3. A damaged backup and a newer one are refused, and nothing changes"
-cp -r "$WORK/b" "$WORK/damaged"
+cp -R "$WORK/b" "$WORK/damaged"
 printf 'x' >>"$WORK/damaged/db.dump"
 sh scripts/restore.sh "$WORK/damaged" --yes >"$WORK/damaged.log" 2>&1 && fail "a damaged backup was restored"
 grep -q "checksum" "$WORK/damaged.log" || fail "no checksum message: $(cat "$WORK/damaged.log")"
-cp -r "$WORK/b" "$WORK/newer"
+cp -R "$WORK/b" "$WORK/newer"
 $COMPOSE exec -T backend python -c "
 import json, sys
 m = json.load(sys.stdin); m['migrations']['core'].append('9999_from_the_future'); print(json.dumps(m))
@@ -70,4 +70,29 @@ files >"$WORK/after.files"
 diff "$WORK/before.counts" "$WORK/after.counts" >&2 || fail "row counts differ"
 diff "$WORK/before.files" "$WORK/after.files" >&2 || fail "files differ"
 [ "$(login)" = 200 ] || fail "sign-in failed after the restore"
-echo "PASS: $(wc -l <"$WORK/after.counts" | tr -d ' ') tables and $(wc -l <"$WORK/after.files" | tr -d ' ') files match."
+
+echo "6. An encrypted backup holds nothing in clear and needs its passphrase"
+export BACKUP_PASSPHRASE="test passphrase for backups"
+counts >"$WORK/pre-enc.counts" # step 5 signed in since the first backup
+sh scripts/backup.sh "$WORK/e" >/dev/null
+[ -f "$WORK/e/db.dump.enc" ] && [ -f "$WORK/e/attachments.tar.gz.enc" ] || fail "no encrypted files"
+[ ! -e "$WORK/e/db.dump" ] && [ ! -e "$WORK/e/attachments.tar.gz" ] || fail "a file was left in clear"
+[ "$(head -c 8 "$WORK/e/db.dump.enc")" = TRIOPTIX ] || fail "db.dump.enc is not encrypted"
+grep -q "PGDMP" "$WORK/e/db.dump.enc" && fail "the dump shows through"
+(unset BACKUP_PASSPHRASE; sh scripts/restore.sh "$WORK/e" --yes) >"$WORK/nopass.log" 2>&1 && fail "restored without the passphrase"
+grep -q "encrypted" "$WORK/nopass.log" || fail "no passphrase message: $(cat "$WORK/nopass.log")"
+BACKUP_PASSPHRASE="a wrong passphrase here" sh scripts/restore.sh "$WORK/e" --yes >"$WORK/wrong.log" 2>&1 \
+  && fail "restored with a wrong passphrase"
+grep -q "passphrase is wrong" "$WORK/wrong.log" || fail "no wrong-passphrase message: $(cat "$WORK/wrong.log")"
+[ "$(login)" = 200 ] || fail "the stack stopped working after a refused encrypted restore"
+BACKUP_PASSPHRASE=short sh scripts/backup.sh "$WORK/short" >"$WORK/short.log" 2>&1 && fail "a short passphrase was taken"
+printf '%s' "$BACKUP_PASSPHRASE" >"$WORK/passfile"
+$COMPOSE down -v >/dev/null
+$COMPOSE up -d --wait >/dev/null
+(unset BACKUP_PASSPHRASE; BACKUP_PASSPHRASE_FILE="$WORK/passfile" sh scripts/restore.sh "$WORK/e" --yes) >/dev/null
+counts >"$WORK/enc.counts"
+files >"$WORK/enc.files"
+diff "$WORK/pre-enc.counts" "$WORK/enc.counts" >&2 || fail "row counts differ after the encrypted restore"
+diff "$WORK/before.files" "$WORK/enc.files" >&2 || fail "files differ after the encrypted restore"
+[ "$(login)" = 200 ] || fail "sign-in failed after the encrypted restore"
+echo "PASS: $(wc -l <"$WORK/after.counts" | tr -d ' ') tables and $(wc -l <"$WORK/after.files" | tr -d ' ') files match, plain and encrypted."

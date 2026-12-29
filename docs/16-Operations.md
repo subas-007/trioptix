@@ -82,15 +82,34 @@ A backup is the database, the evidence files, and a manifest that says which ver
 ```sh
 make backup                   # backups/<UTC time>/  (or: make backup DIR=/srv/trioptix-backups/today)
 make restore BACKUP=backups/20261225T020000Z
+
+# Encrypted: the same commands with a passphrase (at least 12 characters)
+BACKUP_PASSPHRASE_FILE=/root/trioptix-backup.pass make backup
+BACKUP_PASSPHRASE_FILE=/root/trioptix-backup.pass make restore BACKUP=backups/20261225T020000Z
 ```
 
 - **What is in it.** `db.dump` (PostgreSQL custom format), `attachments.tar.gz` (the evidence
   volume), `manifest.json` (product, version, commit, time, and every applied migration) and
   `SHA256SUMS`. It is written with permissions for its owner only.
-- **It is not encrypted.** It holds every record and file in clear. Copy it off the server to a
-  place at least as well protected (an encrypted volume, a bucket with server-side encryption and
-  narrow access). Stored connection secrets are sealed with `INTEGRATIONS_KEY`, which is not in the
-  backup: keep that key apart.
+- **Encryption.** Set `BACKUP_PASSPHRASE`, or better `BACKUP_PASSPHRASE_FILE` (a file holding it,
+  readable by its owner only), and the dump and the files are written as `db.dump.enc` and
+  `attachments.tar.gz.enc` instead. They are encrypted inside the backend container as they are
+  written, so nothing unencrypted reaches the disk:
+  - AES-256-GCM in 64 KiB chunks, with a key derived from the passphrase by scrypt (N = 2¹⁷, r = 8,
+    p = 1);
+  - each chunk is authenticated and bound to its position and to the end of the file, so a changed,
+    reordered or cut-short file is refused;
+  - the code is in `backend/core/backup_crypto.py`.
+
+  `manifest.json` stays readable: it holds only the version and the migrations.
+- **Keep the passphrase apart from the backups.** Without it a backup cannot be restored, and
+  nobody can recover it. Store a copy where you keep other recovery secrets, such as a password
+  manager or a sealed envelope. Do not keep it in the backup's folder or in `.env`.
+- **Without a passphrase a backup is not encrypted.** It holds every record and file in clear, and
+  `make backup` says so. Copy it off the server only to a place at least as well protected (an
+  encrypted volume, or a bucket with server-side encryption and narrow access).
+- **`INTEGRATIONS_KEY` is not in the backup.** Stored connection secrets are sealed with it, so
+  keep that key apart too.
 - **The stack stays up** while it runs. The dump is one consistent snapshot; the files are copied
   after it, so every file the database names is there (a file uploaded in between is copied too,
   harmlessly).
@@ -101,12 +120,20 @@ make restore BACKUP=backups/20261225T020000Z
   checksums and that this version of Trioptix knows every migration in the backup (a backup from a
   newer version is refused: upgrade first), then asks you to type `restore`. It stops the app,
   replaces the database and the files, and starts the app again, which applies any migration the
-  backup does not have yet. Add `--yes` (`scripts/restore.sh DIR --yes`) to skip the question in a
+  backup does not have yet. An encrypted backup needs its passphrase. Both files are decrypted in
+  full once as a check before anything is stopped, so a wrong passphrase or a changed file changes
+  nothing. Add `--yes` (`scripts/restore.sh DIR --yes`) to skip the question in a
   script.
 - **Checked.** `make test-backup` runs the whole round trip on a separate stack: demo data and a
   file, a backup, a damaged backup and a newer one refused, the stack wiped, the backup restored,
-  every table's row count and every file's checksum compared, and a sign-in. CI runs it on every
-  change.
+  every table's row count and every file's checksum compared, and a sign-in. It then does the same
+  with an encrypted backup:
+  - no file holds the dump in clear;
+  - a restore without the passphrase, or with a wrong one, is refused and the stack keeps working;
+  - a short passphrase is refused;
+  - a restore from a passphrase file matches.
+
+  CI runs it on every change.
 
 ## 5. Upgrades
 
