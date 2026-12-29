@@ -37,7 +37,7 @@ accepted with reasons (SR-12 to SR-15). No critical or high finding was found.
 | SR-11 | Low | Supply chain | The CI workflow used actions by tag (`actions/checkout@v7.0.1`). Whoever controls an action's repository could move the tag to other code. | **Fixed.** Each action is pinned to the commit its tag named on 2026-12-29, with the version as a comment. |
 | SR-12 | Low | Information | `GET /api/health/ready/` is public and says which checks pass (database, migrations, evidence storage, worker). | **Accepted.** Load balancers and orchestrators need it without a token. It shows true or false only: no versions, names or addresses. |
 | SR-13 | Low | Information | Every signed-in user can list all accounts' names and emails, including people in other domains. | **Accepted, by design.** Owner and assignee pickers need it. Users without the right to manage users get the directory form (id, email and names only); a user with no role sees only itself. |
-| SR-14 | Low | Availability | The account limit of SR-08 lets anyone who knows an email lock that account's password sign-in for 15 minutes. | **Accepted.** It is the usual price of stopping shared-out guessing. The window is short, single sign-on is not affected, and the limit can be raised with `LOGIN_MAX_FAILURES_PER_ACCOUNT`. |
+| SR-14 | Low | Availability | The limits of SR-08 can block people who did nothing wrong. Anyone who knows an email can lock that account's password sign-in for 15 minutes. People who share one public address (an office behind NAT) share the client limit, so 30 failures among them block them all, correct passwords included. | **Accepted.** It is the usual price of stopping spraying and shared-out guessing. The window is short, and single sign-on is not affected. Both limits can be raised (`LOGIN_MAX_FAILURES_PER_ACCOUNT`, `LOGIN_MAX_FAILURES_PER_CLIENT`). |
 | SR-15 | Low | Outbound | When a webhook or connection is refused by the SSRF guard (SR-01), the delivery error names the internal address the host resolved to. | **Accepted.** Only administrators, who set those addresses, see it, and it tells them why the call was refused. |
 
 ## Areas checked
@@ -158,7 +158,7 @@ already accepted (no fixed version yet).
 | Writing as a Reader; creating in, or moving an object to, another domain; setting `id` or `created_at` | Refused or ignored |
 | Raising one's own rights: `is_superuser`, groups, role assignments, domains, SCIM tokens, global settings | Refused |
 | Brute force with a forged `X-Forwarded-For` | The forged hop is ignored, so the lockout holds |
-| Password spraying and shared-out guessing | Not refused: SR-08 |
+| Password spraying and shared-out guessing | Not refused: SR-08. After the fix, the same client was refused (429) once its failures reached the limit |
 | Telling accounts apart by sign-in time, the reset form or invitations | Same answer and time (42 ms either way) |
 | Open redirect after sign-in (`//host`, `/\host`, encoded forms, a tab) and on logout | Each goes to an internal page |
 | Host header and `X-Forwarded-Host` on password reset | The link always uses `APP_URL` |
