@@ -4,6 +4,7 @@ import { zod as zod4 } from 'sveltekit-superforms/adapters/zod4';
 import { m } from '#lib/paraglide/messages.js';
 import { api, readJson, splitErrors } from '#lib/server/backend.ts';
 import { deleteAction, getJson, loadChoices, loadFormSchema, saveAction } from '#lib/server/crud.ts';
+import { loadReviews, reviewAction } from '#lib/server/reviews.ts';
 import { applySchema } from '#lib/utils/formSchema.ts';
 import { getModel, holdsAnywhere } from '#lib/utils/crud.ts';
 import { schemaFor } from '#lib/utils/schema.ts';
@@ -34,7 +35,7 @@ export interface AssessmentMatrix {
 export const load: PageServerLoad = async (event) => {
 	const id = event.params.id;
 	if (!UUID.test(id)) error(404, m.error_404_title());
-	const [obj, matrixRes, scenariosRes, choices, scenarioChoices, schema, scenarioSchema, fairRes] =
+	const [obj, matrixRes, scenariosRes, choices, scenarioChoices, schema, scenarioSchema, fairRes, reviews] =
 		await Promise.all([
 			getJson<ApiObject>(event, `/risk-assessments/${id}/`),
 			api(event, `/risk-assessments/${id}/matrix/`),
@@ -43,7 +44,8 @@ export const load: PageServerLoad = async (event) => {
 			loadChoices(event, scenarioDef),
 			loadFormSchema(event, 'risk-assessments'),
 			loadFormSchema(event, 'risk-scenarios'),
-			api(event, `/risk-assessments/${id}/fair-summary/`)
+			api(event, `/risk-assessments/${id}/fair-summary/`),
+			loadReviews(event, 'risk-assessment-reviews', 'risk_assessment', id)
 		]);
 	const scenarios = scenariosRes.ok ? await readJson<Page<ApiObject>>(scenariosRes) : null;
 	const rights = (obj.permissions ?? {}) as Record<string, boolean>;
@@ -55,6 +57,7 @@ export const load: PageServerLoad = async (event) => {
 		matrix: matrixRes.ok ? await readJson<AssessmentMatrix>(matrixRes) : null,
 		scenarios: scenarios?.results ?? null,
 		fair: fairRes.ok ? await readJson<FairSummary>(fairRes) : null,
+		...reviews,
 		canAdd,
 		schema,
 		scenarioSchema,
@@ -84,6 +87,7 @@ export const actions: Actions = {
 	delete: (event) => deleteAction(event, def),
 	lock: (event) => send(event, `/risk-assessments/${event.params.id}/lock/`),
 	unlock: (event) => send(event, `/risk-assessments/${event.params.id}/unlock/`),
+	review: (event) => reviewAction(event, 'risk-assessment-reviews'),
 	create: async (event) =>
 		saveAction(event, applySchema(scenarioDef, await loadFormSchema(event, 'risk-scenarios')), 'create')
 };

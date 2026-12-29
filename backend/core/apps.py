@@ -8,6 +8,7 @@ class CoreConfig(AppConfig):
     def ready(self) -> None:
         from auditlog.registry import auditlog
 
+        from core import deploy_checks  # noqa: F401  (P2-2: registers the production check)
         from core.models import (
             AppliedControl,
             Asset,
@@ -23,6 +24,7 @@ class CoreConfig(AppConfig):
             RequirementAssessment,
             RequirementAssignment,
             RiskAssessment,
+            RiskAssessmentReview,
             RiskScenario,
             Vulnerability,
         )
@@ -33,6 +35,7 @@ class CoreConfig(AppConfig):
         auditlog.register(RequirementAssessment, m2m_fields={"applied_controls", "evidences"})
         auditlog.register(Campaign, m2m_fields={"perimeters"})
         auditlog.register(ComplianceAssessmentReview)
+        auditlog.register(RiskAssessmentReview)
         auditlog.register(
             AppliedControl, m2m_fields={"owner", "owner_teams", "filtering_labels", "evidences"}
         )

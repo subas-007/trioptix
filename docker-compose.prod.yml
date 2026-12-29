@@ -1,0 +1,16 @@
+# P2-2: a public host. Use with the base file:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Caddy listens on 80 (redirect, certificate challenges) and 443 on every address, and reads your
+# own certificate from ./certs when CADDY_TLS=files. Set CADDY_SITE to the public host name, and
+# ORIGIN / APP_URL to https://<that name>. Behind a load balancer use CADDY_TLS=off instead, with
+# the base file's port. docs/16-Operations.md.
+services:
+  caddy:
+    ports: !override
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config

@@ -6,6 +6,10 @@ and for view permissions, the list endpoint returns exactly the oracle's objects
 
 The oracle does NOT use iam.rbac or the closure table: it walks parent links with a recursive
 CTE and reads role assignments straight from their tables (ADR-0002).
+
+Enclaves (P1-2): a recursive assignment stops at an enclave below the folders it lists, except
+`view_folder`, and the folder, user group and role assignment permissions of an assignment on the
+root.
 """
 
 from __future__ import annotations
@@ -66,6 +70,9 @@ class Oracle:
             for ra in RoleAssignment.objects.select_related("role")
         ]
         self._desc: dict[uuid.UUID, set[uuid.UUID]] = {}
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT id FROM iam_folder WHERE content_type = 'EN'")
+            self.enclaves = {row[0] for row in cursor.fetchall()}
 
     def descendants(self, folder_id: uuid.UUID) -> set[uuid.UUID]:
         if folder_id not in self._desc:
@@ -83,7 +90,15 @@ class Oracle:
                 continue
             for fid in folder_ids:
                 held_anywhere = True
-                covered |= self.descendants(fid) if recursive else {fid}
+                if not recursive:
+                    covered.add(fid)
+                    continue
+                below = self.descendants(fid)
+                closed = {e for e in below if e in self.enclaves and e != fid}
+                covered |= below - closed
+                container = perm.split("_", 1)[1] in {"folder", "usergroup", "roleassignment"}
+                if perm == "view_folder" or (fid == self.root_id and container):
+                    covered |= closed
         if perm in REFERENTIAL_VIEW or (perm in ROOT_ONLY_GLOBAL and held_anywhere):
             covered.add(self.root_id)
         return covered
@@ -99,6 +114,18 @@ def _build_world(rng: random.Random, root: Folder) -> tuple[list[User], list[Fol
             folders.append(mid)
             for k in range(rng.randint(0, 1)):
                 folders.append(Folder.objects.create(name=f"D{i}.{j}.{k}", parent_folder=mid))
+            if rng.random() < 0.4:  # P1-2: an enclave in this domain
+                folders.append(
+                    Folder.objects.create(
+                        name=f"E{i}.{j}", parent_folder=mid, content_type=Folder.ContentType.ENCLAVE
+                    )
+                )
+        if rng.random() < 0.4:
+            folders.append(
+                Folder.objects.create(
+                    name=f"E{i}", parent_folder=top, content_type=Folder.ContentType.ENCLAVE
+                )
+            )
     domains = folders[1:]
     for d in domains:
         for n in range(rng.randint(0, 2)):

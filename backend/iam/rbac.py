@@ -3,6 +3,10 @@
 ALLOWED(u, p, F) = u.is_active ∧ ( GRANT(u, p, F) ∨ REF_VIEW(p, F) ∨ GLOBAL(u, p, F) )
 
 * GRANT: a role assignment whose role holds p covers F (listed, or a descendant when recursive).
+  ENCLAVE (P1-2): a recursive assignment does not reach an enclave below the folders it lists,
+  except as a container: `view_folder` always, and every folder, user group and role assignment
+  permission when the assignment lists the root (administrators). Only an assignment that lists
+  the enclave itself reaches its content.
 * REF_VIEW: view of a referential model in root is granted to every active user (Spec §6.2).
 * GLOBAL (ADR-0008): some models live only in root (users, roles, labels, settings). Holding p
   for such a model in *any* folder also covers root for p. Change/delete stay root-grant only.
@@ -48,6 +52,11 @@ ROOT_ONLY_GLOBAL_PERMS = frozenset(
     }
 )
 
+#: An enclave is reached through an inherited role only as a container (P1-2): seen by anyone with
+#: an inherited role, managed (its groups and role assignments) only from the root.
+ENCLAVE_SEEN = frozenset({"view_folder"})
+ENCLAVE_MANAGED_MODELS = frozenset({"folder", "usergroup", "roleassignment"})
+
 _CACHE_ATTR = "_rbac_cache"
 
 
@@ -88,16 +97,40 @@ def _grants(user: Any) -> dict[str, set[uuid.UUID]]:
         "ancestor_id", "descendant_id"
     ):
         descendants.setdefault(anc, set()).add(desc)
+    enclaves = enclave_ids(user) if recursive_roots else set()
+    root_id = _root_id(user) if enclaves else None
     for a in assignments:
         covered: set[uuid.UUID] = set()
+        seen: set[uuid.UUID] = set()  # enclaves reached as containers only
+        managed: set[uuid.UUID] = set()  # ... from the root
         for f in a.perimeter_folders.all():
             covered.add(f.id)
             if a.is_recursive:
-                covered |= descendants.get(f.id, set())
+                below = descendants.get(f.id, set())
+                closed = (below & enclaves) - {f.id}
+                covered |= below - closed
+                seen |= closed
+                if f.id == root_id:
+                    managed |= closed
         for perm in a.role.permissions.all():
-            grants.setdefault(perm.codename, set()).update(covered)
+            reach = grants.setdefault(perm.codename, set())
+            reach.update(covered)
+            if perm.codename in ENCLAVE_SEEN:
+                reach.update(seen)
+            if _model_of(perm.codename) in ENCLAVE_MANAGED_MODELS:
+                reach.update(managed)
     cache["grants"] = grants
     return grants
+
+
+def enclave_ids(user: Any) -> set[uuid.UUID]:
+    """Every enclave's id, memoized with the user's other results for the request."""
+    cache = _cache(user)
+    if "enclaves" not in cache:
+        cache["enclaves"] = set(
+            Folder.objects.filter(content_type=Folder.ContentType.ENCLAVE).values_list("id", flat=True)
+        )
+    return cache["enclaves"]  # type: ignore[no-any-return]
 
 
 def _root_id(user: Any) -> uuid.UUID:

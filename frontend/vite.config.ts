@@ -15,7 +15,24 @@ export default defineConfig({
 		sveltekit({
 			adapter: adapter(),
 			// Form actions keep SvelteKit's origin check (Spec §4.1); no cross-origin form posts trusted.
-			csrf: { trustedOrigins: [] }
+			csrf: { trustedOrigins: [] },
+			// P3-3: the page's CSP, sent by SvelteKit with a fresh nonce for its own inline scripts, so
+			// no other inline script runs ('unsafe-inline' is gone from script-src). Styles keep
+			// 'unsafe-inline': Svelte and the charts set style attributes. Caddy adds the same policy,
+			// without the nonce, only to responses that carry none.
+			csp: {
+				mode: 'auto',
+				directives: {
+					'default-src': ['self'],
+					'script-src': ['self'],
+					'style-src': ['self', 'unsafe-inline'],
+					'img-src': ['self', 'data:'],
+					'object-src': ['none'],
+					'frame-ancestors': ['none'],
+					'base-uri': ['self'],
+					'form-action': ['self']
+				}
+			}
 		})
 	],
 	test: {

@@ -31,7 +31,7 @@ def check_iam_scope(app_configs: Any = None, **_: Any) -> list[checks.CheckMessa
 def _on_folder_saved(sender: Any, instance: Any, created: bool, **_: Any) -> None:
     from iam.builtins import DOMAIN_GROUP_ROLES, create_domain_groups
 
-    if instance.content_type != instance.ContentType.DOMAIN:
+    if not instance.holds_records:
         return
     if created:
         create_domain_groups(instance)

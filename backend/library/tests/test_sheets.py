@@ -147,4 +147,104 @@ def test_templates_need_the_upload_right(make_user, make_domain, client_for):
 def test_every_template_downloads_and_parses_once_named(admin_client):
     for key in sheets.TEMPLATES:
         book = openpyxl.load_workbook(io.BytesIO(sheets.template_workbook(key)))
-        assert book.sheetnames == ["Read me", "Library", "Requirements", "Groups"], key
+        assert book.sheetnames == ["Read me", "Library", "Requirements", "Groups", "Questions"], key
+        assert [c.value for c in book["Questions"][1]] == list(sheets.QUESTION_COLUMNS)
+
+
+# --- P1-3: questions ----------------------------------------------------------------------------------
+
+QUESTIONS_HEADER = list(sheets.QUESTION_COLUMNS)
+# The same questions as the R2-4 fixtures (core/tests/test_r24.py), one row per choice.
+QUESTION_ROWS: list[list[Any]] = [
+    ["1.1", "mfa", "Is MFA enforced?", "single", "yes", "Yes", "compliant", 3],
+    ["1.1", "mfa", "", "", "partly", "For admins", "partially compliant", 1],
+    ["1.1", "mfa", "", "", "no", "No", "non_compliant", 0],
+    ["1.1", "mfa", "", "", "na", "No accounts", "Not_Applicable", ""],
+    ["1.1", "logs", "Which logs are kept?", "Multiple", "auth", "Sign-ins", "compliant", 1],
+    ["1.1", "logs", "", "", "admin", "Admin actions", "compliant", 1],
+    ["1.1", "logs", "", "", "none", "None", "non_compliant", ""],
+    ["1.1", "note", "Anything else?", "text", "", "", "", ""],
+    ["1.2", "mfa", "Same id, other requirement", "text", "", "", "", ""],
+]
+
+
+def _with_questions(rows: list[list[Any]]) -> bytes:
+    book = openpyxl.load_workbook(
+        io.BytesIO(
+            _book(
+                META,
+                [
+                    ["1", "", "Governance", "", "", "", ""],
+                    ["1.1", "1", "Access", "", "", "", ""],
+                    ["1.2", "1", "Logging", "", "", "", ""],
+                ],
+            )
+        )
+    )
+    sheet = book.create_sheet("Questions")
+    sheet.append(QUESTIONS_HEADER)
+    for row in rows:
+        sheet.append(row)
+    out = io.BytesIO()
+    book.save(out)
+    return out.getvalue()
+
+
+def test_questions_sheet_gives_the_same_questions_as_yaml(admin_client, root):
+    from core.tests.test_r24 import QUESTIONS
+
+    doc = sheets.workbook_to_library(_with_questions(QUESTION_ROWS))
+    nodes = {n["ref_id"]: n for n in doc["objects"]["framework"]["requirement_nodes"]}
+    assert nodes["1.1"]["questions"] == QUESTIONS
+    assert nodes["1.2"]["questions"] == [{"id": "mfa", "text": "Same id, other requirement", "type": "text"}]
+    assert "questions" not in nodes["1"]
+    resp = _upload(admin_client, _with_questions(QUESTION_ROWS))
+    assert resp.status_code == 201, resp.content
+    library = services.import_library(StoredLibrary.objects.get(pk=resp.json()["id"]))
+    stored = RequirementNode.objects.get(framework__library=library, ref_id="1.1")
+    assert stored.questions == QUESTIONS
+
+
+@pytest.mark.parametrize(
+    ("rows", "message"),
+    [
+        ([["9.9", "q", "Text?", "text", "", "", "", ""]], "row 2: requirement_ref_id 9.9 is not a ref_id"),
+        ([["1", "q", "Text?", "text", "", "", "", ""]], "row 2: 1 is a heading"),
+        (
+            [["1.1", "", "Text?", "text", "", "", "", ""]],
+            "row 2: requirement_ref_id and question_id are required",
+        ),
+        ([["1.1", "q", "Pick", "single", "a", "A", "", "1.5"]], "row 2: score must be a whole number"),
+        (
+            [
+                ["1.1", "q", "Pick", "single", "a", "A", "", ""],
+                ["1.1", "q", "", "multiple", "b", "B", "", ""],
+            ],
+            "row 3: question q already has another type on row 2",
+        ),
+        ([["1.1", "q", "Pick", "single", "a", "A", "", ""]], "row 2: question q: give 2 to 20 choices"),
+        (
+            [["1.1", "q", "Pick", "single", "a", "A", "great", ""], ["1.1", "q", "", "", "b", "B", "", ""]],
+            "row 2: question q: unknown result great",
+        ),
+        (
+            [["1.1", "q", "Note", "text", "a", "A", "", ""]],
+            "row 2: question q: a text question has no choices",
+        ),
+        ([["1.1", "q", "Odd", "yesno", "", "", "", ""]], "row 2: question q: the type must be single"),
+    ],
+)
+def test_question_errors_name_their_row(rows, message):
+    with pytest.raises(services.LibraryError) as exc:
+        sheets.workbook_to_library(_with_questions(rows))
+    assert any(message in m for m in exc.value.errors), exc.value.errors
+
+
+def test_unknown_question_column_is_refused():
+    book = openpyxl.load_workbook(io.BytesIO(_with_questions([])))
+    book["Questions"]["I1"] = "weight"
+    out = io.BytesIO()
+    book.save(out)
+    with pytest.raises(services.LibraryError) as exc:
+        sheets.workbook_to_library(out.getvalue())
+    assert "unknown column(s) weight" in str(exc.value.errors)

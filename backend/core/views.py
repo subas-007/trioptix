@@ -29,6 +29,7 @@ from core.models import (
     RequirementAssessment,
     RequirementAssignment,
     RiskAssessment,
+    RiskAssessmentReview,
     RiskScenario,
     Vulnerability,
 )
@@ -71,7 +72,7 @@ class PerimeterSerializer(BaseModelSerializer):
         read_only_fields = ("created_at", "updated_at")
 
     def validate_folder(self, folder: Folder) -> Folder:
-        if folder.content_type != Folder.ContentType.DOMAIN:
+        if not folder.holds_records:
             raise ValidationError("A perimeter must belong to a domain.")
         return folder
 
@@ -277,6 +278,7 @@ CHOICE_FIELDS: dict[str, tuple[Any, str]] = {
     # R2-4
     "campaigns/status": (Campaign, "status"),
     "compliance-assessment-reviews/state": (ComplianceAssessmentReview, "state"),
+    "risk-assessment-reviews/state": (RiskAssessmentReview, "state"),
     # R3-3
     "business-impact-analyses/status": (BusinessImpactAnalysis, "status"),
     "ebios-studies/status": (EbiosStudy, "status"),

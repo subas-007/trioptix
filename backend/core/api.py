@@ -31,6 +31,8 @@ NOT_ACCESSIBLE = "Object not found or not accessible."
 BUILTIN_DELETE_DENIED = "Builtin objects cannot be deleted."
 LIBRARY_READ_ONLY = "Objects loaded from a library are read-only. Unload the library to remove them."
 # Spreadsheet tools read cells starting with these as formulas (OWASP CSV injection).
+#: Rows read and serialised together by a CSV export.
+EXPORT_CHUNK = 500
 FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 VERB_BY_METHOD = {
@@ -301,8 +303,16 @@ class BaseModelViewSet(viewsets.ModelViewSet):
         header = [name for name, field in fields.items() if not field.write_only]
 
         def rows() -> Iterator[dict[str, Any]]:
-            for obj in queryset.iterator(chunk_size=500):
-                yield serializer_class(obj, context=context).data
+            # One list serializer per chunk, as a list page does: building a serializer per row
+            # copies every field each time, and loses the caches a serializer keeps across rows.
+            chunk: list[Any] = []
+            for obj in queryset.iterator(chunk_size=EXPORT_CHUNK):
+                chunk.append(obj)
+                if len(chunk) == EXPORT_CHUNK:
+                    yield from serializer_class(chunk, many=True, context=context).data
+                    chunk = []
+            if chunk:
+                yield from serializer_class(chunk, many=True, context=context).data
 
         name = f"{self.model._meta.model_name}s-{timezone.localdate().isoformat()}.csv"
         response = StreamingHttpResponse(csv_rows(header, rows()), content_type="text/csv; charset=utf-8")

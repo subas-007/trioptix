@@ -104,6 +104,13 @@ MATRIX: dict[str, dict[str, str]] = {
         APPROVER: "V",
         READER: "V",
     },
+    "riskassessmentreview": {
+        ADMINISTRATOR: "V",
+        DOMAIN_MANAGER: "V",
+        ANALYST: "V",
+        APPROVER: "V",
+        READER: "V",
+    },
     "requirementassessment": {
         ADMINISTRATOR: "VC",
         DOMAIN_MANAGER: "VC",

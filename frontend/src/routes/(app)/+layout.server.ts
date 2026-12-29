@@ -12,7 +12,7 @@ export const load: LayoutServerLoad = async (event) => {
 	const user = event.locals.user!;
 	let domains: Ref[] = [];
 	if ((user.permissions.view_folder?.length ?? 0) > 0) {
-		const res = await api(event, '/folders/?content_type=DO&ordering=name&limit=500');
+		const res = await api(event, '/folders/?content_type__in=DO,EN&ordering=name&limit=500');
 		if (res.ok) {
 			const page = await readJson<Page<{ id: string; name: string }>>(res);
 			domains = (page?.results ?? []).map((f) => ({ id: f.id, str: f.name }));

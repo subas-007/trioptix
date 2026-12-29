@@ -92,8 +92,8 @@ def _diff(current: dict[str, Any], new: dict[str, dict[str, Any]]) -> dict[str, 
     }
 
 
-def _simple(objects: list[dict[str, Any]], extra: Any) -> dict[str, dict[str, Any]]:
-    return {d["urn"]: {**services._common(d), **extra(d)} for d in objects}
+def _simple(objects: list[dict[str, Any]], fields_of: Any) -> dict[str, dict[str, Any]]:
+    return {d["urn"]: {**services._common(d), **fields_of(d)} for d in objects}
 
 
 def _rc_extra(d: dict[str, Any]) -> dict[str, Any]:

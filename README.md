@@ -98,6 +98,9 @@ app, and invitation and upload links are shown once on screen. To read mail loca
 | `make test` | backend tests with the coverage gate, then frontend unit tests |
 | `make e2e` | the Playwright flows (23, the axe accessibility suite among them) against the stack; set `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD` to an administrator |
 | `make uat` | the UAT dry run of docs/10 on a fresh, separate stack (`https://localhost:9443`, removed afterwards); writes `docs/uat/uat-log.md` |
+| `make backup` | the running stack's database, evidence files and a manifest, in `backups/<UTC time>/` (not encrypted: store it somewhere protected) |
+| `make restore BACKUP=backups/<dir>` | checks a backup, then **replaces** the stack's data with it (asks first; refuses a damaged backup or one from a newer version) |
+| `make test-backup` | back up, wipe, restore and compare, on a separate stack |
 | `make lint` | ruff, mypy, prettier, eslint, svelte-check |
 | `make schema` | export and validate the OpenAPI schema to `docs/openapi.yaml` |
 
@@ -133,6 +136,12 @@ To publish events to Kafka, set `KAFKA_BOOTSTRAP_SERVERS`, plus `KAFKA_TOPIC` an
 starts a local broker. Single sign-on, SCIM, Jira, ServiceNow and the AI assistant are set up in
 the app, under **Settings**, by an administrator. Their passwords and keys are stored encrypted
 with `INTEGRATIONS_KEY`; SCIM tokens are stored only as a hash.
+
+Going live is covered in [docs/16-Operations.md](docs/16-Operations.md): certificates
+(`CADDY_TLS`), running behind a load balancer, backups, upgrades, and monitoring
+(`/api/health/ready/`, plus Prometheus metrics with `METRICS_TOKEN`). At start, `check --deploy`
+warns about a setting that is unsafe in production. The security review is in
+[docs/17-Security-Review.md](docs/17-Security-Review.md).
 
 ## Licence
 

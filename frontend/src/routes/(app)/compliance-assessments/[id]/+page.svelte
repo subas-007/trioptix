@@ -12,11 +12,11 @@
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
 	import ConfirmModal from '#lib/components/Modals/ConfirmModal.svelte';
 	import ModalFrame from '#lib/components/Modals/ModalFrame.svelte';
-	import TextArea from '#lib/components/fields/TextArea.svelte';
-	import { formatDate } from '#lib/utils/format.ts';
 	import type { Ref } from '#lib/types.ts';
 	import ResultBadge from '#lib/components/ResultBadge.svelte';
 	import AuditShares from '#lib/components/AuditShares.svelte';
+	import AssessmentReviews from '#lib/components/reviews/AssessmentReviews.svelte';
+	import ReviewVerdict from '#lib/components/reviews/ReviewVerdict.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import Checkbox from '#lib/components/fields/Checkbox.svelte';
 	import type { AuditSection } from '#lib/utils/tree.ts';
@@ -62,7 +62,6 @@
 		}
 	});
 
-	// R2-4: the reviewer's verdict, in a dialog (a request for changes says what).
 	// R2-5: take not-assessed results from another audit, preview first.
 	let inferOpen = $state(false);
 	let inferSource = $state('');
@@ -83,17 +82,6 @@
 		inferError = null;
 		inferOpen = true;
 	}
-	let verdictOpen = $state(false);
-	let verdict = $state<'validate' | 'request-changes'>('validate');
-	let verdictBusy = $state(false);
-	let verdictError = $state<string | null>(null);
-	const askVerdict = (v: 'validate' | 'request-changes') => {
-		verdict = v;
-		verdictError = null;
-		verdictOpen = true;
-	};
-	const reviewStateLabel = (value: unknown) =>
-		data.reviewStates.find((s) => s.value === value)?.label ?? String(value);
 	const EXPORTS = [
 		['csv', () => m.export_fmt_csv()],
 		['xlsx', () => m.export_xlsx()],
@@ -136,12 +124,11 @@
 	<DetailView urlModel="compliance-assessments" obj={data.obj} choices={data.choices} schema={data.schema}>
 		{#snippet actions()}
 			{#if data.myReview}
-				<button type="button" class="btn-primary" onclick={() => askVerdict('validate')}>
-					{m.rv_validate()}
-				</button>
-				<button type="button" class="btn-secondary" onclick={() => askVerdict('request-changes')}>
-					{m.rv_request_changes()}
-				</button>
+				<ReviewVerdict
+					reviewId={data.myReview.id}
+					validateLabel={m.rv_validate()}
+					validateBody={m.rv_validate_body()}
+				/>
 			{/if}
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger class="btn-secondary">{m.export_menu()}</DropdownMenu.Trigger>
@@ -206,52 +193,13 @@
 			{/if}
 		</section>
 
-		{#if data.reviews.length || data.reviewsFailed || (data.obj.reviewers as Ref[] | undefined)?.length}
-			<section aria-labelledby="reviews-heading" class="card">
-				<h2 id="reviews-heading" class="border-b border-border px-4 py-3 text-base font-semibold text-text">
-					{m.rv_title()}
-				</h2>
-				{#if data.reviewsFailed}
-					<div class="p-4">
-						<ErrorBanner
-							messages={m.load_failed()}
-							onretry={() => goto(page.url.href, { refreshAll: true })}
-						/>
-					</div>
-				{:else if data.reviews.length}
-					<div class="relative overflow-x-auto">
-						<table class="w-full text-left text-sm">
-							<thead class="border-b border-border bg-page text-text-muted">
-								<tr>
-									<th scope="col" class="h-10 px-4 font-medium">{m.rv_reviewer()}</th>
-									<th scope="col" class="h-10 px-4 font-medium">{m.f_state()}</th>
-									<th scope="col" class="h-10 px-4 font-medium">{m.f_observation()}</th>
-									<th scope="col" class="h-10 px-4 font-medium">{m.rv_decided()}</th>
-								</tr>
-							</thead>
-							<tbody>
-								{#each data.reviews as review (review.id)}
-									<tr class="border-b border-border align-top last:border-0">
-										<td class="px-4 py-3 text-text">{(review.reviewer as Ref | null)?.str ?? m.none()}</td>
-										<td class="px-4 py-3">
-											<StatusBadge value={String(review.state)} label={reviewStateLabel(review.state)} />
-										</td>
-										<td class="px-4 py-3 break-words whitespace-pre-line text-text">
-											{review.observation || m.none()}
-										</td>
-										<td class="px-4 py-3 whitespace-nowrap text-text">
-											{review.decided_at ? formatDate(review.decided_at) : m.none()}
-										</td>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				{:else}
-					<EmptyState title={m.empty_title({ name: m.rv_title().toLowerCase() })} body={m.rv_empty()} />
-				{/if}
-			</section>
-		{/if}
+		<AssessmentReviews
+			reviews={data.reviews}
+			failed={data.reviewsFailed}
+			states={data.reviewStates}
+			hasReviewers={Boolean((data.obj.reviewers as Ref[] | undefined)?.length)}
+			emptyBody={m.rv_empty()}
+		/>
 
 		{#if data.canSeeShares}
 			<AuditShares
@@ -529,54 +477,6 @@
 >
 	<input type="hidden" name="force" value="true" />
 </form>
-
-{#if data.myReview}
-	<ModalFrame
-		bind:open={verdictOpen}
-		title={verdict === 'validate' ? m.rv_validate() : m.rv_request_changes()}
-		description={verdict === 'validate' ? m.rv_validate_body() : m.rv_changes_body()}
-	>
-		<form
-			method="POST"
-			action="?/review"
-			class="flex flex-col gap-4"
-			{@attach fromAction(enhance, () => () => {
-				verdictBusy = true;
-				verdictError = null;
-				return async ({ result, update }) => {
-					verdictBusy = false;
-					if (result.type === 'success') {
-						verdictOpen = false;
-						toast.success(m.updated());
-					} else if (result.type === 'failure') {
-						const d = result.data as Record<string, unknown> | undefined;
-						verdictError = String(d?.reviewError ?? d?.actionError ?? m.error_403_body());
-						return;
-					}
-					await update();
-				};
-			})}
-		>
-			{#if verdictError}<ErrorBanner messages={verdictError} />{/if}
-			<input type="hidden" name="id" value={data.myReview.id} />
-			<input type="hidden" name="verdict" value={verdict} />
-			<TextArea
-				name="observation"
-				label={m.f_observation()}
-				maxlength={5000}
-				required={verdict === 'request-changes'}
-			/>
-			<div class="flex justify-end gap-2">
-				<button type="button" class="btn-secondary" onclick={() => (verdictOpen = false)}>
-					{m.cancel()}
-				</button>
-				<button type="submit" class="btn-primary" disabled={verdictBusy}>
-					{verdictBusy ? m.saving() : verdict === 'validate' ? m.rv_validate() : m.rv_request_changes()}
-				</button>
-			</div>
-		</form>
-	</ModalFrame>
-{/if}
 
 <ModalFrame bind:open={inferOpen} title={m.infer_title()} description={m.infer_body()}>
 	<form

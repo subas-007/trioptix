@@ -5,6 +5,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.routers import DefaultRouter
 
 from assistant.views import AssistantChatView, AssistantSettingsView, AssistantStatusView
+from core import monitoring
 from core.analytics_views import (
     AnalyticsOverviewView,
     ClockView,
@@ -25,7 +26,7 @@ from core.evidence_requests import (
     EvidenceRequestViewSet,
 )
 from core.evidence_views import EvidenceRevisionViewSet, EvidenceViewSet
-from core.reviews import ComplianceAssessmentReviewViewSet
+from core.reviews import ComplianceAssessmentReviewViewSet, RiskAssessmentReviewViewSet
 from core.risk_views import RiskAssessmentViewSet, RiskScenarioViewSet
 from core.views import (
     CHOICE_FIELDS,
@@ -138,6 +139,7 @@ router.register(
     ComplianceAssessmentReviewViewSet,
     basename="compliance-assessment-reviews",
 )
+router.register("risk-assessment-reviews", RiskAssessmentReviewViewSet, basename="risk-assessment-reviews")
 router.register("evidence-revisions", EvidenceRevisionViewSet, basename="evidence-revisions")
 router.register("evidence-requests", EvidenceRequestViewSet, basename="evidence-requests")
 router.register("questionnaires", QuestionnaireViewSet, basename="questionnaires")
@@ -183,6 +185,8 @@ choice_patterns = [
 
 urlpatterns = [
     path("health/", HealthView.as_view(), name="health"),
+    path("health/ready/", monitoring.ReadyView.as_view(), name="health-ready"),
+    path("health/metrics/", monitoring.metrics_view, name="health-metrics"),
     path("build/", BuildView.as_view(), name="build"),
     path("iam/login/", LoginView.as_view(), name="login"),
     path("iam/login/verify/", tfv.LoginVerifyView.as_view(), name="login-verify"),

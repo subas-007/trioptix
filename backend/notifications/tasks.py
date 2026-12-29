@@ -66,7 +66,7 @@ def signature(secret: str, body: bytes) -> str:
 
 def post(hook: Any, event: str, delivery_id: str, payload: dict[str, Any], transport: Any = None) -> int:
     """Send one signed JSON POST. Returns the status; raises on a refused address or network error."""
-    from integrations.client import _peer_allowed, check_url
+    from integrations.client import _peer_allowed, check_url, guarded_transport
 
     check_url(hook.url)  # scheme and every resolved address (SSRF guard, as the integration hub)
     body = json.dumps(payload, separators=(",", ":"), sort_keys=True, default=str).encode()
@@ -81,7 +81,7 @@ def post(hook: Any, event: str, delivery_id: str, payload: dict[str, Any], trans
         verify=hook.verify_tls,
         timeout=httpx.Timeout(settings.INTEGRATIONS_TIMEOUT_SECONDS),
         follow_redirects=False,
-        transport=transport,
+        transport=transport or guarded_transport(hook.verify_tls),
     ) as client:
         response = client.post(hook.url, content=body, headers=headers)
         if not _peer_allowed(response):  # the address actually connected to, re-checked

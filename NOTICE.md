@@ -99,6 +99,9 @@ mcp-types (MIT), httpx (BSD-3-Clause), Starlette, uvicorn, sse-starlette and cli
 python-multipart (Apache-2.0), jsonschema and its helpers, attrs, PyJWT and pydantic (MIT). The
 compose profile `kafka` runs the apache/kafka image (Apache-2.0) for checks by hand only.
 
+Used only in CI to scan the code and the images, not distributed: pip-audit, bandit and Trivy
+(Apache-2.0), gitleaks (MIT).
+
 Used only to build the bundled libraries, not distributed: pdfplumber and pdfminer.six (MIT), pypdf
 (BSD-3-Clause), Beautiful Soup (MIT).
 

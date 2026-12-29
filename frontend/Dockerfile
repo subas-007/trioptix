@@ -17,6 +17,8 @@ RUN pnpm install --frozen-lockfile --prod
 
 FROM node:26-slim
 ENV NODE_ENV=production PORT=3000 HOST=0.0.0.0
+# P3-1: the server needs node only; npm and corepack (and their bundled tar) stay out.
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 WORKDIR /app
 COPY --from=deps --chown=root:root /app/node_modules ./node_modules
 COPY --from=build --chown=root:root /app/build ./build

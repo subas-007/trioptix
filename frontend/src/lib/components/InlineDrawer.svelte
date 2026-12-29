@@ -36,6 +36,13 @@
 	let opener: Element | null = null;
 	let generation = $state(0);
 
+	// P1-4: the motion's end event can be lost (a busy browser, a cancelled transition): unmount
+	// after the motion's length anyway, so a closed drawer never stays in the page.
+	const MOTION_MS = 300;
+	let fallback: ReturnType<typeof setTimeout> | undefined;
+
+	$effect(() => () => clearTimeout(fallback));
+
 	function reducedMotion(): boolean {
 		return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	}
@@ -49,6 +56,7 @@
 	});
 
 	async function show() {
+		clearTimeout(fallback);
 		opener = document.activeElement;
 		generation += 1;
 		mounted = true;
@@ -66,11 +74,14 @@
 
 	function hide() {
 		expanded = false;
+		clearTimeout(fallback);
 		if (reducedMotion()) finish();
+		else fallback = setTimeout(finish, MOTION_MS + 100);
 	}
 
 	function finish() {
-		if (expanded) return;
+		clearTimeout(fallback);
+		if (expanded || !mounted) return;
 		mounted = false;
 		if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
 		opener = null;
@@ -104,6 +115,8 @@
 			expanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
 		]}
 		ontransitionend={(e) =>
+			e.target === e.currentTarget && e.propertyName === 'grid-template-rows' && finish()}
+		ontransitioncancel={(e) =>
 			e.target === e.currentTarget && e.propertyName === 'grid-template-rows' && finish()}
 	>
 		<!-- overflow-clip (not hidden) keeps the sticky action bar working inside. -->

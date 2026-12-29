@@ -1,0 +1,12 @@
+# P3-1: findings the security scans accept, each with why and a date to look at it again.
+# CI fails once a review date has passed (scripts/accepted_findings.py), so none is forgotten.
+# tool: pip-audit | trivy | bandit (bandit findings are marked in the code with `# nosec <id> - why`).
+- id: GHSA-rr9w-vmjp-9cg9
+  aliases: [CVE-2026-137940]
+  tool: pip-audit
+  package: pillow 13.0.0
+  reason: >-
+    A crash in ImageMath divide/modulo, no fixed release yet. Pillow comes in only through
+    reportlab (PDF reports), which never calls ImageMath, and uploaded files are never decoded as
+    images.
+  review_by: 2027-03-31

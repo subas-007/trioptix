@@ -69,7 +69,7 @@ class AssetSerializer(BaseModelSerializer):
         return self._effective().of(obj)
 
     def validate_folder(self, folder: Folder) -> Folder:
-        if folder.content_type != Folder.ContentType.DOMAIN:
+        if not folder.holds_records:
             raise ValidationError("An asset must belong to a domain.")
         return folder
 

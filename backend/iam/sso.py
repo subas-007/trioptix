@@ -36,7 +36,7 @@ from lxml import etree
 from signxml import InvalidInput, InvalidSignature, XMLVerifier
 
 from iam.models import SignInSettings, User
-from integrations.client import Blocked, _peer_allowed, check_url
+from integrations.client import Blocked, _peer_allowed, check_url, guarded_transport
 from integrations.crypto import unseal
 
 STATE_SECONDS = 10 * 60
@@ -88,7 +88,7 @@ def _request(method: str, url: str, **kwargs: Any) -> httpx.Response:
     with httpx.Client(
         timeout=httpx.Timeout(settings.INTEGRATIONS_TIMEOUT_SECONDS),
         follow_redirects=False,
-        transport=TRANSPORT,
+        transport=TRANSPORT or guarded_transport(),
     ) as client:
         try:
             response = client.request(method, url, **kwargs)
