@@ -4,6 +4,7 @@
 	import { zodClient as zod4Client } from 'sveltekit-superforms/adapters/zod4';
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
+	import { asLabel } from '#lib/utils/case.ts';
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
 	import ResultBadge from '#lib/components/ResultBadge.svelte';
 	import Checkbox from '#lib/components/fields/Checkbox.svelte';
@@ -148,7 +149,7 @@
 			{/if}
 		</div>
 		<dl class="grid grid-cols-1 gap-x-6 gap-y-4 p-4 sm:grid-cols-[12rem_1fr]">
-			<dt class="text-sm font-medium text-text-muted">{m.model_complianceassessment()}</dt>
+			<dt class="text-sm font-medium text-text-muted">{asLabel(m.model_complianceassessment())}</dt>
 			<dd class="text-sm text-text">
 				<a class="link" href="/compliance-assessments/{data.audit.id}">{data.audit.name}</a>
 			</dd>

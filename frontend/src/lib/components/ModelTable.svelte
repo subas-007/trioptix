@@ -8,6 +8,7 @@
 	import { goto } from '$app/navigation';
 	import { navigating, page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
+	import { inSentence } from '#lib/utils/case.ts';
 	import { getModel, labelOf, rowCan, type ColumnDef, type UrlModel } from '#lib/utils/crud.ts';
 	import { formatValue, valueAt, withoutEmails } from '#lib/utils/format.ts';
 	import type { RiskLevel } from '#lib/utils/risk.ts';
@@ -238,7 +239,7 @@
 					onclick={() => toggleDrawer(addId)}
 				>
 					<Plus aria-hidden="true" class={['size-4 transition-transform', addOpen && 'rotate-45']} />
-					{m.add_model({ name: def.singular() })}
+					{m.add_model({ name: inSentence(def.singular()) })}
 				</button>
 			{/if}
 		</div>
@@ -301,7 +302,7 @@
 			>
 				{#snippet action()}
 					{#if canAdd && !addOpen}<button type="button" class="btn-primary" onclick={() => openDrawer(addId)}>
-							{m.add_model({ name: def.singular() })}
+							{m.add_model({ name: inSentence(def.singular()) })}
 						</button>{/if}
 				{/snippet}
 			</EmptyState>

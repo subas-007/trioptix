@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
+	import { asLabel } from '#lib/utils/case.ts';
 	import ConfirmModal from '#lib/components/Modals/ConfirmModal.svelte';
 	import DetailView from '#lib/components/DetailView.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
@@ -193,7 +194,7 @@
 						<caption class="sr-only">{m.bia_grid_caption()}</caption>
 						<thead class="border-b border-border bg-page text-text-muted">
 							<tr>
-								<th scope="col" class="h-10 px-4 font-medium">{m.model_asset()}</th>
+								<th scope="col" class="h-10 px-4 font-medium">{asLabel(m.model_asset())}</th>
 								{#each points as point (point)}
 									<th scope="col" class="h-10 px-2 font-medium whitespace-nowrap">{pointLabel(point)}</th>
 								{/each}
@@ -202,7 +203,7 @@
 									<th scope="col" class="h-10 px-2 font-medium">{OBJECTIVE_LABEL[kind]()}</th>
 								{/each}
 								{#if data.canRate || data.canRemove}
-									<th scope="col" class="h-10 px-4 font-medium">
+									<th scope="col" class="sticky right-0 h-10 bg-page px-4 font-medium">
 										<span class="sr-only">{m.actions()}</span>
 									</th>
 								{/if}
@@ -234,7 +235,7 @@
 			{@render objectiveCell(objective(row, kind))}
 		{/each}
 		{#if data.canRate || data.canRemove}
-			<td class="h-11 px-4 text-right whitespace-nowrap">
+			<td class="sticky right-0 h-11 bg-surface px-4 text-right whitespace-nowrap">
 				{#if data.canRate}
 					<form
 						id="rate-{row.id}"

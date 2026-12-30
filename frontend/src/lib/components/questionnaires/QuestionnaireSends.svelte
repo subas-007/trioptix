@@ -3,6 +3,7 @@
 	import { enhance } from '$app/forms';
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
+	import { asLabel } from '#lib/utils/case.ts';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import ResultBadge from '#lib/components/ResultBadge.svelte';
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
@@ -105,7 +106,7 @@
 				<div class="sm:col-span-2">
 					<Select
 						name="questionnaire"
-						label={m.model_questionnaire()}
+						label={asLabel(m.model_questionnaire())}
 						required
 						options={forms}
 						value={forms[0]?.value ?? ''}

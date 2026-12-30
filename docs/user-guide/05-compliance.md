@@ -404,7 +404,7 @@ You are notified the first time they open it (*Shared audit opened by an externa
 A **campaign** runs one framework across several perimeters at once — for example the yearly
 baseline review of every office.
 
-1. *Compliance → Campaigns* → **Add Campaign**.
+1. *Compliance → Campaigns* → **Add campaign**.
 2. Fill in **Name\***, **Description**, **Domain\***, **Framework\***, **Perimeters\*** (pick
    several), **Status**, **ETA** and **Due date**.
 3. Select **Save**. Trioptix creates one audit per perimeter, named after the campaign.

@@ -164,7 +164,7 @@ accepted risk can later be **Revoked**.
 
 ### Request an acceptance
 
-1. *Risk → Risk acceptances* → **Add Risk acceptance**.
+1. *Risk → Risk acceptances* → **Add risk acceptance**.
 2. Fill in **Name\*** (e.g. *Accept residual ransomware risk until the new backup site is
    live*), **Description**, **Domain\***, **Risk scenarios\*** (the risks to accept),
    **Approver** and **Expiry date**.
@@ -205,7 +205,7 @@ reviewed again.
 A **security exception** records a known deviation from a policy or control that you allow for a
 while — for example *Legacy payroll server without disk encryption*.
 
-1. *Risk → Security exceptions* → **Add Security exception**.
+1. *Risk → Security exceptions* → **Add security exception**.
 2. Fill in **Name\***, **Reference**, **Description**, **Domain\***, **Severity**, **Status**,
    **Owners**, **Approver**, **Expiry date**, and what it concerns: **Applied controls**,
    **Assets**, **Risk scenarios**, **Vulnerabilities**.
@@ -225,12 +225,12 @@ Statuses go **Draft** → **In review** → **Approved** → **Resolved**, with 
 A **findings assessment** is a report that produced findings: a penetration test, an external or
 internal audit, a bug bounty, or something you found yourself.
 
-1. *Risk → Findings assessments* → **Add Findings assessment**: **Name\*** (e.g. *External
+1. *Risk → Findings assessments* → **Add findings assessment**: **Name\*** (e.g. *External
    penetration test 2026*), **Reference**, **Description**, **Domain\***, **Category**
    (*Penetration test*, *External audit*, *Internal audit*, *Bug bounty*, *Self-identified*,
    *Other*), **Status** (*Planned*, *In progress*, *Done*), **Performed by**, **Report date**,
    **Owners**.
-2. Save. Then add its findings: *Risk → Findings* → **Add Finding** with **Name\***,
+2. Save. Then add its findings: *Risk → Findings* → **Add finding** with **Name\***,
    **Reference**, **Description**, **Findings assessment\***, **Severity**, **Status**,
    **Owners**, **ETA**, **Due date**, and the **Applied controls** and **Vulnerabilities** that
    fix or explain it.
@@ -255,7 +255,7 @@ and check your recovery objectives against it.
 
 ### Create the analysis
 
-1. Select **Add Business impact analysis** and fill in **Name\*** (e.g. *Office network impact
+1. Select **Add business impact analysis** and fill in **Name\*** (e.g. *Office network impact
    analysis*), **Reference**, **Description**, **Perimeter\***, **Impact scale\*** (a risk
    matrix whose impact scale rates each outage — *it can't be changed later*), **Status**,
    **Due date**, **Authors** and **Reviewers**.
@@ -314,10 +314,10 @@ Then work through the workshops on the study page:
 
 | Workshop | What you add | Notes |
 |---|---|---|
-| **1 · Scope and security baseline** | **Feared events** (**Add Feared event**) | Rate each one's severity on the study's impact scale. |
-| **2 · Risk origins** | **Risk origins and target objectives** (**Add Risk origin**) | Motivation, resources and activity; *pertinence is the rounded-up average*. |
-| **3 · Strategic scenarios** | **Stakeholders** (**Add Stakeholder**) and **Strategic scenarios** (**Add Strategic scenario**) | Stakeholder *threat level = (dependency × penetration) ÷ (maturity × trust)*; link a vendor from the third-party register. A strategic scenario's severity is that of its worst feared event. |
-| **4 · Operational scenarios** | **Operational scenarios** (**Add Operational scenario**) | Rate each one's likelihood; the risk level follows from the matrix. |
+| **1 · Scope and security baseline** | **Feared events** (**Add feared event**) | Rate each one's severity on the study's impact scale. |
+| **2 · Risk origins** | **Risk origins and target objectives** (**Add risk origin**) | Motivation, resources and activity; *pertinence is the rounded-up average*. |
+| **3 · Strategic scenarios** | **Stakeholders** (**Add stakeholder**) and **Strategic scenarios** (**Add strategic scenario**) | Stakeholder *threat level = (dependency × penetration) ÷ (maturity × trust)*; link a vendor from the third-party register. A strategic scenario's severity is that of its worst feared event. |
+| **4 · Operational scenarios** | **Operational scenarios** (**Add operational scenario**) | Rate each one's likelihood; the risk level follows from the matrix. |
 | **5 · Risk treatment** | **Create the risk assessment** | Turns the selected scenarios into a risk assessment, which you then treat as in [8.4](#84-rate-and-treat-a-scenario). Later, **Update the risk assessment** refreshes it. |
 
 ![Adding a feared event](images/10-ebios-add-feared-event.png)

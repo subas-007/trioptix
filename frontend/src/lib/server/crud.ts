@@ -3,6 +3,7 @@ import { error, fail, type RequestEvent } from '@sveltejs/kit';
 import { setError, superValidate, message } from 'sveltekit-superforms';
 import { zod as zod4 } from 'sveltekit-superforms/adapters/zod4';
 import { m } from '#lib/paraglide/messages.js';
+import { asLabel } from '#lib/utils/case.ts';
 import { formFields, getModel, labelOf, type ModelDef } from '#lib/utils/crud.ts';
 import { schemaFor, toPayload } from '#lib/utils/schema.ts';
 import { applySchema, CUSTOM_PREFIX, isCustomizable, type FormSchema } from '#lib/utils/formSchema.ts';
@@ -78,7 +79,7 @@ export async function saveAction(event: RequestEvent, def: ModelDef, mode: 'crea
 		const saved = await readJson<ApiObject>(res);
 		return message(form, {
 			type: 'success',
-			text: mode === 'create' ? m.created({ name: def.singular() }) : m.updated(),
+			text: mode === 'create' ? m.created({ name: asLabel(def.singular()) }) : m.updated(),
 			id: saved?.id
 		});
 	}

@@ -294,3 +294,29 @@ def test_permissions_listing(admin_client):
     codes = {p["codename"] for p in admin_client.get("/api/permissions/").json()}
     assert {"view_perimeter", "add_folder", "change_usergroup"} <= codes
     assert "add_session" not in codes
+
+
+def test_role_detail_keeps_its_codenames(admin_client):
+    """The detail's `permissions` is the caller's rights; the codenames stay in `permission_codenames`."""
+    role = admin_client.post(
+        "/api/roles/", {"name": "Reader+", "permissions": ["view_perimeter"]}, format="json"
+    ).json()
+    detail = admin_client.get(f"/api/roles/{role['id']}/").json()
+    assert detail["permissions"] == {"change": True, "delete": True}
+    assert detail["permission_codenames"] == ["view_perimeter"]
+
+    # The app edits through `permission_codenames`; a save with it replaces the set.
+    saved = admin_client.patch(
+        f"/api/roles/{role['id']}/",
+        {"permission_codenames": ["view_perimeter", "add_perimeter"]},
+        format="json",
+    )
+    assert saved.status_code == 200
+    assert sorted(saved.json()["permission_codenames"]) == ["add_perimeter", "view_perimeter"]
+
+    # A save that does not name the permissions leaves them alone.
+    admin_client.patch(f"/api/roles/{role['id']}/", {"description": "x"}, format="json")
+    assert sorted(admin_client.get(f"/api/roles/{role['id']}/").json()["permission_codenames"]) == [
+        "add_perimeter",
+        "view_perimeter",
+    ]

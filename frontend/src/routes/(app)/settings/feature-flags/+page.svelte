@@ -14,6 +14,9 @@
 		assets: () => m.flag_assets(),
 		vulnerabilities: () => m.flag_vulnerabilities(),
 		evidence: () => m.flag_evidence(),
+		patches: () => m.model_patch_plural(),
+		threat_intel: () => m.model_threatindicator_plural(),
+		third_party: () => m.nav_group_third_party(),
 		incidents: () => m.model_incident_plural()
 	};
 </script>
