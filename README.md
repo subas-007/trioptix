@@ -45,7 +45,9 @@ quantified with a FAIR analysis (expected annual loss and a loss exceedance curv
 
 **Status:** on `main`: release 1 (phases 1–3), the seven product-owner requests, release 3
 (frameworks, import kit, FAIR), the specification's release 2, phases R2-1…R2-7
-([plan](docs/13-R2-Plan.md)), and its release 3, phases R3-0…R3-7 ([plan](docs/14-R3-Plan.md)). Release 1 acceptance is recorded in
+([plan](docs/13-R2-Plan.md)), its release 3, phases R3-0…R3-7 ([plan](docs/14-R3-Plan.md)), and the
+hardening phases P1–P3 and P5 ([plan](docs/15-Hardening-Plan.md)): production readiness, encrypted
+backups, a security review and an offensive security test. Release 1 acceptance is recorded in
 [`docs/uat/r1-signoff.md`](docs/uat/r1-signoff.md): accepted by the product owner on 2026-12-24.
 See [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 The engineering documents are in [`docs/`](docs/00-INDEX.md) and the API reference in
@@ -140,8 +142,18 @@ with `INTEGRATIONS_KEY`; SCIM tokens are stored only as a hash.
 Going live is covered in [docs/16-Operations.md](docs/16-Operations.md): certificates
 (`CADDY_TLS`), running behind a load balancer, backups, upgrades, and monitoring
 (`/api/health/ready/`, plus Prometheus metrics with `METRICS_TOKEN`). At start, `check --deploy`
-warns about a setting that is unsafe in production. The security review is in
-[docs/17-Security-Review.md](docs/17-Security-Review.md).
+warns about a setting that is unsafe in production. Set `BACKUP_PASSPHRASE_FILE` so backups are
+encrypted, and keep the passphrase apart from them: a backup cannot be restored without it.
+
+Failed sign-ins are limited for each address and account together, and also, over 15 minutes, to
+`LOGIN_MAX_FAILURES_PER_CLIENT` (30) from one address across all accounts and
+`LOGIN_MAX_FAILURES_PER_ACCOUNT` (20) on one account from all addresses. If many people sign in
+from one shared address, such as an office network, raise the first. The API schema needs a
+sign-in.
+
+The security review, including the offensive test of 2026-12-30 (attacks as an outsider and as
+users with few rights; no critical or high findings, the medium and low ones fixed or accepted with
+a reason), is in [docs/17-Security-Review.md](docs/17-Security-Review.md).
 
 ## Licence
 
