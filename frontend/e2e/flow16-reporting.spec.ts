@@ -1,12 +1,12 @@
 /**
  * R2-7 (docs/13 exit gate): the audit report downloads as XLSX and PDF; an X-ray finding opens
- * its object; the interface switches to French and back.
+ * its object. The interface is English only: the account menu offers no language.
  */
 import { expect, test } from '@playwright/test';
 import { adminApi, createAudit } from './helpers.ts';
 import { login, world } from './world.ts';
 
-test('audit report, X-ray link and French', async ({ page }) => {
+test('audit report, X-ray link, English only', async ({ page }) => {
 	const w = world();
 	const api = await adminApi();
 	const name = `X-ray control ${w.run}`;
@@ -39,17 +39,10 @@ test('audit report, X-ray link and French', async ({ page }) => {
 		.click();
 	await expect(page).toHaveURL(new RegExp(`/applied-controls/${control.id}$`));
 
-	// French: the whole interface, then back to English for the other flows.
-	const switchTo = async (label: string) => {
-		await page.getByRole('button', { name: /Account menu|Menu du compte/ }).click();
-		await page.getByRole('menuitemradio', { name: label }).click();
-	};
-	try {
-		await switchTo('Français');
-		await expect(page.getByRole('link', { name: 'Contrôles qualité' })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Tableau de bord' })).toBeVisible();
-	} finally {
-		await switchTo('English');
-		await expect(page.getByRole('link', { name: 'Quality checks' })).toBeVisible();
-	}
+	// English only (owner's decision, 2026-12-24): no language choice in the account menu.
+	await page.getByRole('button', { name: /Account menu/ }).click();
+	await expect(page.getByRole('menuitem', { name: 'Log out' })).toBeVisible();
+	await expect(page.getByRole('menuitemradio')).toHaveCount(0);
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('link', { name: 'Quality checks' })).toBeVisible();
 });

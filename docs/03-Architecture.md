@@ -97,7 +97,7 @@ flowchart TB
   NAV[SideBar/navData.ts]
   GEN[ModelTable · DetailView · ModelForm<br/>CreateModal · DeleteConfirmModal]
   SPEC[Specialized pages: first-run, audit detail,<br/>RA panel, assignments, my-assignments,<br/>risk assessment, scenario editor, libraries, analytics]
-  I18N[Paraglide messages/en.json, fr stub]
+  I18N[Paraglide messages/en.json]
   REG --> GEN
   ZOD --> GEN
   GEN --> PROXY

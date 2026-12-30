@@ -3,7 +3,7 @@ import { error, type RequestHandler } from '@sveltejs/kit';
 import { apiUrl } from '#lib/server/backend.ts';
 import { isProxyAllowed, isProxyPathSafe } from '#lib/utils/gates.ts';
 
-const FORWARD_REQUEST = ['content-type', 'accept', 'accept-language', 'content-disposition'];
+const FORWARD_REQUEST = ['content-type', 'accept', 'content-disposition'];
 const DROP_RESPONSE = new Set([
 	'set-cookie',
 	'connection',

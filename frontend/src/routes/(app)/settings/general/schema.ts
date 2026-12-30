@@ -7,7 +7,6 @@ export const generalSchema = z.object({
 		.trim()
 		.min(1, { error: () => m.required() })
 		.max(5, { error: () => m.too_long({ max: 5 }) }),
-	default_language: z.enum(['en', 'fr']),
 	security_objective_scale: z.enum(['0-3', '1-4', '0-4', '1-5', 'FIPS-199'], { error: () => m.required() })
 });
 

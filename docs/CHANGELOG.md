@@ -1,5 +1,74 @@
 # Changelog
 
+## Offensive security test (P5) — 2026-12-29
+
+On the owner's request (2026-12-29): attack the application as an outsider and as an insider, with
+static and dynamic testing, and fix what is found. Branch `p-hardening`. Method, attacks and results:
+[17-Security-Review.md](17-Security-Review.md#offensive-test-p5).
+
+**Fixed**
+- **SR-08 (medium): password spraying.** Sign-in now also limits failures from one address over all
+  accounts (`LOGIN_MAX_FAILURES_PER_CLIENT`, 30), and on one account from all addresses
+  (`LOGIN_MAX_FAILURES_PER_ACCOUNT`, 20), in the same 15 minutes. Unknown emails count the same.
+  Wrong current passwords in `change-password` count against the account.
+- **SR-09: the third-party overview answered visitors** who were not signed in (zeros only). It now
+  requires a sign-in. A new test calls every route as a visitor and fails on any answer that is not a
+  refusal.
+- **SR-10: the API schema** needs a token.
+- **SR-11: CI actions** are pinned to commits, not tags.
+
+**Accepted** (with reasons in the review): the readiness check stays public (SR-12), the user
+directory is visible to signed-in users (SR-13), the account limit can lock an account's password
+sign-in for 15 minutes (SR-14), and administrators see the internal address an SSRF refusal names
+(SR-15).
+
+## English only; encrypted backups — 2026-12-29
+
+On the owner's request (2026-12-29: "remove French and add backup encryption"). Branch `p-hardening`.
+
+**Done**
+- **French removed.** The interface is English only:
+  - one locale, and no `messages/fr.json`;
+  - no language choice in the account menu or in Preferences, and no default language in General
+    settings;
+  - the web app sends the API no language.
+  
+  The API has no `lang` preference and no `default_language` setting (`400` if one is sent), and
+  migrations remove the saved values. Library translations still load and are kept, but the API
+  shows the library's own text.
+- **Encrypted backups.** Encryption is on when `BACKUP_PASSPHRASE` or `BACKUP_PASSPHRASE_FILE` is
+  set:
+  - `make backup` writes `db.dump.enc` and `attachments.tar.gz.enc`, encrypted inside the backend
+    container as they are written: AES-256-GCM in authenticated 64 KiB chunks, with a key derived
+    by scrypt (N = 2¹⁷);
+  - `make restore` decrypts both files in full as a check before it stops anything, so a wrong
+    passphrase or a changed file changes nothing;
+  - without a passphrase, backups are written as before, and the script says they are not encrypted.
+
+**Decided**
+- Encryption runs in the backend container with `cryptography`, which is already a dependency.
+  The host needs no new tool, and the passphrase never appears on a command line.
+- `manifest.json` stays readable: it holds only the version and the migrations, which the restore
+  checks before decrypting.
+- The passphrase is not in `.env.example`. A passphrase kept beside the server would not protect a
+  copy taken from it.
+- SR-07 in the security review is now fixed.
+
+**Checks**
+- backend: 982 passed (20 new tests). No migration changes are pending, the OpenAPI schema is
+  valid, and mypy, ruff and bandit are clean.
+  - Encryption: round trips at every chunk boundary; a wrong or short passphrase; a changed byte
+    anywhere; chunks reordered, added or cut; a plain file; the passphrase required.
+  - English only: no `lang` preference, the migration drops a saved one, no `default_language`
+    setting, and library translations are kept but not shown.
+- frontend: an English-only unit test (one locale, one message file, nothing empty).
+  - E2E flow 16 and UAT-UI-09 check that the account menu offers no language.
+- `make test-backup`: the plain and the encrypted round trips both pass (168 tables, 9 files).
+  - Without the passphrase, or with a wrong one, the restore is refused and the stack keeps working.
+  - A short passphrase is refused.
+- Browser run on a fresh stack: UAT 131 passed and 2 skipped, E2E 39 passed. The account menu,
+  Preferences and General settings were also checked on screen.
+
 ## P1–P3 Gaps, production readiness, security pass — 2026-12-25
 
 Plan: [15-Hardening-Plan](15-Hardening-Plan.md). Branch `p-hardening`. API: [api.md §3r, §3s](api.md).

@@ -3,7 +3,7 @@
 The API serves everything the web app shows. Anything the UI can do can be scripted against it.
 
 - **Base URL:** `https://<host>/api/`. Caddy is the only entry point. The examples use `https://localhost:8443/api/`, the default in `.env.example`.
-- **Schema:** OpenAPI 3 at `GET /api/schema/`. It needs no authentication. Swagger UI at `/api/schema/swagger/` is served only when `DJANGO_DEBUG=True` (FR-PLT-05).
+- **Schema:** OpenAPI 3 at `GET /api/schema/`, with a token (since P5: it is not shown to visitors who are not signed in). In the web app, Help links to it. Swagger UI at `/api/schema/swagger/` is served only when `DJANGO_DEBUG=True` (FR-PLT-05).
 - **Format:** request bodies are JSON (`Content-Type: application/json`), and responses are JSON unless stated otherwise. Every path ends in `/`.
 
 ## 1. Authentication
@@ -35,7 +35,8 @@ POST /api/iam/login/
 ```
 
 - A wrong email, a wrong password, an inactive account and a malformed body all return the same response: `400 {"non_field_errors": ["Invalid credentials."]}`. The response never says which part was wrong (LG-01).
-- After 5 failed attempts from one client address for one email within 15 minutes, the API returns `429 {"detail": "Too many failed attempts. Try again later."}` until the window passes. A successful login clears the count.
+- After 5 failed attempts from one client address for one email within 15 minutes, the API returns `429 {"detail": "Too many failed attempts. Try again later."}` until the window passes. A successful login clears that count.
+- Two more limits in the same window answer the same way (P5): `LOGIN_MAX_FAILURES_PER_CLIENT` (30) failures from one client address over all emails, which stops one password being tried on many accounts, and `LOGIN_MAX_FAILURES_PER_ACCOUNT` (20) failures for one email from all addresses, which stops guesses shared out over many machines. These two are not cleared by a successful login. An email with no account counts the same, so the answer never tells whether an account exists. Wrong current passwords in `change-password` count against the account too.
 
 ### 1.2 Log out
 
@@ -51,14 +52,14 @@ POST /api/iam/login/
   "is_admin": false,
   "roles": ["Analyst"],
   "permissions": {"view_perimeter": ["<folder id>", "…"], "change_perimeter": ["<folder id>"]},
-  "preferences": {"lang": "en", "theme": "system"},
+  "preferences": {"theme": "system"},
   "first_login": false
 }
 ```
 
 `permissions` maps each permission codename to the folders where you hold it. It tells a client what to offer. The server checks every request again on its own.
 
-`PATCH /api/iam/current-user/` with `{"preferences": {"lang": "fr", "theme": "dark"}}` updates your own preferences. The allowed values are `lang` ∈ {en, fr} and `theme` ∈ {light, dark, system}.
+`PATCH /api/iam/current-user/` with `{"preferences": {"theme": "dark"}}` updates your own preferences. `theme` is one of light, dark or system. The interface is English only, so there is no `lang` preference (`400` if one is sent).
 
 ### 1.4 Change password
 
@@ -175,7 +176,7 @@ Writes on a scenario are refused with `403 {"detail": "Risk assessment is locked
 | Resource | Path | Notes |
 |---|---|---|
 | Form schemas | `GET /api/form-schemas/`, `GET`/`PUT /api/form-schemas/<module>/` | One definition per module: built-in fields (label, help, required, hidden, order) and custom fields (text, number, select, multi-select, date, textarea, toggle, url, email, file). `PUT` is for administrators. Custom values are sent and returned in each record's `custom_fields` and checked on every save. A field is archived, never deleted |
-| Preferences | `PATCH /api/iam/current-user/` | `{"preferences": {…}}` with any of `lang`, `theme`, and (release 2) `field_help` and `tour_completed`, both booleans. Keys not sent are kept; an unknown key or value is `400` |
+| Preferences | `PATCH /api/iam/current-user/` | `{"preferences": {…}}` with any of `theme`, and (release 2) `field_help` and `tour_completed`, both booleans. Keys not sent are kept; an unknown key or value is `400` |
 | Patches | `/api/patches/` | `PAT-n`. `severity` uses the vulnerability scale. `status` is pending, approved, scheduled, deployed, failed or not_applicable. Links to assets and vulnerabilities |
 | Threat intelligence | `/api/threat-intel/` | `TI-n`. An indicator `kind` (IP or range, domain, URL, file hash, email, CVE, threat actor, campaign, other) with its value, confidence (low, medium, high) and status (under review, active, expired, false positive) |
 | Vulnerabilities | `/api/vulnerabilities/` | Adds `cvss_score` (0.0–10.0) and `detected_at` |

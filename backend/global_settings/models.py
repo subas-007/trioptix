@@ -11,7 +11,6 @@ from core.base_models import AbstractBaseModel, FolderMixin
 DEFAULT_GLOBAL_SETTINGS: dict[str, Any] = {
     "currency": "€",
     "security_objective_scale": "1-4",
-    "default_language": "en",
 }
 # R1 modules that can be switched off. Disabled modules are hidden in the UI and rejected by the API.
 DEFAULT_FEATURE_FLAGS: dict[str, bool] = {

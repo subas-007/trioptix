@@ -67,7 +67,7 @@
 | UAT-UI-06 | List search, sort, filter, paginate | Analyst | 12 controls | Search "MFA"; sort by ETA; filter status=to_do; change page size | Server-side results correct; URL reflects filters | H | FR-UI-03, FR-PLT-06 |
 | UAT-UI-07 | CSV export of filtered list | Analyst | UI-06 filters | Export CSV | File contains exactly the filtered rows | H | FR-RPT-03 |
 | UAT-UI-08 | Empty / loading / error / validation states | Analyst | — | Filter to no results; throttle network; stop backend briefly; submit form with missing name | Empty state with primary action; skeleton; error with Retry; field error and input kept | H | NFR-UX-01, 03 |
-| UAT-UI-09 | Translated choice labels | Analyst | — | Open status dropdowns; switch language to French stub | Labels come from server choices; FR stub strings appear | L | FR-PLT-08, NFR-I18N-01 |
+| UAT-UI-09 | Translated choice labels | Analyst | — | Open status dropdowns; open the account menu | Labels come from server choices; no language choice (English only, owner's decision 2026-12-24) | L | FR-PLT-08, NFR-I18N-01 |
 
 ## E. Platform services (F-08)
 

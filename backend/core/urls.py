@@ -1,7 +1,6 @@
 from django.conf import settings
 from django.urls import include, path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
-from rest_framework.permissions import AllowAny
 from rest_framework.routers import DefaultRouter
 
 from assistant.views import AssistantChatView, AssistantSettingsView, AssistantStatusView
@@ -263,7 +262,8 @@ urlpatterns = [
     path("integrations/targets/", TargetsView.as_view(), name="integration-targets"),
     path("form-schemas/", FormSchemaListView.as_view(), name="form-schemas"),
     path("form-schemas/<str:module>/", FormSchemaView.as_view(), name="form-schema"),
-    path("schema/", SpectacularAPIView.as_view(permission_classes=[AllowAny]), name="schema"),
+    # P5 (pen test): signed-in only, SPECTACULAR_SETTINGS["SERVE_PERMISSIONS"].
+    path("schema/", SpectacularAPIView.as_view(), name="schema"),
     *choice_patterns,
     path(
         "assets/security_objective_values/",

@@ -10,7 +10,8 @@ export default defineConfig({
 		paraglideVitePlugin({
 			project: './project.inlang',
 			outdir: './src/lib/paraglide',
-			strategy: ['cookie', 'preferredLanguage', 'baseLocale']
+			// English only (owner's decision, 2026-12-24).
+			strategy: ['baseLocale']
 		}),
 		sveltekit({
 			adapter: adapter(),

@@ -17,10 +17,9 @@ interface NotificationStatus {
 }
 
 const THEMES = ['light', 'dark', 'system'];
-const LANGS = ['en', 'fr'];
 
 export const load: PageServerLoad = async (event) => {
-	const { locals, cookies } = event;
+	const { locals } = event;
 	// R2-1: whether email copies of notifications reach this user, and whether the server sends mail.
 	const res = await api(event, '/notifications/status/');
 	const status = res.ok ? await readJson<NotificationStatus>(res) : null;
@@ -28,7 +27,6 @@ export const load: PageServerLoad = async (event) => {
 		title: m.preferences(),
 		crumbs: [{ label: m.settings_title(), href: '/settings' }, { label: m.preferences() }],
 		theme: locals.theme,
-		lang: cookies.get('PARAGLIDE_LOCALE') ?? locals.user!.preferences.lang ?? 'en',
 		emailEnabled: status?.email_enabled ?? true,
 		emailConfigured: status?.email_configured ?? false,
 		// R3-0: the user's choice per event kind, in-app and email separately.
@@ -40,8 +38,7 @@ export const actions: Actions = {
 	default: async (event) => {
 		const data = await event.request.formData();
 		const theme = String(data.get('theme') ?? '');
-		const lang = String(data.get('lang') ?? '');
-		if (!THEMES.includes(theme) || !LANGS.includes(lang)) return fail(400, { error: m.non_field_error() });
+		if (!THEMES.includes(theme)) return fail(400, { error: m.non_field_error() });
 		// An unticked box is not sent: every kind listed on the page is saved, ticked or not.
 		const kinds = data.getAll('kind').map(String);
 		const notification_choices = Object.fromEntries(
@@ -52,7 +49,6 @@ export const actions: Actions = {
 			json: {
 				preferences: {
 					theme,
-					lang,
 					email_notifications: data.get('email_notifications') === 'on',
 					...(kinds.length ? { notification_choices } : {})
 				}
@@ -61,12 +57,6 @@ export const actions: Actions = {
 		if (!res.ok) return fail(400, { error: m.non_field_error() });
 		const year = 60 * 60 * 24 * 365;
 		event.cookies.set(THEME_COOKIE, theme, { path: '/', httpOnly: false, sameSite: 'lax', maxAge: year });
-		event.cookies.set('PARAGLIDE_LOCALE', lang, {
-			path: '/',
-			httpOnly: false,
-			sameSite: 'lax',
-			maxAge: year
-		});
 		return { saved: true };
 	}
 };

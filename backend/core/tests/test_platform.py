@@ -301,3 +301,17 @@ def test_schema_needs_no_database(tmp_path, django_assert_num_queries):
     """CI builds the schema on an empty database: no view may query while being described."""
     with django_assert_num_queries(0):
         call_command("spectacular", "--validate", "--fail-on-warn", "--file", str(tmp_path / "openapi.yaml"))
+
+
+@pytest.mark.django_db
+def test_no_default_language_setting(admin_client):
+    """English only (owner, 2026-12-24): the setting is gone, and a stored one is not shown."""
+    from global_settings.models import GlobalSettings
+
+    assert "default_language" not in admin_client.get("/api/settings/global/").json()["value"]
+    bad = admin_client.patch("/api/settings/global/", {"value": {"default_language": "fr"}}, format="json")
+    assert bad.status_code == 400
+    row = GlobalSettings.objects.get()
+    row.value = {**row.value, "default_language": "fr"}
+    row.save(update_fields=["value"])
+    assert "default_language" not in admin_client.get("/api/settings/global/").json()["value"]

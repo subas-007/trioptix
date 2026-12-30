@@ -181,7 +181,7 @@ class UserManager(BaseUserManager["User"]):
 
 
 def default_preferences() -> dict[str, str]:
-    return {"lang": "en", "theme": "system"}
+    return {"theme": "system"}
 
 
 class User(AbstractBaseUser, AbstractBaseModel, FolderMixin):
