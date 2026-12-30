@@ -48,9 +48,9 @@ def _code(secret_b32: str, at: float | None = None) -> str:
 def _enrol_totp(client: APIClient) -> tuple[str, list[str]]:
     started = client.post("/api/iam/two-factor/totp/")
     assert started.status_code == 200, started.content
-    assert started.data["qr_svg"].startswith("<svg") and started.data["otpauth_uri"].startswith(
-        "otpauth://totp/"
-    )
+    # The page shows it as an image, so it needs the SVG namespace (no namespace: a broken image).
+    assert started.data["qr_svg"].startswith('<svg xmlns="http://www.w3.org/2000/svg"')
+    assert started.data["otpauth_uri"].startswith("otpauth://totp/")
     secret = started.data["secret"]
     confirmed = client.post("/api/iam/two-factor/totp/confirm/", {"code": _code(secret)}, format="json")
     assert confirmed.status_code == 200, confirmed.content

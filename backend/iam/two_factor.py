@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import io
 import json
 import secrets
 import time
@@ -152,7 +153,15 @@ def start_totp(user: User, *, reuse: bool = False) -> dict[str, str]:
         f"otpauth://totp/{quote(issuer)}:{quote(user.email)}"
         f"?secret={text}&issuer={quote(issuer)}&algorithm=SHA1&digits={DIGITS}&period={STEP_SECONDS}"
     )
-    return {"secret": text, "otpauth_uri": uri, "qr_svg": segno.make(uri, error="m").svg_inline(scale=4)}
+    return {"secret": text, "otpauth_uri": uri, "qr_svg": _qr_svg(uri)}
+
+
+def _qr_svg(uri: str) -> str:
+    """A standalone SVG: the page shows it as an image, which a browser draws only with the SVG
+    namespace (svg_inline leaves it out, for SVG pasted into HTML)."""
+    out = io.BytesIO()
+    segno.make(uri, error="m").save(out, kind="svg", scale=4, xmldecl=False, nl=False)
+    return out.getvalue().decode()
 
 
 def _secret(device: TotpDevice) -> bytes | None:
