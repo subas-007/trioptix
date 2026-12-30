@@ -4,6 +4,10 @@ This guide walks you through Trioptix screen by screen, from the first sign-in t
 audit, accepting a risk or collecting answers from a vendor. Every step names the exact button
 or field you will see, and every screenshot was taken from a running Trioptix.
 
+**Download a copy.** The whole guide is also one PDF, to read offline or print:
+[trioptix-user-guide.pdf](../../frontend/static/docs/trioptix-user-guide.pdf). Inside Trioptix, open
+*Help & docs* and click **Download the user guide (PDF)**.
+
 > **About the screenshots.** They come from a test installation filled with made-up data:
 > the company "Head Office", the administrator "Alex Morgan", the demo users (Ada Admin,
 > Max Manager, Ana Analyst, Theo Auditee, Rita Reader) and the vendors Contoso Cloud,

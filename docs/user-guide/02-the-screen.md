@@ -240,6 +240,8 @@ The first time you sign in, a short tour points at the main parts of the screen.
 At the bottom of the menu. It shows:
 
 - **Product tour** with **Restart product tour**;
+- **User guide** with **Download the user guide (PDF)**: this whole guide as one file, to read
+  offline or print;
 - **API** — a link to the interactive API reference, for people who connect other tools;
 - the **Version** and **Commit** you run — quote them when you report a problem.
 

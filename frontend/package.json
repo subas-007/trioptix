@@ -18,7 +18,8 @@
 		"format": "prettier --write .",
 		"test:unit": "vitest",
 		"test:e2e": "playwright test",
-		"i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide"
+		"i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide",
+		"guide:pdf": "node scripts/user-guide-pdf.mjs"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "~4.14.1",
@@ -35,6 +36,7 @@
 		"eslint-plugin-svelte": "~3.24.1",
 		"globals": "^17.15.0",
 		"jsdom": "^31.3.0",
+		"marked": "~18.4.5",
 		"prettier": "~3.10.3",
 		"prettier-plugin-svelte": "~4.2.0",
 		"svelte": "~5.63.0",
