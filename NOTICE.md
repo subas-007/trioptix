@@ -102,6 +102,9 @@ compose profile `kafka` runs the apache/kafka image (Apache-2.0) for checks by h
 Used only in CI to scan the code and the images, not distributed: pip-audit, bandit and Trivy
 (Apache-2.0), gitleaks (MIT).
 
+Used only to build the user guide PDF (`frontend/scripts/user-guide-pdf.mjs`), not distributed:
+marked (MIT), with the Playwright Chromium already used by the end-to-end tests (Apache-2.0).
+
 Used only to build the bundled libraries, not distributed: pdfplumber and pdfminer.six (MIT), pypdf
 (BSD-3-Clause), Beautiful Soup (MIT).
 

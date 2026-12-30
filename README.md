@@ -87,6 +87,9 @@ app, and invitation and upload links are shown once on screen. To read mail loca
 `EMAIL_HOST=mailpit` and start with `docker compose --profile dev up -d`: mail then shows at
 <http://localhost:8025>.
 
+**Using it.** The [user reference guide](docs/user-guide/README.md) walks through every page,
+step by step, with screenshots.
+
 ## Commands
 
 | Command | What it does |

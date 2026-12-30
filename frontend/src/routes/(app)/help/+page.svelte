@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Compass from '@lucide/svelte/icons/compass';
+	import Download from '@lucide/svelte/icons/download';
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { CurrentUser } from '#lib/types.ts';
@@ -17,6 +18,15 @@
 			<Compass aria-hidden="true" class="size-4" />
 			{m.tour_restart()}
 		</button>
+	</section>
+
+	<section class="card p-6" aria-labelledby="help-guide-heading">
+		<h2 id="help-guide-heading" class="text-base font-semibold text-text">{m.help_guide_title()}</h2>
+		<p class="mt-1 text-sm text-text-muted">{m.help_guide_body()}</p>
+		<a class="btn-secondary mt-4" href="/docs/trioptix-user-guide.pdf" download>
+			<Download aria-hidden="true" class="size-4" />
+			{m.help_guide_download()}
+		</a>
 	</section>
 
 	<section class="card p-6">

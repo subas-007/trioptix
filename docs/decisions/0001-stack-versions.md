@@ -73,6 +73,7 @@ Use the majors below. Lockfiles (`uv.lock`, `pnpm-lock.yaml`) pin exact patches 
 | sanitize-html | 2 | 2.19.0 | Needs Node ≥ 22.12. |
 | vitest / @testing-library/svelte | 5 / 5 | 5.1.2 / 5.4.2 | Vitest 5 accepts vite 8. |
 | @playwright/test / @axe-core/playwright | 1 / 4 | 1.66.1 / 4.14.1 | |
+| marked | 18 | 18.4.5 | Build time only: turns the user guide into a PDF (`pnpm run guide:pdf`). MIT. |
 | eslint / typescript-eslint / eslint-plugin-svelte | **10** / 8 / 3 | 10.17.0 / 8.76.0 / 3.24.1 | All accept ESLint 10. |
 | prettier / prettier-plugin-svelte / svelte-check | 3 / 4 / 4 | 3.10.3 / 4.2.0 / 4.8.1 | svelte-check accepts TS 6. |
 
