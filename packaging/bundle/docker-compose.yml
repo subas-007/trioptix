@@ -32,7 +32,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-grc}
       POSTGRES_USER: ${POSTGRES_USER:-grc}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./install.sh first: it writes .env}
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?run ./install.sh first, it writes .env}"
     volumes: [pgdata:/var/lib/postgresql]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
