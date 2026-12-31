@@ -53,6 +53,18 @@ See [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 The engineering documents are in [`docs/`](docs/00-INDEX.md) and the API reference in
 [`docs/api.md`](docs/api.md).
 
+## Install from the package
+
+To install Trioptix on a server or a computer without building it, download the installation
+package (`trioptix-<version>.tar.gz` for Linux and macOS, `.zip` for Windows), unpack it and run
+`./install.sh` (Windows: `install.ps1`). It needs only Docker. The installer asks how people will
+reach Trioptix: this computer only, the office network, a public host name with a free
+certificate, your own certificate, or behind a load balancer. Then it writes the settings with new
+secrets, starts Trioptix and creates the first administrator. A `trioptix` command starts, stops,
+backs up, restores and upgrades it. The package carries its own guide,
+[`INSTALL.md`](packaging/bundle/INSTALL.md). To build the package: `sh packaging/build-bundle.sh`
+([packaging/README.md](packaging/README.md)).
+
 ## Run it (a few minutes)
 
 To run it you need only Docker with Compose v2 and `make`. For development you also need Python 3.14
@@ -121,6 +133,7 @@ backend/    Django 6 + DRF API: iam (users, domains, roles), library, core (audi
             (form schemas), global_settings; a Huey worker runs the background jobs
 frontend/   SvelteKit web app; the browser talks only to it, and it proxies the API (/fe-api);
             its text is in messages/en.json
+packaging/  the installation package: installer, management command, build script
 tools/      mcp-server (a separate program that exposes the API to AI tools over MCP), and
             libraries (builds the bundled framework libraries from the publishers' files)
 docs/       specification pack, ADRs, API reference, changelog

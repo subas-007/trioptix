@@ -46,7 +46,7 @@ switch ($Command) {
     'logs' { Assert-Installed; & docker compose logs -f --tail=100 @Rest }
     'check' {
         Assert-Installed
-        $out = & docker compose exec -T backend python manage.py check --deploy 2>&1 | Out-String
+        $out = & docker compose exec -T backend python manage.py check --deploy 2>&1 | ForEach-Object { "$_" } | Out-String
         $found = $out -split "`n" | Where-Object { $_ -match 'W\d{3}|HINT|no issues' }
         if ($found) { $found } else { Write-Note 'No findings.' }
     }
@@ -97,5 +97,5 @@ switch ($Command) {
             Write-Note 'Containers removed. The data is kept: .\trioptix.ps1 start brings it back.'
         }
     }
-    default { Get-Help $PSCommandPath -Full | Out-String | Write-Host }
+    default { Get-Help $PSCommandPath -Full | Out-String | Write-Host; exit 0 }
 }

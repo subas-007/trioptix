@@ -1,5 +1,31 @@
 # Changelog
 
+## Installation package — 2026-12-31
+
+On the owner's request (2026-12-31: "make a complete package of this application where users can
+install and use it as per their requirements"). Branch `release-bundle`.
+
+**Added**
+- **An installation package** (`packaging/`): `trioptix-<version>.tar.gz` and `.zip`, with the app
+  images built in, so installing needs only Docker. An `-offline` variant also carries PostgreSQL and
+  Caddy, for servers without internet access.
+- **An installer** for Linux and macOS (`install.sh`) and Windows (`install.ps1`). It asks how people
+  reach Trioptix: this computer only, the office network, a public host name with a Let's Encrypt
+  certificate, your own certificate, or behind a load balancer. It also asks about demo data and
+  mail. Then it writes `.env` with new random secrets (an `INTEGRATIONS_KEY` among them), starts the
+  stack and creates the first administrator without writing the password to `.env`. All of it also
+  works without questions, from options, for automated installs.
+- **A management command** (`trioptix`, `trioptix.ps1`): start, stop, status, logs, the production
+  check, backup and restore (encrypted with a passphrase), upgrade (backs up first), a new password
+  for a locked-out account, and uninstall.
+- **`INSTALL.md`**, the administrator's guide in the package: requirements, choosing a mode, first
+  sign-in, backups, upgrades, settings, troubleshooting (trusting the local certificate among them).
+
+**Fixed**
+- **A server set up with only its public name in `ALLOWED_HOSTS` never became healthy:** the API's
+  own health check calls it as `127.0.0.1`. `docs/16-Operations.md` said to list only the public
+  name and `backend`; it now keeps `localhost` and `127.0.0.1` too, and so do the installers.
+
 ## Offensive security test (P5) — 2026-12-29
 
 On the owner's request (2026-12-29): attack the application as an outsider and as an insider, with

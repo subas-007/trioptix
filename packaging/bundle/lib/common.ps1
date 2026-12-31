@@ -1,7 +1,9 @@
 # Shared by install.ps1 and trioptix.ps1 (Windows PowerShell 5.1 or PowerShell 7).
 # Dot-sourced from the package's root folder.
 
-$ErrorActionPreference = 'Stop'
+# Continue: Windows PowerShell 5.1 turns a program's stderr into errors, which Stop would make fatal.
+# Every docker call checks $LASTEXITCODE instead.
+$ErrorActionPreference = 'Continue'
 $script:Version = if (Test-Path VERSION) { (Get-Content VERSION -Raw).Trim() } else { 'unknown' }
 $script:Utf8 = New-Object System.Text.UTF8Encoding($false)
 
@@ -105,7 +107,7 @@ function Test-UsersExist {
 function New-FirstAdmin([string]$Email, [string]$Password) {
     $env:ADMIN_EMAIL = $Email; $env:ADMIN_PASSWORD = $Password
     try {
-        & docker compose exec -T -e ADMIN_EMAIL -e ADMIN_PASSWORD backend python manage.py bootstrap_admin
+        & docker compose exec -T -e ADMIN_EMAIL -e ADMIN_PASSWORD backend python manage.py bootstrap_admin | Out-Host
         $LASTEXITCODE -eq 0
     } finally {
         Remove-Item Env:ADMIN_EMAIL, Env:ADMIN_PASSWORD -ErrorAction SilentlyContinue
