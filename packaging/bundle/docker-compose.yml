@@ -1,0 +1,105 @@
+# Trioptix @VERSION@: the installed stack. Made by packaging/build-bundle.sh from the repository's
+# docker-compose.yml: the same services and hardening, but it runs the images that come with this
+# package instead of building them. Settings live in .env (./install.sh writes it).
+#
+# Only Caddy publishes a port. TRIOPTIX_BIND and TRIOPTIX_PORT choose where (default: this
+# computer only, https://localhost:8443). docker-compose.public.yml adds ports 80 and 443 for a
+# public host name; .env names it in COMPOSE_FILE when that mode is chosen.
+name: trioptix
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: [/tmp]
+  restart: unless-stopped
+
+x-app: &app
+  <<: *hardened
+  image: trioptix-backend:@VERSION@
+  pull_policy: never
+  env_file: .env
+  environment:
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    E2E_CLOCK_ENABLED: "False"
+  volumes: [attachments:/app/db/attachments, jobs:/app/db/jobs]
+  networks: [internal]
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-grc}
+      POSTGRES_USER: ${POSTGRES_USER:-grc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./install.sh first: it writes .env}
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    networks: [internal]
+
+  backend:
+    <<: *app
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Background jobs: email, webhooks and the daily tasks.
+  huey:
+    <<: *app
+    command: ["python", "manage.py", "run_huey"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys, time; t = float(open('/app/db/jobs/worker.heartbeat').read()); sys.exit(0 if time.time() - t < 180 else 1)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    depends_on:
+      backend: { condition: service_healthy }
+
+  frontend:
+    <<: *hardened
+    image: trioptix-frontend:@VERSION@
+    pull_policy: never
+    env_file: .env
+    environment:
+      PUBLIC_BACKEND_API_URL: http://backend:8000/api
+      PORT: "3000"
+      ADDRESS_HEADER: X-Forwarded-For
+      XFF_DEPTH: "1"
+      ORIGIN: ${APP_URL:-https://localhost:8443}
+      BODY_SIZE_LIMIT: 30M
+    depends_on:
+      backend: { condition: service_healthy }
+    networks: [internal]
+
+  caddy:
+    image: caddy:2.11
+    <<: *hardened
+    cap_add: [NET_BIND_SERVICE]
+    ports: ["${TRIOPTIX_BIND:-127.0.0.1}:${TRIOPTIX_PORT:-8443}:8443"]
+    environment:
+      CADDY_SITE: ${CADDY_SITE:-localhost:8443}
+      CADDY_TLS: ${CADDY_TLS:-internal}
+      CADDY_TLS_CERT: ${CADDY_TLS_CERT:-/certs/cert.pem}
+      CADDY_TLS_KEY: ${CADDY_TLS_KEY:-/certs/key.pem}
+      CADDY_TRUSTED_PROXIES: ${CADDY_TRUSTED_PROXIES:-127.0.0.1/32}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [backend, frontend]
+    networks: [internal]
+
+volumes:
+  pgdata:
+  attachments:
+  jobs:
+  caddy_data:
+  caddy_config:
+
+networks:
+  internal:

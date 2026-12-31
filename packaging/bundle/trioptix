@@ -1,0 +1,99 @@
+#!/bin/sh
+# Manage an installed Trioptix. Run it from anywhere: it works on the folder it is in.
+#
+#   ./trioptix start | stop | restart | status | url | version
+#   ./trioptix logs [SERVICE]          follow the logs (backend, frontend, huey, caddy, postgres)
+#   ./trioptix check                   the production check: settings wrong for a server
+#   ./trioptix backup [DIR]            database + evidence files, in backups/<UTC time> by default
+#                                      (encrypted with BACKUP_PASSPHRASE or BACKUP_PASSPHRASE_FILE)
+#   ./trioptix restore DIR [--yes]     REPLACES all data with the backup in DIR
+#   ./trioptix upgrade                 after unpacking a newer package over this folder: backup,
+#                                      load the new images, add new settings, restart
+#   ./trioptix demo                    load the synthetic demo data (needs DEMO_DATA_ENABLED=True)
+#   ./trioptix admin EMAIL             create the first administrator (only while there is no user)
+#   ./trioptix password EMAIL          set a new password for an account (a locked-out administrator)
+#   ./trioptix uninstall [--delete-data]   stop and remove the containers; with --delete-data, also
+#                                      every record, evidence file and certificate (asks first)
+set -eu
+cd "$(dirname "$0")"
+. ./lib/common.sh
+
+[ $# -gt 0 ] || { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
+cmd=$1
+shift
+installed() { [ -f .env ] || die "Trioptix is not installed in $(pwd) yet: run ./install.sh"; }
+
+case $cmd in
+  start)
+    installed; need_docker; stack_up; say "Trioptix is running: $(app_url)" ;;
+  stop)
+    installed; $COMPOSE stop ;;
+  restart)
+    installed; $COMPOSE up -d --wait --wait-timeout 300 --force-recreate && say "Restarted: $(app_url)" ;;
+  status)
+    installed; $COMPOSE ps
+    say ""
+    if $COMPOSE exec -T backend python -c "import urllib.request,sys; r=urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready/'); print(r.read().decode())" 2>/dev/null; then
+      say "Ready: $(app_url)"
+    else
+      warn "Not ready: see ./trioptix logs backend"
+    fi ;;
+  url)
+    installed; app_url ;;
+  version)
+    say "Trioptix $VERSION" ;;
+  logs)
+    installed; $COMPOSE logs -f --tail=100 "$@" ;;
+  check)
+    installed
+    $COMPOSE exec -T backend python manage.py check --deploy 2>&1 | grep -E "W[0-9]{3}|HINT|no issues" || say "No findings." ;;
+  backup)
+    installed; sh scripts/backup.sh "$@" ;;
+  restore)
+    installed; [ $# -ge 1 ] || die "usage: ./trioptix restore backups/<dir> [--yes]"
+    sh scripts/restore.sh "$@" ;;
+  upgrade)
+    installed; need_docker
+    running=$($COMPOSE ps -q backend 2>/dev/null || true)
+    if [ -n "$running" ]; then
+      say "Backing up before the upgrade..."
+      sh scripts/backup.sh "backups/before-$VERSION-$(date -u +%Y%m%dT%H%M%SZ)"
+    else
+      warn "Trioptix is not running, so no backup was made before the upgrade."
+    fi
+    load_images
+    env_merge
+    stack_up
+    say "Trioptix is now $VERSION: $(app_url)"
+    say "Old images can be removed with: docker image prune" ;;
+  demo)
+    installed
+    [ "$(env_get DEMO_DATA_ENABLED)" = True ] || die "Set DEMO_DATA_ENABLED=True in .env and run ./trioptix restart first."
+    $COMPOSE exec -T backend python manage.py seed_demo
+    say "Demo users: admin@, manager@, analyst@, auditee@, reader@demo.local; password: $(env_get DEMO_PASSWORD)" ;;
+  admin)
+    installed; [ $# -ge 1 ] || die "usage: ./trioptix admin EMAIL"
+    [ "$(users_exist)" != True ] || die "Users exist already: an administrator adds people under Administration > Users."
+    printf 'Password (at least 12 characters): '
+    stty -echo 2>/dev/null || true; read -r pw || pw=""; stty echo 2>/dev/null || true; printf '\n'
+    create_admin "$1" "$pw" ;;
+  password)
+    installed; [ $# -ge 1 ] || die "usage: ./trioptix password EMAIL"
+    $COMPOSE exec backend python manage.py changepassword "$1" ;;
+  uninstall)
+    installed
+    if [ "${1:-}" = --delete-data ]; then
+      say "This deletes every record, evidence file and certificate of this Trioptix. It cannot be undone."
+      say "Make a backup first if you may need them: ./trioptix backup"
+      printf 'Type delete to go on: '
+      read -r ans || ans=""
+      [ "$ans" = delete ] || die "Nothing was deleted."
+      $COMPOSE down -v
+      say "Removed, with all data. The images remain: docker image rm trioptix-backend:$VERSION trioptix-frontend:$VERSION"
+    else
+      $COMPOSE down
+      say "Containers removed. The data is kept: ./trioptix start brings it back."
+    fi ;;
+  *)
+    die "Unknown command $cmd (run ./trioptix without arguments for the list)" ;;
+esac
