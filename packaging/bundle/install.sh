@@ -186,7 +186,7 @@ env_set ORIGIN "$URL"
 if [ "$MODE" = local ]; then
   env_set ALLOWED_HOSTS "localhost,127.0.0.1,backend"
 else
-  env_set ALLOWED_HOSTS "${HOST%%:*},backend"
+  env_set ALLOWED_HOSTS "${HOST%%:*},localhost,127.0.0.1,backend"
 fi
 env_set CADDY_TRUSTED_PROXIES "${PROXIES:-127.0.0.1/32}"
 case $MODE in

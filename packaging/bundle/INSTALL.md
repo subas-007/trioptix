@@ -207,7 +207,8 @@ they run in); schedule them with Task Scheduler.
    `.\trioptix.ps1 upgrade`.
 
 `upgrade` makes a backup first (in `backups/before-<version>-...`), loads the new images, adds any
-new settings to `.env` with their defaults, and restarts. The database is updated as Trioptix
+new settings to `.env` with their defaults, and restarts. To encrypt that backup, run it as
+`BACKUP_PASSPHRASE_FILE=/root/trioptix-backup.pass ./trioptix upgrade`. The database is updated as Trioptix
 starts. To go back, unpack the previous package again and restore the backup it made:
 database updates are not undone in place.
 

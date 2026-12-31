@@ -145,7 +145,7 @@ Set-EnvValue CADDY_TLS $Tls
 Set-EnvValue APP_URL $Url
 Set-EnvValue ORIGIN $Url
 if ($Mode -eq 'local') { Set-EnvValue ALLOWED_HOSTS 'localhost,127.0.0.1,backend' }
-else { Set-EnvValue ALLOWED_HOSTS ("$(($HostName -split ':')[0]),backend") }
+else { Set-EnvValue ALLOWED_HOSTS ("$(($HostName -split ':')[0]),localhost,127.0.0.1,backend") }
 Set-EnvValue CADDY_TRUSTED_PROXIES $(if ($Proxies) { $Proxies } else { '127.0.0.1/32' })
 if ($Mode -in 'public', 'own-cert') { Set-EnvValue COMPOSE_FILE 'docker-compose.yml:docker-compose.public.yml' }
 else { Set-EnvValue COMPOSE_FILE 'docker-compose.yml' }
