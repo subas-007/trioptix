@@ -194,7 +194,7 @@
 | UAT-RPT-03 | Drill-down consistency | Analyst | seeded | Click Overdue controls card (3) | Opens `/applied-controls?overdue=true` with 3 rows | H | FR-RPT-02 |
 | UAT-RPT-04 | Domain filter | Analyst | seeded | Switch domain to Corp IT | All cards recompute to that domain | H | FR-RPT-01 |
 | UAT-RPT-05 | Live update | Analyst | seeded | Mark an overdue control Active; reload dashboard | Overdue count decreases by 1 | H | §1.2 honest state |
-| UAT-RPT-06 | High risks list | Manager | seeded | High risks card | 3 scenarios (2 High + 1 Critical), Critical first | M | LG-21 |
+| UAT-RPT-06 | High risks list | Manager | seeded | "Risks above tolerance" card (named "High risks" until 2027-01-02) | 3 scenarios (2 High + 1 Critical), Critical first | M | LG-21 |
 
 ## N. Onboarding & demo (F-22)
 

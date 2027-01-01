@@ -1,5 +1,33 @@
 # Changelog
 
+## Dashboard design fixes — 2027-01-02
+
+From a design critique of the dashboard (Impeccable skill, 26 of 40); the owner chose its seven
+"fix first" problems. The product description and design system it measures against are in
+`PRODUCT.md` and `DESIGN.md`.
+
+**Changed**
+- **One reading order:** what needs attention, then requirement results and audits, then risks and
+  controls; the executive overview's charts moved to the bottom.
+- **"High risks" is now "Risks above tolerance"** (tile, card, list filter and risk trend), in a
+  status colour instead of the "high" severity colour: it counts risks above their tolerance, and
+  one of them may be Critical.
+- **Requirement results use the status colours** of the result badges (compliant green, partly
+  amber, non-compliant red) instead of the risk severity colours.
+- **The dashboard follows the person:** an auditee who opens it goes to their assignments; tiles
+  and sections show only what the user may view; "My open assignments" comes first while there
+  are any.
+
+**Added**
+- **Heatmap cells open their scenarios:** `/risk-scenarios?cell=<matrix>:<probability>:<impact>`,
+  shown as a "Heatmap cell" chip; the API filter `cell` on risk scenarios.
+- **Phones:** the heatmap becomes the list of its cells with scenarios, most severe first, and
+  recent audits are stacked rows, so nothing is cut off.
+
+**Removed**
+- The "Overdue controls" card at the bottom, a copy of its tile (the tile opens the same list).
+  The "Risks above tolerance" card stays: UAT-RPT-06 checks it.
+
 ## Installation package — 2026-12-31
 
 On the owner's request (2026-12-31: "make a complete package of this application where users can

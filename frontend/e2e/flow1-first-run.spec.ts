@@ -28,7 +28,7 @@ test('an administrator loads the demo data and sees it on the dashboard', async 
 	await expect(page.getByRole('link', { name: /Ransomware encrypts the database/ })).toBeVisible();
 	// Every count with a list behind it opens that list, filtered.
 	await page
-		.getByRole('link', { name: /^High risks/ })
+		.getByRole('link', { name: /^Risks above tolerance/ })
 		.first()
 		.click();
 	await expect(page).toHaveURL(/\/risk-scenarios\?high=true/);

@@ -252,6 +252,19 @@ def test_scenarios_filter_by_control_in_either_list(admin_client, assessment, co
     assert sorted(r["name"] for r in rows) == ["Account takeover", "Phishing", "Stolen laptop"]
 
 
+def test_scenarios_filter_by_heatmap_cell(admin_client, assessment, matrix):
+    """The dashboard's heatmap opens one cell: its matrix, current probability and impact."""
+    _scenario(admin_client, assessment, name="Ransomware", current_proba=4, current_impact=4)
+    _scenario(admin_client, assessment, name="Phishing", current_proba=4, current_impact=3)
+    _scenario(admin_client, assessment, name="Unrated")
+    names = lambda cell: sorted(r["name"] for r in admin_client.get(RS_URL, {"cell": cell}).json()["results"])  # noqa: E731
+    assert names(f"{matrix.pk}:4:4") == ["Ransomware"]
+    assert names(f"{matrix.pk}:0:0") == []
+    # Another matrix's cell, or a malformed value, matches nothing rather than everything.
+    assert names("00000000-0000-0000-0000-000000000000:4:4") == []
+    assert names("not-a-matrix:4:4") == [] and names(f"{matrix.pk}:x:4") == []
+
+
 def test_scenario_cannot_move_assessment(admin_client, assessment, perimeter, matrix):
     other = RiskAssessment.objects.create(
         name="Other", perimeter=perimeter, folder=perimeter.folder, risk_matrix=matrix, ref_id="RA-9"

@@ -7,11 +7,13 @@
 		score: number | null;
 	}
 
-	/** Solid fills for the distribution bar; each segment is named again, with its count, in the legend. */
+	/** Solid fills for the distribution bar, in the status colours a result's badge uses (a result is a
+	 * state, not a risk level: DESIGN.md "Status Is Not Risk"); each segment is named again, with its
+	 * count, in the legend. */
 	const FILL: Record<string, string> = {
-		compliant: 'bg-low-fg',
-		partially_compliant: 'bg-medium-fg',
-		non_compliant: 'bg-critical-fg',
+		compliant: 'bg-success-fg',
+		partially_compliant: 'bg-warning-fg',
+		non_compliant: 'bg-danger-fg',
 		not_applicable: 'bg-text-muted',
 		not_assessed: 'bg-border-input'
 	};
