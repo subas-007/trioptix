@@ -4,6 +4,7 @@
  */
 import { m } from '#lib/paraglide/messages.js';
 import type { Choice } from '#lib/types.ts';
+import { asLabel } from './case.ts';
 
 export type FieldKind =
 	| 'text'
@@ -361,7 +362,7 @@ function studyPart(spec: {
 		detail: [
 			{ field: 'ref_id', label: () => m.f_ref_id() },
 			{ field: 'name', label: name },
-			{ field: 'study', label: () => m.model_ebiosstudy(), kind: 'fk' },
+			{ field: 'study', label: () => asLabel(m.model_ebiosstudy()), kind: 'fk' },
 			...spec.columns,
 			{ field: 'is_selected', label: () => m.eb_selected(), kind: 'bool' },
 			{ field: 'description', label: () => m.f_description() },
@@ -374,7 +375,7 @@ function studyPart(spec: {
 			{ name: 'ref_id', label: () => m.f_ref_id(), kind: 'text', maxLength: 100 },
 			{
 				name: 'study',
-				label: () => m.model_ebiosstudy(),
+				label: () => asLabel(m.model_ebiosstudy()),
 				kind: 'fk',
 				target: 'ebios-studies',
 				required: true,
@@ -390,7 +391,9 @@ function studyPart(spec: {
 			},
 			{ name: 'justification', label: () => m.f_justification(), kind: 'textarea' }
 		],
-		filters: [{ field: 'study', label: () => m.model_ebiosstudy(), kind: 'fk', target: 'ebios-studies' }],
+		filters: [
+			{ field: 'study', label: () => asLabel(m.model_ebiosstudy()), kind: 'fk', target: 'ebios-studies' }
+		],
 		search: true,
 		defaultOrdering: 'ref_id',
 		studyPart: true
@@ -816,12 +819,12 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			{ field: 'name', label: () => m.f_name() },
 			{ field: 'description', label: () => m.f_description() },
 			{ field: 'builtin', label: () => m.f_builtin(), kind: 'bool' },
-			{ field: 'permissions', label: () => m.f_permissions(), kind: 'codenames' }
+			{ field: 'permission_codenames', label: () => m.f_permissions(), kind: 'codenames' }
 		],
 		fields: [
 			{ name: 'name', label: () => m.f_name(), kind: 'text', required: true, maxLength: 200 },
 			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
-			{ name: 'permissions', label: () => m.f_permissions(), kind: 'codenames' }
+			{ name: 'permission_codenames', label: () => m.f_permissions(), kind: 'codenames' }
 		],
 		filters: [],
 		search: true,
@@ -1098,7 +1101,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			},
 			{ field: 'perimeter', label: () => m.f_perimeter(), kind: 'fk' },
 			{ field: 'framework', label: () => m.f_framework(), kind: 'fk' },
-			{ field: 'campaign', label: () => m.model_campaign(), kind: 'fk' },
+			{ field: 'campaign', label: () => asLabel(m.model_campaign()), kind: 'fk' },
 			{ field: 'version', label: () => m.f_version() },
 			{ field: 'due_date', label: () => m.f_due_date(), kind: 'day' },
 			{ field: 'eta', label: () => m.f_eta(), kind: 'day' },
@@ -1957,7 +1960,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		columns: [
 			refId,
 			nameCol,
-			{ field: 'vendor', label: () => m.model_vendor(), kind: 'fk' },
+			{ field: 'vendor', label: () => asLabel(m.model_vendor()), kind: 'fk' },
 			{
 				field: 'status',
 				label: () => m.f_status(),
@@ -1977,7 +1980,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		detail: [
 			{ field: 'ref_id', label: () => m.f_ref_id() },
 			{ field: 'name', label: () => m.f_name() },
-			{ field: 'vendor', label: () => m.model_vendor(), kind: 'fk' },
+			{ field: 'vendor', label: () => asLabel(m.model_vendor()), kind: 'fk' },
 			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
 			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'vendor-reviews/status' },
 			{
@@ -2010,7 +2013,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			},
 			{
 				name: 'vendor',
-				label: () => m.model_vendor(),
+				label: () => asLabel(m.model_vendor()),
 				kind: 'fk',
 				target: 'vendors',
 				required: true,
@@ -2044,7 +2047,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		],
 		filters: [
 			domainFilter,
-			{ field: 'vendor', label: () => m.model_vendor(), kind: 'fk', target: 'vendors' },
+			{ field: 'vendor', label: () => asLabel(m.model_vendor()), kind: 'fk', target: 'vendors' },
 			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'vendor-reviews/status' }
 		],
 		search: true,
@@ -2082,7 +2085,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		columns: [
 			refId,
 			nameCol,
-			{ field: 'vendor', label: () => m.model_vendor(), kind: 'fk' },
+			{ field: 'vendor', label: () => asLabel(m.model_vendor()), kind: 'fk' },
 			{
 				field: 'severity',
 				label: () => m.f_severity(),
@@ -2110,8 +2113,8 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			{ field: 'ref_id', label: () => m.f_ref_id() },
 			{ field: 'name', label: () => m.f_name() },
 			{ field: 'description', label: () => m.f_description() },
-			{ field: 'vendor', label: () => m.model_vendor(), kind: 'fk' },
-			{ field: 'review', label: () => m.model_vendorreview(), kind: 'fk' },
+			{ field: 'vendor', label: () => asLabel(m.model_vendor()), kind: 'fk' },
+			{ field: 'review', label: () => asLabel(m.model_vendorreview()), kind: 'fk' },
 			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
 			{ field: 'severity', label: () => m.f_severity(), kind: 'choice', choices: 'vendor-findings/severity' },
 			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'vendor-findings/status' },
@@ -2132,7 +2135,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
 			{
 				name: 'vendor',
-				label: () => m.model_vendor(),
+				label: () => asLabel(m.model_vendor()),
 				kind: 'fk',
 				target: 'vendors',
 				required: true,
@@ -2140,7 +2143,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			},
 			{
 				name: 'review',
-				label: () => m.model_vendorreview(),
+				label: () => asLabel(m.model_vendorreview()),
 				kind: 'fk',
 				target: 'vendor-reviews',
 				nullable: true,
@@ -2160,7 +2163,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		],
 		filters: [
 			domainFilter,
-			{ field: 'vendor', label: () => m.model_vendor(), kind: 'fk', target: 'vendors' },
+			{ field: 'vendor', label: () => asLabel(m.model_vendor()), kind: 'fk', target: 'vendors' },
 			{ field: 'severity', label: () => m.f_severity(), kind: 'choice', choices: 'vendor-findings/severity' },
 			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'vendor-findings/status' }
 		],
@@ -2330,13 +2333,13 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		plural: () => m.model_assetassessment_plural(),
 		nameField: 'asset',
 		columns: [
-			{ field: 'asset', label: () => m.model_asset(), kind: 'fk' },
-			{ field: 'bia', label: () => m.model_businessimpactanalysis(), kind: 'fk' },
+			{ field: 'asset', label: () => asLabel(m.model_asset()), kind: 'fk' },
+			{ field: 'bia', label: () => asLabel(m.model_businessimpactanalysis()), kind: 'fk' },
 			{ field: 'dependencies', label: () => m.bia_dependencies(), kind: 'm2m' }
 		],
 		detail: [
-			{ field: 'asset', label: () => m.model_asset(), kind: 'fk' },
-			{ field: 'bia', label: () => m.model_businessimpactanalysis(), kind: 'fk' },
+			{ field: 'asset', label: () => asLabel(m.model_asset()), kind: 'fk' },
+			{ field: 'bia', label: () => asLabel(m.model_businessimpactanalysis()), kind: 'fk' },
 			{ field: 'dependencies', label: () => m.bia_dependencies(), kind: 'm2m' },
 			{ field: 'observation', label: () => m.f_observation() },
 			created,
@@ -2345,7 +2348,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		fields: [
 			{
 				name: 'bia',
-				label: () => m.model_businessimpactanalysis(),
+				label: () => asLabel(m.model_businessimpactanalysis()),
 				kind: 'fk',
 				target: 'business-impact-analyses',
 				required: true,
@@ -2353,7 +2356,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			},
 			{
 				name: 'asset',
-				label: () => m.model_asset(),
+				label: () => asLabel(m.model_asset()),
 				kind: 'fk',
 				target: 'assets',
 				required: true,
@@ -2394,7 +2397,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 				choices: 'ebios-studies/status',
 				sort: 'status'
 			},
-			{ field: 'risk_assessment', label: () => m.model_riskassessment(), kind: 'fk' },
+			{ field: 'risk_assessment', label: () => asLabel(m.model_riskassessment()), kind: 'fk' },
 			{ field: 'due_date', label: () => m.f_due_date(), kind: 'day', sort: 'due_date' }
 		],
 		detail: [
@@ -2544,7 +2547,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		plural: () => m.model_stakeholder_plural(),
 		columns: [
 			{ field: 'category', label: () => m.f_category(), kind: 'choice', choices: 'stakeholders/category' },
-			{ field: 'vendor', label: () => m.model_vendor(), kind: 'fk' },
+			{ field: 'vendor', label: () => asLabel(m.model_vendor()), kind: 'fk' },
 			{ field: 'dependency', label: () => m.eb_dependency(), kind: 'choice', choices: 'ro-to/motivation' },
 			{ field: 'penetration', label: () => m.eb_penetration(), kind: 'choice', choices: 'ro-to/motivation' },
 			{ field: 'maturity', label: () => m.eb_maturity(), kind: 'choice', choices: 'ro-to/motivation' },
@@ -2556,7 +2559,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			{ name: 'category', label: () => m.f_category(), kind: 'select', choices: 'stakeholders/category' },
 			{
 				name: 'vendor',
-				label: () => m.model_vendor(),
+				label: () => asLabel(m.model_vendor()),
 				kind: 'fk',
 				target: 'vendors',
 				nullable: true,
@@ -2586,12 +2589,12 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		singular: () => m.model_strategicscenario(),
 		plural: () => m.model_strategicscenario_plural(),
 		columns: [
-			{ field: 'ro_to', label: () => m.model_roto(), kind: 'fk' },
+			{ field: 'ro_to', label: () => asLabel(m.model_roto()), kind: 'fk' },
 			{ field: 'feared_events', label: () => m.model_fearedevent_plural(), kind: 'm2m' },
 			{ field: 'stakeholders', label: () => m.model_stakeholder_plural(), kind: 'm2m' }
 		],
 		fields: [
-			{ name: 'ro_to', label: () => m.model_roto(), kind: 'fk', target: 'ro-to', required: true },
+			{ name: 'ro_to', label: () => asLabel(m.model_roto()), kind: 'fk', target: 'ro-to', required: true },
 			{
 				name: 'feared_events',
 				label: () => m.model_fearedevent_plural(),
@@ -2608,16 +2611,16 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		singular: () => m.model_operationalscenario(),
 		plural: () => m.model_operationalscenario_plural(),
 		columns: [
-			{ field: 'strategic_scenario', label: () => m.model_strategicscenario(), kind: 'fk' },
+			{ field: 'strategic_scenario', label: () => asLabel(m.model_strategicscenario()), kind: 'fk' },
 			{ field: 'assets', label: () => m.eb_supporting_assets(), kind: 'm2m' },
 			{ field: 'threats', label: () => m.model_threat_plural(), kind: 'm2m' },
 			{ field: 'applied_controls', label: () => m.model_appliedcontrol_plural(), kind: 'm2m' },
-			{ field: 'risk_scenario', label: () => m.model_riskscenario(), kind: 'fk' }
+			{ field: 'risk_scenario', label: () => asLabel(m.model_riskscenario()), kind: 'fk' }
 		],
 		fields: [
 			{
 				name: 'strategic_scenario',
-				label: () => m.model_strategicscenario(),
+				label: () => asLabel(m.model_strategicscenario()),
 				kind: 'fk',
 				target: 'strategic-scenarios',
 				required: true
@@ -3097,7 +3100,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 		columns: [
 			refId,
 			nameCol,
-			{ field: 'findings_assessment', label: () => m.model_findingsassessment(), kind: 'fk' },
+			{ field: 'findings_assessment', label: () => asLabel(m.model_findingsassessment()), kind: 'fk' },
 			{
 				field: 'severity',
 				label: () => m.f_severity(),
@@ -3125,7 +3128,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			{ field: 'ref_id', label: () => m.f_ref_id() },
 			{ field: 'name', label: () => m.f_name() },
 			{ field: 'description', label: () => m.f_description() },
-			{ field: 'findings_assessment', label: () => m.model_findingsassessment(), kind: 'fk' },
+			{ field: 'findings_assessment', label: () => asLabel(m.model_findingsassessment()), kind: 'fk' },
 			{ field: 'folder', label: () => m.f_folder(), kind: 'fk' },
 			{ field: 'severity', label: () => m.f_severity(), kind: 'choice', choices: 'findings/severity' },
 			{ field: 'status', label: () => m.f_status(), kind: 'choice', choices: 'findings/status' },
@@ -3148,7 +3151,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			{ name: 'description', label: () => m.f_description(), kind: 'textarea' },
 			{
 				name: 'findings_assessment',
-				label: () => m.model_findingsassessment(),
+				label: () => asLabel(m.model_findingsassessment()),
 				kind: 'fk',
 				target: 'findings-assessments',
 				required: true,
@@ -3176,7 +3179,7 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 			domainFilter,
 			{
 				field: 'findings_assessment',
-				label: () => m.model_findingsassessment(),
+				label: () => asLabel(m.model_findingsassessment()),
 				kind: 'fk',
 				target: 'findings-assessments'
 			},

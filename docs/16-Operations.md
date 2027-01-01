@@ -8,7 +8,8 @@ monitoring. A laptop needs none of this: `make up` is enough (README).
 1. `make env` writes `.env` with random secrets. Then edit it:
    - `CADDY_SITE` — the public host name, for example `grc.example.com` (no port).
    - `ORIGIN` and `APP_URL` — `https://grc.example.com`.
-   - `ALLOWED_HOSTS` — `grc.example.com,backend` (the web app calls the API as `backend`).
+   - `ALLOWED_HOSTS` — `grc.example.com,localhost,127.0.0.1,backend` (the web app calls the API as
+     `backend`, and the containers' health checks call it as `127.0.0.1`).
    - `EMAIL_HOST` and the `EMAIL_*` settings — password resets and invitations need mail.
    - `DEMO_DATA_ENABLED=False`, `E2E_CLOCK_ENABLED=False`, `DJANGO_DEBUG=False` (the defaults).
    - Keep `INTEGRATIONS_KEY` set and keep a copy of it apart from the backups: it seals the

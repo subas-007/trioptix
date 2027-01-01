@@ -31,7 +31,7 @@ Statuses: **Draft**, **Missing**, **In review**, **Approved**, **Rejected**, **E
 
 ## Add evidence
 
-1. Select **Add Evidence**.
+1. Select **Add evidence**.
 2. Fill in **Name\*** (e.g. *Backup restore test log*), **Reference**, **Description**,
    **Domain\***, **Status**, **Expiry date**, **Owners** and **Labels**.
 3. Select **Save**. The evidence exists, with no file yet.

@@ -35,7 +35,7 @@ account.*
 
 ![Vendors](images/vendors-list.png)
 
-**Add Vendor** asks for:
+**Add vendor** asks for:
 
 | Field | What to enter |
 |---|---|
@@ -60,7 +60,7 @@ The vendor page lists the vendor's **Vendor reviews** and **Vendor findings**.
 
 *Third parties → Questionnaires.* A questionnaire is a reusable list of questions.
 
-1. Select **Add Questionnaire**: **Name\*** (e.g. *Vendor security questionnaire*),
+1. Select **Add questionnaire**: **Name\*** (e.g. *Vendor security questionnaire*),
    **Domain\***, **Description**, and an **Introduction** shown to the person answering
    (e.g. *Please answer each question. You can save and come back.*). Save and open it.
 2. Under **Questions**, select **Add question**:
@@ -85,7 +85,7 @@ of a vendor review (next sections).
 
 A **vendor review** is one assessment of a vendor — onboarding, the yearly review.
 
-1. *Third parties → Vendor reviews* → **Add Vendor review**.
+1. *Third parties → Vendor reviews* → **Add vendor review**.
 2. Fill in **Name\*** (e.g. *2026 annual review*), **Vendor\***, **Status**, **Due date**,
    **Reviewers**, the **Evidence reviewed** (select **Add evidence** for each: a type such as
    *SOC 2 report* or *ISO/IEC 27001 certificate*, and a note), linked **Evidence** records, and
@@ -155,7 +155,7 @@ record what needs fixing as vendor findings.
 
 ## 10.8 Vendor findings
 
-*Third parties → Vendor findings.* **Add Vendor finding**: **Name\*** (e.g. *No MFA on the
+*Third parties → Vendor findings.* **Add vendor finding**: **Name\*** (e.g. *No MFA on the
 analyst console*), **Reference**, **Description**, **Vendor\***, **Vendor review**, **Severity**,
 **Status**, **Owners**, **Due date**, and **Linked risks** (risk scenarios in your register).
 

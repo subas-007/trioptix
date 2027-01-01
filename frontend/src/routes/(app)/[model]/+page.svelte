@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
+	import { inSentence } from '#lib/utils/case.ts';
 	import InlineDrawer from '#lib/components/InlineDrawer.svelte';
 	import ModelForm from '#lib/components/ModelForm.svelte';
 	import ModelTable from '#lib/components/ModelTable.svelte';
@@ -34,7 +35,7 @@
 	>
 		{#snippet creator()}
 			{#if data.form}
-				<InlineDrawer id={DRAWER} title={m.add_model({ name: def.singular() })}>
+				<InlineDrawer id={DRAWER} title={m.add_model({ name: inSentence(def.singular()) })}>
 					{#snippet children({ close })}
 						<ModelForm
 							urlModel={data.urlModel}

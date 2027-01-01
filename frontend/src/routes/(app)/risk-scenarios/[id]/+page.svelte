@@ -5,6 +5,7 @@
 	import { zodClient as zod4Client } from 'sveltekit-superforms/adapters/zod4';
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
+	import { asLabel } from '#lib/utils/case.ts';
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
 	import FairAnalysis from '#lib/components/FairAnalysis.svelte';
 	import RiskLevelChip from '#lib/components/RiskLevelChip.svelte';
@@ -129,7 +130,7 @@
 			</dd>
 			<dt class="text-sm font-medium text-text-muted">{m.f_ref_id()}</dt>
 			<dd class="text-sm text-text">{data.scenario.ref_id || m.none()}</dd>
-			<dt class="text-sm font-medium text-text-muted">{m.model_riskacceptance()}</dt>
+			<dt class="text-sm font-medium text-text-muted">{asLabel(m.model_riskacceptance())}</dt>
 			<dd class="text-sm text-text">
 				{#if acceptance}
 					<a class="link" href="/risk-acceptances/{acceptance.id}">{acceptance.name}</a>

@@ -35,3 +35,7 @@ frontend/playwright-report/
 Thumbs.db
 backups/
 certs/
+!packaging/bundle/certs/
+
+# Installation packages (packaging/build-bundle.sh)
+dist/

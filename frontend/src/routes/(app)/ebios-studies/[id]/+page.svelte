@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
+	import { inSentence } from '#lib/utils/case.ts';
 	import DetailView from '#lib/components/DetailView.svelte';
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
 	import InlineDrawer from '#lib/components/InlineDrawer.svelte';
@@ -196,12 +197,12 @@
 					aria-controls="add-{p.key}"
 					onclick={() => toggleDrawer(`add-${p.key}`)}
 				>
-					{m.add_model({ name: SINGULAR[p.key]() })}
+					{m.add_model({ name: inSentence(SINGULAR[p.key]()) })}
 				</button>
 			{/if}
 		</div>
 		{#if createForm}
-			<InlineDrawer id="add-{p.key}" title={m.add_model({ name: SINGULAR[p.key]() })}>
+			<InlineDrawer id="add-{p.key}" title={m.add_model({ name: inSentence(SINGULAR[p.key]()) })}>
 				{#snippet children({ close })}
 					<ModelForm
 						urlModel={p.urlModel}

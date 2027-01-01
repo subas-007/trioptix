@@ -194,9 +194,9 @@ engineering*. Teams give **no rights**. Use them to share work: give an
 [assignment](05-compliance.md) to a team, or make a team the owner of an
 [applied control](07-controls-and-assets.md).
 
-![Teams list with the Add Team form open](images/teams-add.png)
+![Teams list with the Add team form open](images/teams-add.png)
 
-1. Go to *Administration → Teams* and click **Add Team**.
+1. Go to *Administration → Teams* and click **Add team**.
 2. Fill in **Name**, *Description*, **Domain** and *Members*. You can pick several members.
 3. Click **Save**.
 
@@ -249,11 +249,6 @@ The **Invitations** table shows each invitation's *Email, Group, State* and *Exp
 or *delete* on each kind of record.
 
 ![The Analyst role](images/12-role-analyst.png)
-
-> **Known issue in this version.** A role's page shows *Permissions —* even when the role has
-> permissions (the built-in Analyst role has 174). The permissions are there and apply. Only the
-> page doesn't show them. Until this is fixed, don't edit a custom role's permissions from its
-> page.
 
 Built-in roles can't be changed or deleted. To create a different mix of rights, click **Add role**. Give
 it a *Name*, a *Description* and its *Permissions*, then assign it.
@@ -337,8 +332,7 @@ disappears from the menu. Its data is kept, and it comes back when you switch it
 
 The modules are *Compliance, Risk, Assets, Vulnerabilities, Evidence, Patches, Threat
 intelligence, Third parties* and *Incidents*. Untick what your organization doesn't use, then
-click **Save**. (In this version three of them still show their internal names: *patches,
-threat_intel, third_party*.)
+click **Save**.
 
 ---
 

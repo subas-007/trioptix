@@ -77,7 +77,7 @@ With field help on, the **Value** field says what format each indicator type exp
 
 ### Record an incident
 
-1. Select **Add Incident**.
+1. Select **Add incident**.
 2. Fill in **Name\*** (e.g. *Phishing email reported by finance*), **Reference**,
    **Description**, **Domain\***, **Severity**, **Status** (*New*, *Ongoing*, *Resolved*,
    *Closed*, *Dismissed*), **Detection** (*Detected internally* or *Reported from outside*),

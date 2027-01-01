@@ -349,10 +349,22 @@ class PermissionCodenameField(serializers.SlugRelatedField):
 
 class RoleSerializer(BaseModelSerializer):
     permissions = PermissionCodenameField(many=True, required=False)
+    # A detail response replaces `permissions` with the caller's rights on the role (like every object),
+    # so the codenames also travel as `permission_codenames`, which the app reads and writes.
+    permission_codenames = PermissionCodenameField(source="permissions", many=True, required=False)
 
     class Meta:
         model = Role
-        fields = ("id", "name", "description", "permissions", "builtin", "created_at", "updated_at")
+        fields = (
+            "id",
+            "name",
+            "description",
+            "permissions",
+            "permission_codenames",
+            "builtin",
+            "created_at",
+            "updated_at",
+        )
         read_only_fields = ("builtin", "created_at", "updated_at")
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:

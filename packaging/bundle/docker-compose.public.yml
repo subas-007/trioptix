@@ -1,0 +1,8 @@
+# A public host name (Let's Encrypt or your own certificate): Caddy answers on ports 80 and 443 of
+# every address. 80 redirects to HTTPS and answers the certificate challenges. ./install.sh adds
+# this file through COMPOSE_FILE in .env when you choose that mode.
+services:
+  caddy:
+    ports: !override
+      - "${TRIOPTIX_BIND:-0.0.0.0}:80:80"
+      - "${TRIOPTIX_BIND:-0.0.0.0}:443:443"

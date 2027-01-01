@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages.js';
+	import { inSentence } from '#lib/utils/case.ts';
 	import DetailView from '#lib/components/DetailView.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import ErrorBanner from '#lib/components/ErrorBanner.svelte';
@@ -91,7 +92,7 @@
 					aria-controls={DRAWER}
 					onclick={() => toggleDrawer(DRAWER)}
 				>
-					{m.add_model({ name: m.model_riskscenario() })}
+					{m.add_model({ name: inSentence(m.model_riskscenario()) })}
 				</button>
 			{/if}
 			{#if rights.lock}
@@ -187,7 +188,7 @@
 				{m.model_riskscenario_plural()}
 			</h2>
 			{#if data.createForm && !locked}
-				<InlineDrawer id={DRAWER} title={m.add_model({ name: m.model_riskscenario() })}>
+				<InlineDrawer id={DRAWER} title={m.add_model({ name: inSentence(m.model_riskscenario()) })}>
 					{#snippet children({ close })}
 						<ModelForm
 							urlModel="risk-scenarios"

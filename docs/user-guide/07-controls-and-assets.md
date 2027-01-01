@@ -43,7 +43,7 @@ The list shows **Reference**, **Name**, **Status**, **Priority**, **Owners**, **
 
 ### Add an applied control
 
-1. Select **Add Applied control**.
+1. Select **Add applied control**.
 2. The main fields:
 
    | Field | What to enter |
