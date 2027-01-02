@@ -31,8 +31,6 @@
 		withScore = true
 	}: { figures: AuditFigures; results: Choice[]; withScore?: boolean } = $props();
 
-	const RADIUS = 16;
-	const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 	const total = $derived(figures.assessable_count);
 	const segments = $derived(
 		results.map((r) => ({ ...r, count: figures.results[r.value] ?? 0 })).filter((r) => r.count > 0)
@@ -43,31 +41,22 @@
 	<dl class="grid grid-cols-1 gap-4 sm:grid-cols-3">
 		<div>
 			<dt class="text-sm font-medium text-text-muted">{m.metric_progress()}</dt>
-			<dd class="flex items-center gap-3 font-heading text-2xl font-semibold text-text">
-				<svg aria-hidden="true" viewBox="0 0 40 40" class="size-12 shrink-0 -rotate-90">
-					<circle cx="20" cy="20" r={RADIUS} class="fill-none stroke-border" stroke-width="6" />
-					<circle
-						cx="20"
-						cy="20"
-						r={RADIUS}
-						class="fill-none stroke-primary"
-						stroke-width="6"
-						stroke-dasharray="{(CIRCUMFERENCE * figures.progress) / 100} {CIRCUMFERENCE}"
-					/>
-				</svg>
+			<dd class="font-heading text-2xl font-semibold text-text tabular-nums">
 				{formatPercent(figures.progress)}
 			</dd>
 		</div>
 		<div>
 			<dt class="text-sm font-medium text-text-muted">{m.metric_compliance()}</dt>
-			<dd class="font-heading text-2xl font-semibold text-text">
+			<dd class="font-heading text-2xl font-semibold text-text tabular-nums">
 				{formatPercent(figures.compliance_percentage)}
 			</dd>
 		</div>
 		{#if withScore}
 			<div>
 				<dt class="text-sm font-medium text-text-muted">{m.metric_score()}</dt>
-				<dd class="font-heading text-2xl font-semibold text-text">{formatScore(figures.score)}</dd>
+				<dd class="font-heading text-2xl font-semibold text-text tabular-nums">
+					{formatScore(figures.score)}
+				</dd>
 			</div>
 		{/if}
 	</dl>

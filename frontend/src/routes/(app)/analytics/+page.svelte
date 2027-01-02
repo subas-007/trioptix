@@ -18,6 +18,7 @@
 	import MetricTile from '#lib/components/MetricTile.svelte';
 	import RiskHeatmap from '#lib/components/RiskHeatmap.svelte';
 	import RiskLevelChip from '#lib/components/RiskLevelChip.svelte';
+	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { isDrawable } from '#lib/components/RiskMatrixGrid.svelte';
 	import { holdsAnywhere } from '#lib/utils/crud.ts';
 	import { formatPercent } from '#lib/utils/format.ts';
@@ -36,6 +37,11 @@
 		risks: can('view_riskscenario'),
 		controls: can('view_appliedcontrol'),
 		evidence: can('view_evidence')
+	});
+	/** Empty states invite an action only from those who may take it (PRODUCT.md principle 2). */
+	const mayStart = $derived({
+		audit: can('add_complianceassessment'),
+		risk: can('add_riskassessment')
 	});
 	const o = $derived(data.overview);
 	function rangeHref(range: number): string {
@@ -85,10 +91,10 @@
 	 * status colours (overdue, expiring, waiting): the severity scale stays for risk levels, and a
 	 * risk above its tolerance is news, not a level (release 2; DESIGN.md "Status Is Not Risk"). */
 	type Tone = 'danger' | 'warning' | 'info';
-	const TONES: Record<Tone, { edge: string; chip: string }> = {
-		danger: { edge: 'border-l-danger-fg', chip: 'bg-danger-bg text-danger-fg' },
-		warning: { edge: 'border-l-warning-fg', chip: 'bg-warning-bg text-warning-fg' },
-		info: { edge: 'border-l-info-fg', chip: 'bg-info-bg text-info-fg' }
+	const TONES: Record<Tone, string> = {
+		danger: 'bg-danger-bg text-danger-fg',
+		warning: 'bg-warning-bg text-warning-fg',
+		info: 'bg-info-bg text-info-fg'
 	};
 	interface Tile {
 		label: string;
@@ -180,14 +186,19 @@
 	{:else}
 		<section aria-labelledby="attention-heading">
 			<h2 id="attention-heading" class="mb-3 text-base font-semibold text-text">{m.dashboard_attention()}</h2>
-			<ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+			<ul class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-6">
 				{#each tiles as t (t.href)}
 					{@render tile(t)}
 				{/each}
 			</ul>
 		</section>
 
-		{#if data.metrics.length}
+		{#if data.metricsFailed}
+			<ErrorBanner
+				messages={m.dashboard_metrics_failed()}
+				onretry={() => goto(page.url.href, { refreshAll: true })}
+			/>
+		{:else if data.metrics.length}
 			<section aria-labelledby="metrics-heading">
 				<div class="mb-3 flex items-center gap-3">
 					<h2 id="metrics-heading" class="flex-1 text-base font-semibold text-text">{m.nav_metrics()}</h2>
@@ -214,6 +225,7 @@
 						<EmptyState
 							title={m.empty_title({ name: m.dashboard_requirements().toLowerCase() })}
 							body={m.dashboard_no_requirements()}
+							level={3}
 						/>
 					{:else}
 						<AuditMetrics figures={requirementFigures} results={data.choices.results} withScore={false} />
@@ -225,21 +237,28 @@
 						<h2 id="audits-heading" class="flex-1 text-base font-semibold text-text">
 							{m.model_complianceassessment_plural()}
 						</h2>
-						<a class="link text-sm" href="/compliance-assessments">
-							{m.dashboard_view_all({ count: o.audits.count })}
-						</a>
+						{#if o.audits.count}
+							<a class="link text-sm" href="/compliance-assessments">
+								{m.dashboard_view_all({ count: o.audits.count })}
+							</a>
+						{/if}
 					</div>
 					{#if o.audits.count === 0}
 						<EmptyState
 							title={m.empty_title({ name: m.model_complianceassessment_plural().toLowerCase() })}
-							body={m.dashboard_no_audits()}
+							body={mayStart.audit ? m.dashboard_no_audits() : m.dashboard_no_audits_seen()}
+							level={3}
 						/>
 					{:else}
 						<div class="flex flex-col gap-4 p-4">
 							<p class="text-sm text-text">
 								{m.dashboard_avg_progress({ value: formatPercent(o.audits.avg_progress) })}
 							</p>
-							<CountBars label={m.f_status()} bars={bars(o.audits.by_status, data.choices.auditStatus)} />
+							<CountBars
+								label={m.f_status()}
+								bars={bars(o.audits.by_status, data.choices.auditStatus)}
+								hideZero
+							/>
 						</div>
 						<!-- ≥ 640 px a table; on a phone each audit is a block, so no column is cut off. -->
 						<div class="relative hidden overflow-x-auto border-t border-border sm:block">
@@ -259,7 +278,9 @@
 											<td class="h-11 px-4">
 												<a class="link font-medium" href="/compliance-assessments/{audit.id}">{audit.name}</a>
 											</td>
-											<td class="h-11 px-4 text-text">{auditStatus(audit.status)}</td>
+											<td class="h-11 px-4">
+												<StatusBadge value={audit.status} label={auditStatus(audit.status)} />
+											</td>
 											<td class="h-11 px-4 text-right text-text tabular-nums">
 												{formatPercent(audit.progress)}
 											</td>
@@ -273,10 +294,11 @@
 						</div>
 						<ul class="border-t border-border sm:hidden" aria-label={m.dashboard_recent_audits()}>
 							{#each o.audits.top as audit (audit.id)}
-								<li class="flex flex-col gap-1 border-b border-border px-4 py-3 last:border-0">
+								<li class="flex flex-col items-start gap-1.5 border-b border-border px-4 py-3 last:border-0">
 									<a class="link font-medium" href="/compliance-assessments/{audit.id}">{audit.name}</a>
+									<StatusBadge value={audit.status} label={auditStatus(audit.status)} />
 									<p class="text-sm text-text-muted">
-										{auditStatus(audit.status)} · {m.metric_progress()}
+										{m.metric_progress()}
 										<span class="text-text tabular-nums">{formatPercent(audit.progress)}</span>
 										· {m.metric_compliance()}
 										<span class="text-text tabular-nums">{formatPercent(audit.compliance_percentage)}</span>
@@ -297,14 +319,17 @@
 							<h2 id="risk-heading" class="flex-1 text-base font-semibold text-text">
 								{m.dashboard_risk_levels()}
 							</h2>
-							<a class="link text-sm" href="/risk-scenarios">
-								{m.dashboard_view_all({ count: o.risks.count })}
-							</a>
+							{#if o.risks.count}
+								<a class="link text-sm" href="/risk-scenarios">
+									{m.dashboard_view_all({ count: o.risks.count })}
+								</a>
+							{/if}
 						</div>
 						{#if o.risks.count === 0}
 							<EmptyState
 								title={m.empty_title({ name: m.model_riskscenario_plural().toLowerCase() })}
-								body={m.dashboard_no_risks()}
+								body={mayStart.risk ? m.dashboard_no_risks() : m.dashboard_no_risks_seen()}
+								level={3}
 							/>
 						{:else}
 							<div class="flex flex-col gap-6 p-4">
@@ -344,17 +369,14 @@
 								{/if}
 							</div>
 							{#if o.risks.high.count === 0}
-								<EmptyState
-									title={m.empty_title({ name: m.dashboard_high_risks().toLowerCase() })}
-									body={m.dashboard_no_high_risks()}
-								/>
+								<EmptyState title={m.dashboard_none_above()} body={m.dashboard_no_high_risks()} level={3} />
 							{:else}
 								<ul>
 									{#each o.risks.high.items as item (item.id)}
 										<li
 											class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 last:border-0"
 										>
-											<RiskLevelChip level={item.current_level} />
+											<span class="flex w-24 shrink-0"><RiskLevelChip level={item.current_level} /></span>
 											<div class="min-w-0 flex-1">
 												<a class="link font-medium" href="/risk-scenarios/{item.id}">
 													{[item.ref_id, item.name].filter(Boolean).join(' ')}
@@ -365,13 +387,16 @@
 									{/each}
 								</ul>
 							{/if}
-							<div class="border-t border-border p-4">
-								<h3 class="mb-3 text-sm font-semibold text-text">{m.dashboard_treatment()}</h3>
-								<CountBars
-									label={m.dashboard_by_treatment()}
-									bars={bars(o.risks.by_treatment, data.choices.treatment)}
-								/>
-							</div>
+							{#if o.risks.count}
+								<div class="border-t border-border p-4">
+									<h3 class="mb-3 text-sm font-semibold text-text">{m.dashboard_treatment()}</h3>
+									<CountBars
+										label={m.dashboard_by_treatment()}
+										bars={bars(o.risks.by_treatment, data.choices.treatment)}
+										hideZero
+									/>
+								</div>
+							{/if}
 						</section>
 					{/if}
 					{#if sees.controls}
@@ -386,6 +411,7 @@
 								<CountBars
 									label={m.f_status()}
 									bars={bars(o.controls.by_status, data.choices.controlStatus)}
+									hideZero
 								/>
 							</div>
 						</section>
@@ -395,7 +421,17 @@
 		{/if}
 
 		{#if data.executive}
-			<ExecutiveOverview data={data.executive} range={data.range} hrefFor={rangeHref} />
+			<ExecutiveOverview
+				data={data.executive}
+				range={data.range}
+				hrefFor={rangeHref}
+				canStart={mayStart.risk}
+			/>
+		{:else if data.execFailed}
+			<ErrorBanner
+				messages={m.dashboard_exec_failed()}
+				onretry={() => goto(page.url.href, { refreshAll: true })}
+			/>
 		{/if}
 	{/if}
 </div>
@@ -404,17 +440,14 @@
 	<!-- The colour is a hint; the label and the number say it all (NFR-A11Y-02). -->
 	<li>
 		<a
-			class={[
-				'card group flex h-full items-start gap-3 border-l-4 p-4 transition-colors hover:border-primary',
-				t.count ? TONES[t.tone].edge : 'border-l-border'
-			]}
+			class="card group flex h-full items-start gap-3 p-3 transition-colors hover:border-primary sm:p-4"
 			href={t.href}
 		>
 			<span
 				aria-hidden="true"
 				class={[
-					'flex size-9 shrink-0 items-center justify-center rounded-md',
-					t.count ? TONES[t.tone].chip : 'bg-page text-text-muted'
+					'hidden size-9 shrink-0 items-center justify-center rounded-md sm:flex',
+					t.count ? TONES[t.tone] : 'bg-page text-text-muted'
 				]}
 			>
 				<t.icon class="size-4.5" />
@@ -425,7 +458,7 @@
 			</span>
 			<ChevronRight
 				aria-hidden="true"
-				class="size-4 self-center text-text-muted transition-transform group-hover:translate-x-0.5"
+				class="hidden size-4 shrink-0 self-center text-text-muted transition-transform group-hover:translate-x-0.5 sm:block"
 			/>
 		</a>
 	</li>

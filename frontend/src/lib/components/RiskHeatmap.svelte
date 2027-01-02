@@ -58,14 +58,32 @@
 			})
 			.sort((a, b) => (b.level?.id ?? -1) - (a.level?.id ?? -1) || b.count - a.count)
 	);
+	/** The grid is a keyboard stop only while it is wider than its card and so needs scrolling. */
+	let region: HTMLDivElement | undefined = $state();
+	let scrolls = $state(false);
+	$effect(() => {
+		if (!region) return;
+		const el = region;
+		const measure = () => (scrolls = el.scrollWidth > el.clientWidth);
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(el);
+		return () => observer.disconnect();
+	});
 	const BOX = 'flex h-12 w-full min-w-16 flex-col items-center justify-center rounded-sm border text-sm';
 	const toggle = (p: number, i: number) =>
 		onselect?.(isSelected(p, i) ? null : { probability: p, impact: i });
 </script>
 
-<!-- A scrollable region is reachable by keyboard (it may be wider than its card on small screens). -->
+<!-- A region that scrolls is reachable by keyboard; one that fits its card is not a stop. -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div class="relative hidden overflow-x-auto sm:block" role="region" aria-label={caption} tabindex="0">
+<div
+	bind:this={region}
+	class="relative hidden overflow-x-auto sm:block"
+	role="region"
+	aria-label={caption}
+	tabindex={scrolls ? 0 : undefined}
+>
 	<table class="w-full text-left text-sm">
 		<caption class="px-4 pb-3 text-left text-text-muted">{caption}</caption>
 		<thead class="border-b border-border bg-page text-text-muted">
@@ -183,8 +201,14 @@
 				<span>{level?.name}</span>
 			</a>
 		{:else}
+			<!-- An empty cell keeps its level's tint and name but drops the number's weight, so the
+			     cells that hold scenarios are the ones that stand out. -->
 			<div class="{BOX} border-border {TONE_CLASS[toneOf(level)]}">
-				<span class="font-semibold">{count}</span>
+				{#if count > 0}
+					<span class="font-semibold">{count}</span>
+				{:else}
+					<span aria-hidden="true">–</span><span class="sr-only">0</span>
+				{/if}
 				<span>{level?.name}</span>
 			</div>
 		{/if}

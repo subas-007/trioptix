@@ -1,5 +1,24 @@
 # Changelog
 
+## Dashboard polish — 2027-01-02
+
+A final quality pass on the dashboard after the fixes below.
+
+- Tiles lose their coloured side stripe (the icon keeps the tone) and sit two to a row on a phone.
+- Count bars are neutral grey and show only the statuses that have items; the rest are named on
+  one line ("None: …"). Risk treatment is hidden while there are no risks.
+- Audit statuses use the status badge, as on the lists. "View all" links are hidden at zero.
+- Empty states say "in the domains you can see" to people who cannot add audits or risks, and
+  their headings sit one level under the card's.
+- Empty heatmap cells show a dash instead of a bold 0. The heatmap scrolls from the keyboard only
+  when it overflows.
+- The requirement progress ring is gone: the percentage already says it.
+- The period picker sits inside the risk-trend card it changes, and dims the chart while it loads.
+  The chart/table switch always reads "Table" and shows when it is on. The trend's date labels no
+  longer overlap.
+- If the executive overview or the metrics fail to load, the dashboard says so where they would be.
+- The top bar lines up with the page content on wide screens.
+
 ## Dashboard design fixes — 2027-01-02
 
 From a design critique of the dashboard (Impeccable skill, 26 of 40); the owner chose its seven

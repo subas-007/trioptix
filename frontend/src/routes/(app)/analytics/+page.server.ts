@@ -79,6 +79,9 @@ export const load: PageServerLoad = async (event) => {
 		overview: res.ok ? await readJson<Overview>(res) : null,
 		executive: exec.ok ? await readJson<Executive>(exec) : null,
 		metrics: metricsRes?.ok ? ((await readJson<Page<Metric>>(metricsRes))?.results ?? []) : [],
+		// A section that failed says so where it would stand, so a missing part is never read as "none".
+		execFailed: !exec.ok,
+		metricsFailed: Boolean(metricsRes && !metricsRes.ok),
 		range,
 		choices
 	};
