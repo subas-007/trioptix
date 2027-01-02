@@ -37,28 +37,29 @@ describe('executive charts', () => {
 		expect(parseRange(null)).toBe(DEFAULT_RANGE);
 	});
 
-	it('stacks the trend as not rated, other rated, then high (in the risk colour)', () => {
+	it('stacks the trend from above tolerance (in the risk colour, from zero), then other rated, then not rated', () => {
 		const points = [
 			{ date: '2026-12-22', scenarios: 8, rated: 6, high: 4 },
 			{ date: '2026-12-23', scenarios: 8, rated: 8, high: 3 }
 		];
 		const s = series(trendOption(points, { high: 'High', other: 'Other', unrated: 'Unrated' }, T));
-		expect(s.map((x) => x.name)).toEqual(['Unrated', 'Other', 'High']);
+		// The first series of a stack starts at zero, so the red line is the count above tolerance.
+		expect(s.map((x) => x.name)).toEqual(['High', 'Other', 'Unrated']);
 		expect(s.map((x) => x.data)).toEqual([
 			[
-				['2026-12-22', 2],
-				['2026-12-23', 0]
+				['2026-12-22', 4],
+				['2026-12-23', 3]
 			],
 			[
 				['2026-12-22', 2],
 				['2026-12-23', 5]
 			],
 			[
-				['2026-12-22', 4],
-				['2026-12-23', 3]
+				['2026-12-22', 2],
+				['2026-12-23', 0]
 			]
 		]);
-		expect(s.map((x) => x.itemStyle.color)).toEqual(['grey', 'blue', 'red']);
+		expect(s.map((x) => x.itemStyle.color)).toEqual(['red', 'blue', 'grey']);
 	});
 
 	it('stacks aging worst first, in the severity ramp, rounding only the top', () => {

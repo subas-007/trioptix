@@ -1,5 +1,17 @@
 # Changelog
 
+## Dashboard critique fixes — 2027-01-02
+
+From a second design critique of the dashboard (26 of 40); the owner chose its two "fix first"
+problems.
+
+- The risk trend stacks "Above tolerance" first, from zero, so its red line is the count of risks
+  above tolerance; before, it sat on top of the other rated risks and showed the total. The legend
+  now reads most severe first, as the description and the table do.
+- Choosing a period for the risk trend keeps the page where it was and keeps focus on the link.
+  The link used `data-sveltekit-noscroll`, which SvelteKit 3 replaced with
+  `data-sveltekit-reset="false"`; the old attribute was ignored, so the page jumped to the top.
+
 ## Dashboard polish — 2027-01-02
 
 A final quality pass on the dashboard after the fixes below.
