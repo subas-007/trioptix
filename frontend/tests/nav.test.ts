@@ -191,3 +191,75 @@ describe('users item', () => {
 		expect(links(analyst)).toEqual(expect.arrayContaining(['/users', '/user-groups']));
 	});
 });
+
+describe('Administration', () => {
+	const adminItems = (u: Parameters<typeof visibleNav>[0]) =>
+		visibleNav(u).find((g) => g.id === 'administration')?.items ?? [];
+
+	it('holds everything an administrator configures, in three sections', () => {
+		const admin = {
+			...user(
+				['Administrator'],
+				[
+					'view_folder',
+					'view_perimeter',
+					'view_filteringlabel',
+					'view_user',
+					'view_usergroup',
+					'view_team',
+					'view_invitation',
+					'view_roleassignment',
+					'view_role',
+					'view_globalsettings',
+					'change_globalsettings',
+					'view_featureflags',
+					'change_featureflags',
+					'view_formschema',
+					'change_formschema',
+					'view_assistantsettings',
+					'view_connection',
+					'view_webhook',
+					'view_logentry'
+				]
+			),
+			is_admin: true
+		};
+		const items = adminItems(admin);
+		expect(items.map((i) => i.href)).toEqual([
+			'/folders',
+			'/perimeters',
+			'/filtering-labels',
+			'/users',
+			'/user-groups',
+			'/teams',
+			'/settings/invitations',
+			'/role-assignments',
+			'/roles',
+			'/settings/sign-in',
+			'/settings/general',
+			'/settings/feature-flags',
+			'/form-customizer',
+			'/settings/assistant',
+			'/integrations',
+			'/settings/webhooks',
+			'/audit-log'
+		]);
+		expect([...new Set(items.map((i) => i.section?.()))]).toEqual([
+			'Organisation',
+			'Users & access',
+			'System'
+		]);
+		// Integrations moved here from Security operations.
+		const security = visibleNav(admin).find((g) => g.id === 'security');
+		expect(security?.items.map((i) => i.href) ?? []).not.toContain('/integrations');
+	});
+
+	it('shows sign-in settings to administrators only', () => {
+		const rights = user(['Administrator'], ['view_logentry']);
+		expect(adminItems({ ...rights, is_admin: false }).map((i) => i.href)).toEqual(['/audit-log']);
+		expect(adminItems({ ...rights, is_admin: true }).map((i) => i.href)).toEqual([
+			'/settings/sign-in',
+			'/audit-log'
+		]);
+	});
+});

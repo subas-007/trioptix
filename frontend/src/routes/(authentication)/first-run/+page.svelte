@@ -32,7 +32,7 @@
 		<!-- FR-PLT-10: synthetic data in its own "Demo –" domains; it can be reloaded later in Settings. -->
 		<form
 			method="POST"
-			action="?/demo"
+			action="?step=3&/demo"
 			class="flex flex-col gap-3"
 			{@attach fromAction(enhance, () => () => {
 				loading = true;

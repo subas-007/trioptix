@@ -349,7 +349,7 @@
 
 	<form
 		method="POST"
-		action="?/save"
+		action="?module={data.module}&/save"
 		class={[
 			'sticky bottom-0 z-20 flex items-center justify-end gap-2 rounded-lg border border-border bg-surface/95 px-4 py-3 shadow-[0_-2px_8px_rgb(12_26_58/0.06)] backdrop-blur',
 			!dirty && 'opacity-80'

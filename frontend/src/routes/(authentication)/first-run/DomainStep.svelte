@@ -16,7 +16,13 @@
 	});
 </script>
 
-<form method="POST" action="?/domain" {@attach fromAction(enhance)} novalidate class="flex flex-col gap-4">
+<form
+	method="POST"
+	action="?step=2&/domain"
+	{@attach fromAction(enhance)}
+	novalidate
+	class="flex flex-col gap-4"
+>
 	<ErrorBanner messages={$message} />
 	<TextField
 		name="domain"

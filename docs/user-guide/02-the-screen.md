@@ -30,16 +30,17 @@ for example, sees little more than *My assignments*, and a reader sees no *Add* 
 | **Overview** | Dashboard, Metrics, Calendar, Quality checks, Assistant, My assignments | [11](11-dashboard-metrics.md), [7](07-controls-and-assets.md), [5](05-compliance.md#59-my-assignments-the-auditees-view) |
 | **Compliance** | Audits, Campaigns, All assignments, Evidence | [5](05-compliance.md), [6](06-evidence.md) |
 | **Risk** | Risk assessments, Risk scenarios, Business impact analyses, EBIOS RM studies, Risk acceptances, Security exceptions, Findings assessments, Findings | [8](08-risk.md) |
-| **Security operations** | Vulnerabilities, Patches, Threat intelligence, Incidents, API integrations | [9](09-security-operations.md) |
+| **Security operations** | Vulnerabilities, Patches, Threat intelligence, Incidents | [9](09-security-operations.md) |
 | **Third parties** | Third-party overview, Vendors, Vendor reviews, Vendor findings, Questionnaires | [10](10-third-parties.md) |
 | **Controls & assets** | Applied controls, Policies, Kanban, Assets | [7](07-controls-and-assets.md) |
 | **Library** *(folds away)* | Libraries, Frameworks, Reference controls, Threats, Risk matrices, Mapping sets | [4](04-libraries.md) |
-| **Administration** *(folds away)* | Domains, Perimeters, Users, User groups, Teams, Role assignments, Roles, Form customizer, Settings | [12](12-administration.md) |
+| **Administration** *(folds away)* | *Organisation:* Domains, Perimeters, Labels. *Users & access:* Users, User groups, Teams, Invitations, Role assignments, Roles. *System:* Sign-in & SSO, General settings, Feature flags, Form customizer, Assistant settings, API integrations, Webhooks, Audit log | [12](12-administration.md) |
 
 **Library** and **Administration** are folded to keep the menu short. Select the group name
-(with the **›** arrow) to open it, and again to fold it.
+(with the **›** arrow) to open it, and again to fold it. Administration is split into three
+sections, *Organisation*, *Users & access* and *System*, and shows only the pages your role may open.
 
-![Library and Administration opened](images/03-menu-admin-groups.png)
+![Administration opened, with its three sections](images/03-menu-admin-groups.png)
 
 The page you are on is highlighted. At the bottom of the menu:
 
@@ -189,7 +190,7 @@ sign-on, you have no Trioptix password: change it with your company instead.
 
 ## The settings page
 
-*Account menu → Settings*, or *Administration → Settings*.
+*Account menu → Settings*.
 
 ![The settings page](images/03-settings-index.png)
 
@@ -197,7 +198,7 @@ Everyone sees **Preferences**, **Change password**, **Sign-in security** (two-st
 [chapter 1](01-getting-started.md#16-turn-on-two-step-sign-in)) and **Personal access tokens**.
 Administrators also see **Sign-in**, **General**, **Feature flags**, **Labels**,
 **Invitations**, **AI assistant**, **Webhooks** and **Audit log**, described in
-[chapter 12](12-administration.md).
+[chapter 12](12-administration.md). The same pages are in the *Administration* group of the menu.
 
 ---
 

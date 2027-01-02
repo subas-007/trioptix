@@ -28,8 +28,13 @@ these roles don't see most of these pages in the menu.
 There are two ways in:
 
 - **The Administration group** at the bottom of the menu. Click *Administration* to open it. It
-  holds *Domains, Perimeters, Users, User groups, Teams, Invitations, Role assignments, Roles* and
-  *Form customizer*.
+  holds every page an administrator configures, in three sections:
+  - *Organisation*: Domains, Perimeters, Labels.
+  - *Users & access*: Users, User groups, Teams, Invitations, Role assignments, Roles.
+  - *System*: Sign-in & SSO, General settings, Feature flags, Form customizer, Assistant settings,
+    API integrations, Webhooks, Audit log.
+
+  You see only the pages your role may open.
 - **Settings**, from the account menu (your name, top right) → *Settings*. Everyone sees the
   personal cards: *Preferences, Change password, two-step sign-in, Access tokens*. Administrators
   also see *Sign-in, General, Feature flags, Labels, Invitations, AI assistant, Webhooks* and
@@ -309,7 +314,7 @@ installation the same way.
 <a id="general"></a>
 ## 12.10 General settings
 
-*Settings → General*:
+*Administration → General settings* (or *Settings → General*):
 
 ![General settings](images/12-general.png)
 
@@ -325,7 +330,7 @@ Click **Save**.
 <a id="feature-flags"></a>
 ## 12.11 Feature flags
 
-*Settings → Feature flags* switches whole modules on or off for everyone. A module that is off
+*Administration → Feature flags* switches whole modules on or off for everyone. A module that is off
 disappears from the menu. Its data is kept, and it comes back when you switch it on again.
 
 ![Feature flags](images/12-feature-flags.png)
@@ -340,7 +345,7 @@ click **Save**.
 ## 12.12 Labels
 
 Labels are short tags, up to 36 characters, that you attach to records to filter them across
-domains, for example *pci*, *crown-jewel* or *2027-programme*. Manage them in *Settings → Labels*.
+domains, for example *pci*, *crown-jewel* or *2027-programme*. Manage them in *Administration → Labels*.
 
 ![Labels](images/12-labels.png)
 
@@ -352,7 +357,7 @@ perimeters, assets, controls and other records, and filter lists by it.
 <a id="sign-in-and-single-sign-on"></a>
 ## 12.13 Sign-in and single sign-on
 
-*Settings → Sign-in* (administrators only) controls how people sign in.
+*Administration → Sign-in & SSO* (administrators only) controls how people sign in.
 
 ![Sign-in settings](images/12-sign-in.png)
 
@@ -411,7 +416,7 @@ up:
 <a id="ai-assistant"></a>
 ## 12.14 AI assistant settings
 
-*Settings → AI assistant* turns on the [assistant](11-dashboard-metrics.md#114-the-ai-assistant).
+*Administration → Assistant settings* turns on the [assistant](11-dashboard-metrics.md#114-the-ai-assistant).
 The assistant only reads. It sends each question, and the records it reads to answer it, to
 Anthropic, the model provider. Check that your organization allows this before you turn it on.
 
@@ -435,7 +440,7 @@ moment they happen.
 
 ![Add webhook](images/12-webhook-form.png)
 
-1. Go to *Settings → Webhooks*.
+1. Go to *Administration → Webhooks*.
 2. Fill in **Name** and **Endpoint URL** (`http://` or `https://`). Addresses inside your own
    network are refused unless the server is configured to allow them.
 3. Tick the **Events** to send. You need at least one. The events are:
@@ -466,7 +471,7 @@ delivery log.
 <a id="audit-log"></a>
 ## 12.16 Audit log
 
-*Settings → Audit log* records **who changed what, and when**, for every record in Trioptix. The
+*Administration → Audit log* records **who changed what, and when**, for every record in Trioptix. The
 *System* entries are changes made by Trioptix itself, such as a vendor submitting a questionnaire
 through a link.
 
@@ -490,7 +495,7 @@ the application.
 
 1. [Create the administrator](01-getting-started.md) and your first domain.
 2. Set up [two-step sign-in](01-getting-started.md) for your own account.
-3. *Settings → General*: set the currency and scale.
+3. *Administration → General settings*: set the currency and scale.
 4. *Settings → Feature flags*: switch off modules you won't use.
 5. Add [domains](#domains) and [perimeters](#perimeters) for your organization.
 6. [Load the frameworks](04-libraries.md) you audit against.

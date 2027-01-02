@@ -2,10 +2,23 @@
 
 from __future__ import annotations
 
+import os
+import sys
 from collections.abc import Callable
 from typing import Any
 
 import pytest
+
+# On native Windows, python-magic searches PATH for a libmagic DLL. From Git Bash it finds Git's
+# own msys-magic-1.dll, which is built for the MSYS runtime and spins forever when native Python
+# loads it, so the file tests hang instead of failing. Drop those folders: without a real libmagic
+# the file tests now fail at once. Run the whole suite on Linux (CI, or scripts/test-in-docker.sh).
+if sys.platform == "win32":
+    os.environ["PATH"] = os.pathsep.join(
+        p
+        for p in os.environ.get("PATH", "").split(os.pathsep)
+        if not os.path.isfile(os.path.join(p, "msys-2.0.dll"))
+    )
 from knox.models import AuthToken
 from rest_framework.test import APIClient
 

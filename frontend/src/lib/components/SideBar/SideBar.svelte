@@ -74,7 +74,14 @@
 				{/if}
 				{#if isOpen(group)}
 					<ul id="{idPrefix}-{group.id}-items" class="mt-1 flex flex-col gap-0.5">
-						{#each group.items as item (item.href)}
+						{#each group.items as item, index (item.href)}
+							{#if item.section && item.section() !== group.items[index - 1]?.section?.()}
+								{#if mini}
+									{#if index > 0}<li aria-hidden="true" class="mx-2 my-1 border-t border-border"></li>{/if}
+								{:else}
+									<li class="px-3 pt-2 pb-0.5 text-xs font-medium text-text-muted">{item.section()}</li>
+								{/if}
+							{/if}
 							<SideBarItem {item} {pathname} {mini} />
 						{/each}
 					</ul>

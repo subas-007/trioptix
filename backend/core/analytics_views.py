@@ -197,7 +197,7 @@ class DemoDataView(APIView):
         if not settings.DEMO_DATA_ENABLED:
             raise PermissionDenied(DEMO_DISABLED)
         try:
-            counts = demo.seed(reset_first=True)
+            counts = demo.seed(reset_first=True, keep=request.user)
         except demo.DemoError as exc:
             raise ValidationError({"detail": str(exc)}) from exc
         return Response(counts, status=status.HTTP_201_CREATED)

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { getModel } from '../src/lib/utils/crud.ts';
 import { buildRows, moveRow, toDefinition } from '../src/lib/utils/customizer.ts';
-import { applySchema, idFromLabel, type FormSchema } from '../src/lib/utils/formSchema.ts';
+import { applySchema, idFromLabel, schemaIdOf, type FormSchema } from '../src/lib/utils/formSchema.ts';
 import { schemaFor, toFormValues, toPayload } from '../src/lib/utils/schema.ts';
 
 const assets = getModel('assets')!;
@@ -53,6 +53,23 @@ describe('applySchema', () => {
 		const fields = def.detail.map((c) => c.field);
 		expect(fields).toContain('custom_fields.hostname');
 		expect(def.detail.find((c) => c.field === 'custom_fields.old')!.label()).toBe('Old (archived)');
+	});
+
+	it('keys a field inside a JSON field by its path, as the API stores it', () => {
+		const privacy = assets.fields.find((f) => f.name === 'obj_privacy')!;
+		expect(schemaIdOf(privacy)).toBe('security_objectives.privacy');
+		expect(schemaIdOf(assets.fields.find((f) => f.name === 'description')!)).toBe('description');
+		const def = applySchema(
+			assets,
+			schema([
+				{ fieldId: 'security_objectives.privacy', builtin: true, label: 'Personal data', required: true },
+				{ fieldId: 'disaster_recovery_objectives.rpo', builtin: true, archived: true }
+			])
+		);
+		const field = def.fields.find((f) => f.name === 'obj_privacy');
+		expect(field?.label()).toBe('Personal data');
+		expect(field?.required).toBe(true);
+		expect(def.fields.some((f) => f.name === 'dro_rpo')).toBe(false);
 	});
 
 	it('leaves the registry alone without a definition', () => {

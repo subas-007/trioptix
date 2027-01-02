@@ -122,7 +122,7 @@ with Refresh*. Without a connection, the section says *No ticket system is conne
 
 ## API integrations
 
-*Security operations → API integrations.* *Who: administrators.*
+*Administration → API integrations.* *Who: administrators.*
 
 Each **connection** calls an API from the Trioptix server, maps its records onto a register,
 and imports them when you choose.

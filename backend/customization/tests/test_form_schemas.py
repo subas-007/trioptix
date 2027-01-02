@@ -96,6 +96,8 @@ def test_stale_version_is_a_conflict(admin_client):
         ([{"fieldId": "lim", "label": "L", "type": "number", "validationRule": {"min": 5, "max": 1}}], "min"),
         ([{"fieldId": "name", "builtin": True, "archived": True}], "cannot be hidden"),
         ([{"fieldId": "nope", "builtin": True}], "not a field"),
+        ([{"fieldId": "name.first", "builtin": True}], "not a field"),
+        ([{"fieldId": "security_objectives.", "builtin": True}], "not a field"),
         ([{"fieldId": "bad", "label": "B", "type": "colour"}], "colour"),
     ],
 )
@@ -204,6 +206,31 @@ def test_builtin_overrides_are_enforced(admin_client, corp):
     assert "reference_link" in wrong.json()
     ok = _asset(admin_client, corp, description="CRM", reference_link="https://intranet.example")
     assert ok.status_code == 201, ok.json()
+
+
+def test_keys_inside_json_fields_can_be_customised(admin_client, corp):
+    """The asset form shows each objective as its own field: the customizer saves them by path."""
+    fields = [
+        {"fieldId": "name", "builtin": True},
+        {"fieldId": "security_objectives.privacy", "builtin": True, "label": "Privacy", "required": True},
+        {"fieldId": "disaster_recovery_objectives.rpo", "builtin": True, "archived": True},
+    ]
+    saved = _put(admin_client, fields)
+    assert saved.status_code == 200, saved.json()
+    missing = _asset(
+        admin_client,
+        corp,
+        security_objectives={"objectives": {"integrity": {"value": 2, "is_enabled": True}}},
+    )
+    assert missing.status_code == 400
+    assert missing.json() == {"security_objectives": ["Privacy: This field is required."]}
+    ok = _asset(
+        admin_client, corp, security_objectives={"objectives": {"privacy": {"value": 1, "is_enabled": True}}}
+    )
+    assert ok.status_code == 201, ok.json()
+    # An edit that leaves the objectives alone isn't held to the rule.
+    edit = admin_client.patch(f"/api/assets/{ok.json()['id']}/", {"description": "x"}, format="json")
+    assert edit.status_code == 200, edit.json()
 
 
 def test_schema_changes_are_audited(admin_client):

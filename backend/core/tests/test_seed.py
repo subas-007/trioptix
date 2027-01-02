@@ -16,6 +16,7 @@ from core.models import (
     EvidenceRevision,
     Perimeter,
     RequirementAssignment,
+    RiskAssessment,
     RiskScenario,
 )
 from iam import rbac
@@ -102,6 +103,37 @@ def test_reset_alone_removes_everything_demo(root):
     demo.reset()
     assert demo.summary() == dict.fromkeys(EXPECTED, 0)
     assert not demo.present()
+
+
+def test_reset_removes_studies_and_analyses_added_in_a_demo_domain(root):
+    """Someone trying the demo adds a BIA or an EBIOS study: they hold a demo perimeter (PROTECT)."""
+    from ebios.models import EbiosStudy
+    from resilience.models import BusinessImpactAnalysis
+
+    demo.seed()
+    perimeter = Perimeter.objects.filter(folder__name__startswith=demo.DEMO_PREFIX).first()
+    matrix = RiskAssessment.objects.filter(folder__name__startswith=demo.DEMO_PREFIX).first().risk_matrix
+    BusinessImpactAnalysis.objects.create(
+        name="Added BIA", folder=perimeter.folder, perimeter=perimeter, risk_matrix=matrix
+    )
+    EbiosStudy.objects.create(
+        name="Added study", folder=perimeter.folder, perimeter=perimeter, risk_matrix=matrix
+    )
+    demo.reset()
+    assert not demo.present()
+    assert not BusinessImpactAnalysis.objects.filter(name="Added BIA").exists()
+    assert not EbiosStudy.objects.filter(name="Added study").exists()
+
+
+def test_a_demo_administrator_can_reload_the_demo(root, client_for, settings):
+    """Signed in as admin@demo.local, reloading used to delete the requester: a 409."""
+    settings.DEMO_DATA_ENABLED = True
+    demo.seed()
+    admin = User.objects.get(email="admin@demo.local")
+    response = client_for(admin).post("/api/settings/demo-data/")
+    assert response.status_code == 201, response.content
+    assert User.objects.filter(pk=admin.pk).exists()
+    assert User.objects.filter(email__endswith="@demo.local").count() == 5
 
 
 def test_command(root, capsys):

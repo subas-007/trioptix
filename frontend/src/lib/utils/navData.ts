@@ -1,6 +1,7 @@
 /**
  * Sidebar (docs/12, OQ-20 order; regrouped in the UI review of 2026-12-23). Daily work first;
- * Library and Administration fold away. Settings lives in the account menu. Visibility is LG-23.
+ * Library and Administration fold away. Personal settings live in the account menu; everything an
+ * administrator configures is under Administration, in three sections. Visibility is LG-23.
  */
 import { m } from '#lib/paraglide/messages.js';
 import type { CurrentUser } from '#lib/types.ts';
@@ -18,8 +19,15 @@ export interface NavItem {
 	also?: string;
 	/** The module's feature flag (FR-PLT-04): hidden while it is off. */
 	flag?: string;
+	/** Administrators only (the pages that check `is_admin`, not a permission). */
+	admin?: boolean;
+	/** The sub-heading the item falls under in a long group; shown above the first visible item of it. */
+	section?: () => string;
 	children?: NavItem[];
 }
+
+/** Who the menu is for: the roles and rights, and whether the person is an administrator. */
+export type NavUser = Pick<CurrentUser, 'roles' | 'permissions'> & { is_admin?: boolean };
 
 export interface NavGroup {
 	id: string;
@@ -28,6 +36,10 @@ export interface NavGroup {
 	/** Rarely used groups fold away; closed unless the user opened them or the current page is in them. */
 	collapsible?: boolean;
 }
+
+const ORG = () => m.nav_section_organisation();
+const ACCESS = () => m.nav_section_access();
+const SYSTEM = () => m.nav_section_system();
 
 export const NAV: NavGroup[] = [
 	{
@@ -130,9 +142,7 @@ export const NAV: NavGroup[] = [
 				model: 'threatindicator',
 				flag: 'threat_intel'
 			},
-			{ href: '/incidents', label: () => m.model_incident_plural(), model: 'incident', flag: 'incidents' },
-			// Administrators only: connections hold credentials.
-			{ href: '/integrations', label: () => m.nav_integrations(), model: 'connection' }
+			{ href: '/incidents', label: () => m.model_incident_plural(), model: 'incident', flag: 'incidents' }
 		]
 	},
 	{
@@ -203,20 +213,62 @@ export const NAV: NavGroup[] = [
 		label: () => m.nav_group_administration(),
 		collapsible: true,
 		items: [
-			{ href: '/folders', label: () => m.nav_domains(), model: 'folder' },
-			{ href: '/perimeters', label: () => m.nav_perimeters(), model: 'perimeter' },
-			{ href: '/users', label: () => m.nav_users(), model: 'user', also: 'view_usergroup' },
-			{ href: '/user-groups', label: () => m.nav_user_groups(), model: 'usergroup' },
-			{ href: '/teams', label: () => m.nav_teams(), model: 'team' },
-			{ href: '/settings/invitations', label: () => m.nav_invitations(), model: 'invitation' },
-			{ href: '/role-assignments', label: () => m.nav_role_assignments(), model: 'roleassignment' },
-			{ href: '/roles', label: () => m.nav_roles(), model: 'role' },
+			{ href: '/folders', label: () => m.nav_domains(), model: 'folder', section: ORG },
+			{ href: '/perimeters', label: () => m.nav_perimeters(), model: 'perimeter', section: ORG },
+			{
+				href: '/filtering-labels',
+				label: () => m.nav_filtering_labels(),
+				model: 'filteringlabel',
+				section: ORG
+			},
+			{ href: '/users', label: () => m.nav_users(), model: 'user', also: 'view_usergroup', section: ACCESS },
+			{ href: '/user-groups', label: () => m.nav_user_groups(), model: 'usergroup', section: ACCESS },
+			{ href: '/teams', label: () => m.nav_teams(), model: 'team', section: ACCESS },
+			{
+				href: '/settings/invitations',
+				label: () => m.nav_invitations(),
+				model: 'invitation',
+				section: ACCESS
+			},
+			{
+				href: '/role-assignments',
+				label: () => m.nav_role_assignments(),
+				model: 'roleassignment',
+				section: ACCESS
+			},
+			{ href: '/roles', label: () => m.nav_roles(), model: 'role', section: ACCESS },
+			{ href: '/settings/sign-in', label: () => m.nav_sign_in(), admin: true, section: SYSTEM },
+			{
+				href: '/settings/general',
+				label: () => m.nav_general_settings(),
+				model: 'globalsettings',
+				also: 'change_globalsettings',
+				section: SYSTEM
+			},
+			{
+				href: '/settings/feature-flags',
+				label: () => m.settings_feature_flags(),
+				model: 'featureflags',
+				also: 'change_featureflags',
+				section: SYSTEM
+			},
 			{
 				href: '/form-customizer',
 				label: () => m.nav_form_customizer(),
 				model: 'formschema',
-				also: 'change_formschema'
-			}
+				also: 'change_formschema',
+				section: SYSTEM
+			},
+			{
+				href: '/settings/assistant',
+				label: () => m.nav_assistant_settings(),
+				model: 'assistantsettings',
+				section: SYSTEM
+			},
+			// Administrators only: connections hold credentials.
+			{ href: '/integrations', label: () => m.nav_integrations(), model: 'connection', section: SYSTEM },
+			{ href: '/settings/webhooks', label: () => m.wh_title(), model: 'webhook', section: SYSTEM },
+			{ href: '/audit-log', label: () => m.nav_audit_log(), model: 'logentry', section: SYSTEM }
 		]
 	}
 ];
@@ -256,8 +308,9 @@ export function isAuditeeOnly(user: Pick<CurrentUser, 'roles'>): boolean {
 /** Feature flags as the API returns them; a flag missing here counts as on. */
 export type Flags = Record<string, boolean>;
 
-function itemVisible(item: NavItem, user: Pick<CurrentUser, 'roles' | 'permissions'>, flags: Flags): boolean {
+function itemVisible(item: NavItem, user: NavUser, flags: Flags): boolean {
 	if (item.flag && flags[item.flag] === false) return false;
+	if (item.admin && !user.is_admin) return false;
 	if (item.everyone) return true;
 	if (isAuditeeOnly(user)) return false;
 	if (item.also && !holdsAnywhere(user.permissions, item.also)) return false;
@@ -265,11 +318,7 @@ function itemVisible(item: NavItem, user: Pick<CurrentUser, 'roles' | 'permissio
 }
 
 /** SHOW(item) per LG-23. A parent shows while any child shows; it then links to its first visible child. */
-export function visibleItems(
-	items: NavItem[],
-	user: Pick<CurrentUser, 'roles' | 'permissions'>,
-	flags: Flags = {}
-): NavItem[] {
+export function visibleItems(items: NavItem[], user: NavUser, flags: Flags = {}): NavItem[] {
 	const out: NavItem[] = [];
 	for (const item of items) {
 		if (item.children) {
@@ -283,13 +332,13 @@ export function visibleItems(
 	return out;
 }
 
-export function visibleNav(user: Pick<CurrentUser, 'roles' | 'permissions'>, flags: Flags = {}): NavGroup[] {
+export function visibleNav(user: NavUser, flags: Flags = {}): NavGroup[] {
 	return NAV.map((g) => ({ ...g, items: visibleItems(g.items, user, flags) })).filter(
 		(g) => g.items.length > 0
 	);
 }
 
-export function visibleFooter(user: Pick<CurrentUser, 'roles' | 'permissions'>): NavItem[] {
+export function visibleFooter(user: NavUser): NavItem[] {
 	return visibleItems(NAV_FOOTER, user);
 }
 

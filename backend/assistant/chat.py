@@ -7,6 +7,7 @@ access rules. Nothing is kept: the browser sends the conversation's text with ea
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -38,13 +39,15 @@ without markdown headings or tables."""
 #: Most tool rounds in one answer, so a question can't run on without end.
 MAX_ROUNDS = 8
 MAX_TOKENS = 16000
+#: Seconds one answer may take across its rounds; the web server allows 300 (startup.sh).
+DEADLINE = 240.0
 #: Models that take the server-side fallback on a refusal (Claude Haiku 5.5 has none).
 FALLBACK_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"}
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 
 def _client(api_key: str) -> Any:
-    return anthropic.Anthropic(api_key=api_key, timeout=120.0, max_retries=2)
+    return anthropic.Anthropic(api_key=api_key, timeout=90.0, max_retries=1)
 
 
 #: Tests replace this with a scripted model.
@@ -95,7 +98,15 @@ def answer(user: Any, history: list[dict[str, str]], config: AssistantSettings |
     seen: dict[str, dict[str, str]] = {}
     used: list[str] = []
 
+    started = time.monotonic()
     for _ in range(MAX_ROUNDS):
+        if time.monotonic() - started > DEADLINE:
+            return Answer(
+                "That question took too long to answer. Try a narrower one.",
+                "deadline",
+                list(seen.values()),
+                used,
+            )
         try:
             response = client.beta.messages.create(messages=messages, **options)
         except anthropic.AuthenticationError as exc:

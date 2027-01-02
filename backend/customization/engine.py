@@ -136,6 +136,28 @@ def builtin_fields(module: str) -> dict[str, serializers.Field]:
     return {name: f for name, f in fields.items() if not f.read_only and name not in {"custom_fields", "id"}}
 
 
+def _json_key(builtins: dict[str, serializers.Field], fid: str) -> tuple[str, str] | None:
+    """`security_objectives.privacy`: a key inside one of the module's writable JSON fields.
+
+    The forms show some JSON fields as one field per key (an asset's objectives, a control's
+    costs), so the customizer lists each key, under its dotted path.
+    """
+    head, dot, key = fid.partition(".")
+    if dot and key and isinstance(builtins.get(head), serializers.JSONField) and CUSTOM_ID.match(key):
+        return head, key
+    return None
+
+
+def _json_member(holder: Any, key: str) -> Any:
+    """A key's value in a JSON field: flat (`{"build": …}`) or the objectives shape
+    (`{"objectives": {"privacy": {"value": 2, …}}}`)."""
+    if not isinstance(holder, dict):
+        return None
+    inner = holder.get("objectives")
+    member = inner.get(key) if isinstance(inner, dict) else holder.get(key)
+    return member.get("value") if isinstance(member, dict) and "value" in member else member
+
+
 # --- the definition ------------------------------------------------------------------
 
 
@@ -160,10 +182,11 @@ def clean_definition(module: str, definition: Any, previous: list[dict[str, Any]
             continue
         seen.add(fid)
         if field.get("builtin"):
-            if fid not in builtins:
+            if fid not in builtins and not _json_key(builtins, fid):
                 errors.append(f"{fid}: not a field of this form.")
                 continue
-            if field.get("archived") and builtins[fid].required:
+            platform_required = fid in builtins and builtins[fid].required
+            if field.get("archived") and platform_required:
                 errors.append(f"{fid}: a field the platform requires cannot be hidden.")
             entry = {
                 k: v
@@ -180,7 +203,7 @@ def clean_definition(module: str, definition: Any, previous: list[dict[str, Any]
                     "validationRule",
                 }
             }
-            if builtins[fid].required:
+            if platform_required:
                 entry.pop("required", None)  # always required; nothing to override
             _check_rule(fid, entry.get("validationRule"), errors)
             out.append(entry)
@@ -275,6 +298,20 @@ def validate_record(
         if not field.get("builtin") or field.get("archived"):
             continue
         name = field["fieldId"]
+        head, dot, key = name.partition(".")
+        if dot:  # a key inside a JSON field: checked there, reported on the JSON field
+            present = head in attrs
+            value = _json_member(attrs.get(head), key)
+            if not present and not creating:
+                continue
+            label = field.get("label") or key
+            if field.get("required") and _empty(value):
+                errors.setdefault(head, []).append(f"{label}: {REQUIRED}")
+            elif not _empty(value) and field.get("validationRule"):
+                msg = _rule_error(field, value)
+                if msg:
+                    errors.setdefault(head, []).append(f"{label}: {msg}")
+            continue
         present = name in attrs
         value = attrs.get(name)
         if field.get("required") and (creating or present) and _empty(value):

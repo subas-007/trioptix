@@ -1,5 +1,38 @@
 # Changelog
 
+## Form customizer, assistant time limit, Administration menu, guide cover — 2027-01-02
+
+- Form customizer: saving failed on Assets ("obj_confidentiality: not a field of this form") and
+  on Applied controls ("cost_build …"). Those forms show each key of a JSON field (an asset's
+  objectives and recovery objectives, a control's costs) as a field of its own; the customizer now
+  stores them under their path (`security_objectives.privacy`), the API accepts a key of one of the
+  module's JSON fields and enforces Required and the rule on it, and the form applies the entry.
+- Form customizer: after a save the page switched to Assets, so the next save posted the Assets
+  form. The save now keeps the module you are editing. All 13 modules save and revert.
+- Assistant: the web server stopped any request after 30 seconds, which a question with a few
+  look-ups easily passes. It now allows 300 seconds (`GUNICORN_TIMEOUT`), runs 4 threads per
+  worker (`GUNICORN_THREADS`) so a long answer doesn't hold up other pages, and keeps idle
+  connections for 150 seconds (`GUNICORN_KEEPALIVE`), longer than the frontend and Caddy keep
+  theirs. An answer stops after 240 seconds with "That question took too long to answer".
+- Menu: Administration holds every page an administrator configures, in three sections:
+  Organisation (Domains, Perimeters, Labels), Users & access (Users, User groups, Teams,
+  Invitations, Role assignments, Roles) and System (Sign-in & SSO, General settings, Feature
+  flags, Form customizer, Assistant settings, API integrations, Webhooks, Audit log). API
+  integrations moved there from Security operations; the system pages were reachable only through
+  Settings. Settings in the account menu is unchanged.
+- Demo data: reloading it failed ("This conflicts with an existing object") when someone had added
+  a business impact analysis or an EBIOS study in a demo domain, and whenever the person reloading
+  was signed in as a demo account (the reset deleted them while logging it). Both are fixed; the
+  person reloading keeps their account.
+- First run: a failed step (domain, demo data) now shows its error on that step; it used to fall
+  back to step 1, "This instance already has an administrator".
+- User guide: a standard cover (the wordmark top left without the screenshot frame, the title in
+  the upper third, version and date at the foot), and the menu pages and paths updated.
+- Backend tests on Windows: run from Git Bash, they hung on the first file upload, because
+  python-magic loaded Git's own `msys-magic-1.dll`. The tests now leave Git's folders out of the
+  search, so without a libmagic they fail at once. `backend/scripts/test-in-docker.sh` runs the
+  whole suite on Linux with libmagic, as CI does (990 passed).
+
 ## Dashboard: the critique's "worth fixing" items — 2027-01-02
 
 - Tiles are for news: a count at 0 leaves the grid for one quiet "At zero:" line (still linked).

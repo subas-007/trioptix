@@ -73,7 +73,7 @@ def _demo_folders() -> list[Folder]:
 
 
 @transaction.atomic
-def reset() -> None:
+def reset(keep: Any = None) -> None:
     """Delete in dependency order, so PROTECT links (audit → perimeter) never block the domains."""
     folders = _demo_folders()
     label = FilteringLabel.objects.filter(label=DEMO_LABEL).first()
@@ -88,14 +88,34 @@ def reset() -> None:
     owned(RiskAssessment).delete()
     RequirementAssignment.objects.filter(folder__in=folders).delete()
     owned(ComplianceAssessment).delete()
+    from ebios.models import EbiosStudy
+    from resilience.models import BusinessImpactAnalysis
     from secops.models import Patch, ThreatIndicator
     from vendors.models import Vendor
 
-    for model in (Vendor, Patch, ThreatIndicator, Vulnerability, AppliedControl, Evidence, Asset, Perimeter):
+    # Studies and impact analyses someone added in a demo domain hold its perimeters (PROTECT).
+    for model in (
+        EbiosStudy,
+        BusinessImpactAnalysis,
+        Vendor,
+        Patch,
+        ThreatIndicator,
+        Vulnerability,
+        AppliedControl,
+        Evidence,
+        Asset,
+        Perimeter,
+    ):
         owned(model).delete()
     for folder in sorted(folders, key=lambda f: -len(list(f.get_ancestors()))):
         folder.delete()
-    User.objects.filter(email__endswith="@demo.local").delete()
+    # `keep`: the person reloading the demo, when signed in as a demo account. The deletions above
+    # are logged with them as the actor, so deleting them too breaks the audit log's link; the seed
+    # reuses their account and resets its password.
+    users = User.objects.filter(email__endswith="@demo.local")
+    if keep is not None:
+        users = users.exclude(pk=keep.pk)
+    users.delete()
 
 
 # --- seed ----------------------------------------------------------------------------------------
@@ -240,12 +260,12 @@ def _objectives(values: dict[str, int] | None) -> dict[str, Any]:
 
 
 @transaction.atomic
-def seed(*, reset_first: bool = False) -> dict[str, int]:
+def seed(*, reset_first: bool = False, keep: Any = None) -> dict[str, int]:
     password = settings.DEMO_PASSWORD
     if not password:
         raise DemoError("Set DEMO_PASSWORD to load demo data.")
     if reset_first:
-        reset()
+        reset(keep)
     elif present():
         return summary()
 

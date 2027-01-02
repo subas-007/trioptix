@@ -99,6 +99,14 @@ const COLUMN_OF: Record<FieldType, ColumnDef['kind']> = {
 	file: 'fk'
 };
 
+/**
+ * The id a built-in field has in a stored definition: its API field, or for a key inside one of
+ * the API's JSON fields (an asset's objectives, a control's costs) the dotted path to that key.
+ */
+export function schemaIdOf(field: FieldDef): string {
+	return field.path ? field.path.join('.') : field.name;
+}
+
 /** The type of a built-in field, as the customizer shows it. */
 export function typeOfKind(field: FieldDef): FieldType | 'link' {
 	switch (field.kind) {
@@ -165,16 +173,16 @@ function overridden(field: FieldDef, f: SchemaField): FieldDef {
 export function applySchema(def: ModelDef, schema: FormSchema | null | undefined): ModelDef {
 	const list = schema?.definition.fields ?? [];
 	if (!list.length) return def;
-	const byName = new Map(def.fields.map((f) => [f.name, f]));
+	const byId = new Map(def.fields.map((f) => [schemaIdOf(f), f]));
 	const listed = new Set(list.filter((f) => f.builtin).map((f) => f.fieldId));
-	const fields: FieldDef[] = def.fields.filter((f) => !listed.has(f.name));
+	const fields: FieldDef[] = def.fields.filter((f) => !listed.has(schemaIdOf(f)));
 	const relabel = new Map<string, string>();
 	const custom: SchemaField[] = [];
 	for (const f of list) {
 		if (f.builtin) {
-			const base = byName.get(f.fieldId);
+			const base = byId.get(f.fieldId);
 			if (!base) continue;
-			if (f.label) relabel.set(f.fieldId, f.label);
+			if (f.label) relabel.set(base.name, f.label);
 			if (f.archived && !base.required) continue;
 			fields.push(overridden(base, f));
 		} else {

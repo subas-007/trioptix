@@ -87,10 +87,15 @@ const html = `<!DOCTYPE html>
 @page { size: A4; margin: 18mm 16mm 20mm; }
 html { font-family: Inter, system-ui, sans-serif; font-size: 10pt; line-height: 1.5; color: #0f172a; }
 body { margin: 0; }
-.cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; gap: 6mm; }
-.cover img { width: 70mm; }
-.cover h1 { font-size: 28pt; margin: 0; border: 0; }
-.cover p { color: #475569; margin: 0; }
+/* The cover: the wordmark top left, the title in the upper third, version and date at the foot. */
+.cover { height: 250mm; display: flex; flex-direction: column; }
+.cover img.wordmark { width: 60mm; height: auto; margin: 0; border: 0; border-radius: 0; }
+.cover .title { margin-top: 68mm; }
+.cover .rule { width: 16mm; height: 1.2mm; background: #0b5bd3; margin-bottom: 7mm; }
+.cover h1 { font-size: 30pt; line-height: 1.15; margin: 0 0 4mm; padding: 0; border: 0; }
+.cover .lead { font-size: 12pt; color: #475569; max-width: 125mm; margin: 0; }
+.cover .meta { margin: auto 0 0; padding-top: 4mm; border-top: 1px solid #cbd5e1;
+      display: flex; justify-content: space-between; font-size: 9pt; color: #475569; }
 .chapter { break-before: page; }
 h1 { font-size: 20pt; border-bottom: 2px solid #0b5bd3; padding-bottom: 2mm; }
 h2 { font-size: 14pt; margin-top: 8mm; break-after: avoid; }
@@ -111,10 +116,13 @@ blockquote p { margin: 1mm 0; }
 hr { display: none; }
 </style></head><body>
 <section class="cover">
-  <img src="${logo}" alt="Trioptix" data-keep>
-  <h1>User reference guide</h1>
-  <p>Every page of Trioptix, step by step, with screenshots from a test installation that holds only synthetic data.</p>
-  <p>Version ${escapeAttr(version)} · ${today}</p>
+  <img class="wordmark" src="${logo}" alt="Trioptix" data-keep>
+  <div class="title">
+    <div class="rule"></div>
+    <h1>User reference guide</h1>
+    <p class="lead">Every page of Trioptix, step by step, with screenshots from a test installation that holds only synthetic data.</p>
+  </div>
+  <p class="meta"><span>Version ${escapeAttr(version)}</span><span>${today}</span></p>
 </section>
 ${files.map(chapterHtml).join('\n')}
 </body></html>`;

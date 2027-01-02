@@ -3,7 +3,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { api, readJson, splitErrors } from '#lib/server/backend.ts';
 import { loadFormSchema } from '#lib/server/crud.ts';
 import { getModel, holdsAnywhere } from '#lib/utils/crud.ts';
-import { CUSTOMIZABLE, isCustomizable, typeOfKind } from '#lib/utils/formSchema.ts';
+import { CUSTOMIZABLE, isCustomizable, schemaIdOf, typeOfKind } from '#lib/utils/formSchema.ts';
 import type { ApiErrors } from '#lib/types.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -18,7 +18,7 @@ export const load: PageServerLoad = async (event) => {
 		module,
 		modules: CUSTOMIZABLE.map((key) => ({ value: key, label: getModel(key)!.plural() })),
 		builtins: def.fields.map((f) => ({
-			name: f.name,
+			name: schemaIdOf(f),
 			label: f.label(),
 			type: typeOfKind(f),
 			platformRequired: Boolean(f.required),

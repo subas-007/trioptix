@@ -35,6 +35,15 @@ import TriangleExclamationPoint from '@lucide/svelte/icons/triangle-exclamation-
 import User from '@lucide/svelte/icons/user';
 import UserCheck from '@lucide/svelte/icons/user-check';
 import Users from '@lucide/svelte/icons/users';
+import Bot from '@lucide/svelte/icons/bot';
+import LogIn from '@lucide/svelte/icons/log-in';
+import MailPlus from '@lucide/svelte/icons/mail-plus';
+import ScrollText from '@lucide/svelte/icons/scroll-text';
+import Settings from '@lucide/svelte/icons/settings';
+import Tags from '@lucide/svelte/icons/tags';
+import ToggleRight from '@lucide/svelte/icons/toggle-right';
+import UsersRound from '@lucide/svelte/icons/users-round';
+import Webhook from '@lucide/svelte/icons/webhook';
 
 export const NAV_ICONS: Record<string, Component> = {
 	'/analytics': LayoutDashboard,
@@ -70,6 +79,15 @@ export const NAV_ICONS: Record<string, Component> = {
 	'/user-groups': Users,
 	'/role-assignments': UserCheck,
 	'/roles': KeyRound,
+	'/filtering-labels': Tags,
+	'/teams': UsersRound,
+	'/settings/invitations': MailPlus,
+	'/settings/sign-in': LogIn,
+	'/settings/general': Settings,
+	'/settings/feature-flags': ToggleRight,
 	'/form-customizer': FormInput,
+	'/settings/assistant': Bot,
+	'/settings/webhooks': Webhook,
+	'/audit-log': ScrollText,
 	'/help': CircleQuestionMark
 };
