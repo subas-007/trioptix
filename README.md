@@ -25,6 +25,9 @@ overview.
   people without an account, and a zip of evidence files.
 - **Quality checks:** records that look done but miss something, such as a compliant requirement
   with no evidence or a control with no owner.
+- **Dashboard:** one reading order (what needs you first, then compliance, risk and controls, then
+  the executive trends), shown by role and permission; every count opens its list, filtered, and a
+  heatmap cell opens the scenarios it counts.
 - **Metrics:** custom metrics with a daily history and dashboard tiles, and data feeds that Power BI
   and other tools read with a personal access token.
 - **Integrations:** Jira and ServiceNow tickets raised from controls, incidents and findings; every
@@ -47,11 +50,15 @@ quantified with a FAIR analysis (expected annual loss and a loss exceedance curv
 (frameworks, import kit, FAIR), the specification's release 2, phases R2-1…R2-7
 ([plan](docs/13-R2-Plan.md)), its release 3, phases R3-0…R3-7 ([plan](docs/14-R3-Plan.md)), and the
 hardening phases P1–P3 and P5 ([plan](docs/15-Hardening-Plan.md)): production readiness, encrypted
-backups, a security review and an offensive security test. Release 1 acceptance is recorded in
+backups, a security review and an offensive security test. Also on `main`: the user reference
+guide, the installation package, and the dashboard redesign (two design critiques, their fixes and a
+polish pass). Release 1 acceptance is recorded in
 [`docs/uat/r1-signoff.md`](docs/uat/r1-signoff.md): accepted by the product owner on 2026-12-24.
 See [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 The engineering documents are in [`docs/`](docs/00-INDEX.md) and the API reference in
-[`docs/api.md`](docs/api.md).
+[`docs/api.md`](docs/api.md). Who the product is for and the principles it is designed by are in
+[`PRODUCT.md`](PRODUCT.md); the design system (colours, type, spacing, components and their rules)
+is in [`DESIGN.md`](DESIGN.md).
 
 ## Install from the package
 
@@ -136,7 +143,9 @@ frontend/   SvelteKit web app; the browser talks only to it, and it proxies the 
 packaging/  the installation package: installer, management command, build script
 tools/      mcp-server (a separate program that exposes the API to AI tools over MCP), and
             libraries (builds the bundled framework libraries from the publishers' files)
-docs/       specification pack, ADRs, API reference, changelog
+docs/       specification pack, ADRs, API reference, changelog, user guide
+PRODUCT.md  who the product is for, and its design principles
+DESIGN.md   the design system: tokens and the rules that govern them
 ```
 
 ## Configuration
