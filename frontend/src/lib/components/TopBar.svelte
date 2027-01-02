@@ -77,8 +77,8 @@
 	}
 </script>
 
-<!-- Wraps on a narrow screen (release 2: the Field help switch made the row too long at 360 px):
-     the title keeps at least 10rem, and the controls move to a second row. -->
+<!-- One row on a phone: below 640 px the theme moves into the account menu and the title may
+     shrink to 7rem (truncated); it wraps only when a domain switcher is added beside them. -->
 <header
 	class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface px-4 py-1 lg:px-6"
 >
@@ -88,7 +88,7 @@
 		</svg>
 	</button>
 
-	<div class="flex min-w-40 flex-1 basis-0 flex-col justify-center py-1">
+	<div class="flex min-w-28 flex-1 basis-0 flex-col justify-center py-1 sm:min-w-40">
 		<!-- A trail of one is the page itself, already the heading below. -->
 		<Breadcrumbs items={crumbs.length > 1 ? crumbs : []} />
 		<h1 class="truncate text-lg font-semibold text-text">{title}</h1>
@@ -142,7 +142,7 @@
 	<!-- Theme: its own control in the top bar (§11.1). -->
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger
-			class="btn-ghost h-9"
+			class="btn-ghost hidden h-9 sm:inline-flex"
 			aria-label={m.theme_choose({ theme: themeOptions.find(([v]) => v === activeTheme)?.[1] ?? '' })}
 		>
 			<svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 fill-none stroke-current stroke-2">
@@ -221,6 +221,22 @@
 				<DropdownMenu.Item class="menu-item" onSelect={() => void startTour(user)}>
 					{m.tour_restart()}
 				</DropdownMenu.Item>
+				<!-- On a phone the theme button leaves the bar: its choice is here. -->
+				<div class="sm:hidden">
+					<DropdownMenu.Separator class="my-1 h-px bg-border" />
+					<DropdownMenu.RadioGroup value={activeTheme} onValueChange={chooseTheme}>
+						<DropdownMenu.GroupHeading class="px-3 py-1 text-xs font-semibold text-text-muted">
+							{m.theme()}
+						</DropdownMenu.GroupHeading>
+						{#each themeOptions as [value, label] (value)}
+							<DropdownMenu.RadioItem class="menu-item" {value}>
+								{#snippet children({ checked })}
+									<span class="w-4" aria-hidden="true">{checked ? '✓' : ''}</span>{label}
+								{/snippet}
+							</DropdownMenu.RadioItem>
+						{/each}
+					</DropdownMenu.RadioGroup>
+				</div>
 				<DropdownMenu.Separator class="my-1 h-px bg-border" />
 				<DropdownMenu.Item class="menu-item" onSelect={() => logoutForm?.requestSubmit()}>
 					{m.log_out()}

@@ -21,6 +21,7 @@
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { isDrawable } from '#lib/components/RiskMatrixGrid.svelte';
 	import { holdsAnywhere } from '#lib/utils/crud.ts';
+	import { useFieldHelp } from '#lib/utils/fieldHelpState.svelte.ts';
 	import { formatPercent } from '#lib/utils/format.ts';
 	import type { Choice } from '#lib/types.ts';
 
@@ -44,6 +45,8 @@
 		risk: can('add_riskassessment')
 	});
 	const o = $derived(data.overview);
+	/** Field help on: the terms the dashboard counts by are explained where they are counted. */
+	const fieldHelp = useFieldHelp();
 	function rangeHref(range: number): string {
 		const url = new URL(page.url.href);
 		url.searchParams.set('range', String(range));
@@ -78,6 +81,11 @@
 	const auditStatus = (value: string) =>
 		data.choices.auditStatus.find((c) => c.value === value)?.label ?? value;
 
+	/** A list filtered to one value (the chosen domain comes with its cookie, as for the tiles). */
+	function listHref(path: string, field: string, value: string): string {
+		return `${path}?${new URLSearchParams({ [field]: value })}`;
+	}
+
 	/** A heatmap cell opens the scenarios it counts, in that matrix. */
 	function cellHref(matrix: string, cell: { probability: number; impact: number }, name: string): string {
 		const query = new URLSearchParams({
@@ -95,6 +103,12 @@
 		danger: 'bg-danger-bg text-danger-fg',
 		warning: 'bg-warning-bg text-warning-fg',
 		info: 'bg-info-bg text-info-fg'
+	};
+	/** On a phone the icon is hidden: a dot in the same tone keeps the hint. */
+	const DOTS: Record<Tone, string> = {
+		danger: 'bg-danger-fg',
+		warning: 'bg-warning-fg',
+		info: 'bg-info-fg'
 	};
 	interface Tile {
 		label: string;
@@ -161,6 +175,9 @@
 		const ordered = mine.count > 0 ? [mine, ...rest] : [...rest, mine];
 		return ordered.filter((t) => t.shown);
 	});
+	/** Tiles are for news: what is at zero leaves the grid for one quiet line, still linked. */
+	const news = $derived(tiles.filter((t) => t.count > 0));
+	const quiet = $derived(tiles.filter((t) => t.count === 0));
 </script>
 
 <div class="flex flex-col gap-6">
@@ -186,11 +203,29 @@
 	{:else}
 		<section aria-labelledby="attention-heading">
 			<h2 id="attention-heading" class="mb-3 text-base font-semibold text-text">{m.dashboard_attention()}</h2>
-			<ul class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-6">
-				{#each tiles as t (t.href)}
-					{@render tile(t)}
-				{/each}
-			</ul>
+			{#if news.length}
+				<ul class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 2xl:grid-cols-6">
+					{#each news as t (t.href)}
+						{@render tile(t)}
+					{/each}
+				</ul>
+			{:else}
+				<p class="text-sm text-text">{m.dashboard_nothing_needs_you()}</p>
+			{/if}
+			{#if quiet.length}
+				<div class="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-text-muted">
+					<span>{m.dashboard_at_zero()}</span>
+					<ul class="contents">
+						{#each quiet as t (t.href)}
+							<li>
+								<a class="link text-text-muted" href={t.href}>
+									{t.label} <span class="tabular-nums">{t.count}</span>
+								</a>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
 		</section>
 
 		{#if data.metricsFailed}
@@ -215,12 +250,14 @@
 		{#if sees.audits}
 			<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
 				<section aria-labelledby="requirements-heading" class="card">
-					<h2
-						id="requirements-heading"
-						class="border-b border-border px-4 py-3 text-base font-semibold text-text"
-					>
-						{m.dashboard_requirements()}
-					</h2>
+					<div class="flex items-center gap-2 border-b border-border px-4 py-3">
+						<h2 id="requirements-heading" class="flex-1 text-base font-semibold text-text">
+							{m.dashboard_requirements()}
+						</h2>
+						{#if o.audits.count}
+							<a class="link text-sm" href="/compliance-assessments">{m.dashboard_view_audits()}</a>
+						{/if}
+					</div>
 					{#if requirementFigures.assessable_count === 0}
 						<EmptyState
 							title={m.empty_title({ name: m.dashboard_requirements().toLowerCase() })}
@@ -256,7 +293,9 @@
 							</p>
 							<CountBars
 								label={m.f_status()}
-								bars={bars(o.audits.by_status, data.choices.auditStatus)}
+								bars={bars(o.audits.by_status, data.choices.auditStatus, (v) =>
+									listHref('/compliance-assessments', 'status', v)
+								)}
 								hideZero
 							/>
 						</div>
@@ -368,6 +407,11 @@
 									</a>
 								{/if}
 							</div>
+							{#if fieldHelp.on}
+								<p class="border-b border-border bg-page px-4 py-2 text-sm text-text-muted">
+									{m.dashboard_tolerance_help()}
+								</p>
+							{/if}
 							{#if o.risks.high.count === 0}
 								<EmptyState title={m.dashboard_none_above()} body={m.dashboard_no_high_risks()} level={3} />
 							{:else}
@@ -392,7 +436,9 @@
 									<h3 class="mb-3 text-sm font-semibold text-text">{m.dashboard_treatment()}</h3>
 									<CountBars
 										label={m.dashboard_by_treatment()}
-										bars={bars(o.risks.by_treatment, data.choices.treatment)}
+										bars={bars(o.risks.by_treatment, data.choices.treatment, (v) =>
+											listHref('/risk-scenarios', 'treatment', v)
+										)}
 										hideZero
 									/>
 								</div>
@@ -410,7 +456,9 @@
 							<div class="p-4">
 								<CountBars
 									label={m.f_status()}
-									bars={bars(o.controls.by_status, data.choices.controlStatus)}
+									bars={bars(o.controls.by_status, data.choices.controlStatus, (v) =>
+										listHref('/applied-controls', 'status', v)
+									)}
 									hideZero
 								/>
 							</div>
@@ -445,15 +493,15 @@
 		>
 			<span
 				aria-hidden="true"
-				class={[
-					'hidden size-9 shrink-0 items-center justify-center rounded-md sm:flex',
-					t.count ? TONES[t.tone] : 'bg-page text-text-muted'
-				]}
+				class="hidden size-9 shrink-0 items-center justify-center rounded-md sm:flex {TONES[t.tone]}"
 			>
 				<t.icon class="size-4.5" />
 			</span>
 			<span class="flex min-w-0 flex-1 flex-col gap-1">
-				<span class="text-sm font-medium text-text-muted">{t.label}</span>
+				<span class="flex items-baseline gap-2 text-sm font-medium text-text-muted">
+					<span aria-hidden="true" class="size-2 shrink-0 rounded-full sm:hidden {DOTS[t.tone]}"></span>
+					{t.label}
+				</span>
 				<span class="font-heading text-2xl font-semibold text-text tabular-nums">{t.count}</span>
 			</span>
 			<ChevronRight

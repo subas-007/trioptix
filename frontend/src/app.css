@@ -72,7 +72,13 @@
    - series-2: the second slot (orange), for a second series beside series-1 (FAIR residual); under
      3:1 on the light surface, so its chart has a legend, a dashed line and a table view;
    - success / warning / neutral: the states of a patch; the light amber is under 3:1, so every
-     chart that uses it also labels its values and has a table view. */
+     chart that uses it also labels its values and has a table view;
+   - context / faint: greys for series that give context and are not acted on (other rated risks,
+     vendor tiers; not rated, under 3:1, so legend and table carry it): the logo blue stays for
+     what can be clicked (DESIGN.md "One Blue"). Checked 2027-01-02: red against context ΔE 14
+     colour-blind / 22 normal, context against faint ΔE 23 (light) and 26 (dark).
+   Severity stays one ordinal hue: the chips' green-amber-orange-red, tried as a stack on
+     2027-01-02, fails for colour-blind readers (orange and amber ΔE 0.5–4.3 in both schemes). */
 :root {
 	--chart-series-1: #257de0;
 	--chart-series-2: #f47230;
@@ -84,6 +90,8 @@
 	--chart-success: #0f9d63;
 	--chart-warning: #f2a600;
 	--chart-neutral: #8a94a6;
+	--chart-context: #5b6b85;
+	--chart-faint: #a8b2c2;
 	/* The brand wordmark is a token too: the dark scheme re-points it to the lightened version. */
 	--logo: url('/brand/logo.png');
 }
@@ -123,6 +131,8 @@
 	--chart-success: #22b573;
 	--chart-warning: #d28e05;
 	--chart-neutral: #6b7280;
+	--chart-context: #94a3b8;
+	--chart-faint: #4b5563;
 	color-scheme: dark;
 }
 
@@ -161,6 +171,8 @@
 		--chart-success: #22b573;
 		--chart-warning: #d28e05;
 		--chart-neutral: #6b7280;
+		--chart-context: #94a3b8;
+		--chart-faint: #4b5563;
 		color-scheme: dark;
 	}
 }

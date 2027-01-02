@@ -4,10 +4,10 @@
  * component so the shape of each chart is unit-tested without a browser.
  *
  * Colour jobs (dataviz method; palettes validated per scheme, see app.css):
- * - risk trend: high risks in the severity "high", other rated risks in series-1, not rated grey;
+ * - risk trend: above tolerance in the severity "high", other rated risks and not rated in greys;
  * - vulnerability aging: the one-hue severity ramp, critical at the bottom of each stack;
  * - patch compliance: the patch states (deployed, overdue, pending), never the severity reds;
- * - vendor tiers: one hue (series-1) — bar length carries the count, the axis names the tier.
+ * - vendor tiers: one context grey — bar length carries the count, the axis names the tier.
  */
 import type { EChartsOption } from 'echarts';
 
@@ -67,6 +67,8 @@ export interface ChartTokens {
 	success: string;
 	warning: string;
 	neutral: string;
+	context: string;
+	faint: string;
 	shadow: string;
 	animate: boolean;
 }
@@ -93,6 +95,8 @@ export function readTokens(el: Element): ChartTokens {
 		success: v('--chart-success'),
 		warning: v('--chart-warning'),
 		neutral: v('--chart-neutral'),
+		context: v('--chart-context'),
+		faint: v('--chart-faint'),
 		shadow: v('--shadow-raised'),
 		animate: !matchMedia('(prefers-reduced-motion: reduce)').matches
 	};
@@ -180,8 +184,8 @@ export function trendOption(points: TrendPoint[], l: TrendLabels, t: ChartTokens
 		// "8 above tolerance" when 3 were). Most severe first, as in the description and the table.
 		series: [
 			series(l.high, t.riskHigh, (p) => p.high, 3),
-			series(l.other, t.series1, (p) => p.rated - p.high, 2),
-			series(l.unrated, t.neutral, (p) => p.scenarios - p.rated, 1)
+			series(l.other, t.context, (p) => p.rated - p.high, 2),
+			series(l.unrated, t.faint, (p) => p.scenarios - p.rated, 1)
 		]
 	};
 }
@@ -296,7 +300,7 @@ export function tierOption(
 				name: seriesName,
 				type: 'bar',
 				barMaxWidth: 24,
-				itemStyle: { color: t.series1, borderRadius: [0, 4, 4, 0] },
+				itemStyle: { color: t.context, borderRadius: [0, 4, 4, 0] },
 				label: { show: true, position: 'right', color: t.text, fontSize: 12 },
 				data: TIERS.map((tier) => byTier[tier] ?? 0)
 			}

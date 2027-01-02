@@ -183,7 +183,7 @@
 				})}
 				onclick={() => toggle(probability.id, impact.id)}
 			>
-				<span class="font-semibold">{count}</span>
+				<span class="text-base font-semibold tabular-nums">{count}</span>
 				<span>{level?.name}</span>
 			</button>
 		{:else if count > 0 && hrefFor}
@@ -197,20 +197,23 @@
 					count
 				})}
 			>
-				<span class="font-semibold">{count}</span>
+				<span class="text-base font-semibold tabular-nums">{count}</span>
 				<span>{level?.name}</span>
 			</a>
 		{:else}
-			<!-- An empty cell keeps its level's tint and name but drops the number's weight, so the
-			     cells that hold scenarios are the ones that stand out. -->
-			<div class="{BOX} border-border {TONE_CLASS[toneOf(level)]}">
-				{#if count > 0}
-					<span class="font-semibold">{count}</span>
-				{:else}
-					<span aria-hidden="true">–</span><span class="sr-only">0</span>
-				{/if}
-				<span>{level?.name}</span>
-			</div>
+			<!-- Only a cell with scenarios wears its level's colour: an empty one is the plain surface with
+			     its level named small, so the occupied cells are what the eye finds. -->
+			{#if count > 0}
+				<div class="{BOX} border-border {TONE_CLASS[toneOf(level)]}">
+					<span class="text-base font-semibold tabular-nums">{count}</span>
+					<span>{level?.name}</span>
+				</div>
+			{:else}
+				<div class="{BOX} border-border bg-surface text-text-muted">
+					<span class="sr-only">0</span>
+					<span class="text-xs">{level?.name}</span>
+				</div>
+			{/if}
 		{/if}
 	</td>
 {/snippet}

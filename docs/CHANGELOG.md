@@ -1,5 +1,24 @@
 # Changelog
 
+## Dashboard: the critique's "worth fixing" items — 2027-01-02
+
+- Tiles are for news: a count at 0 leaves the grid for one quiet "At zero:" line (still linked).
+  When every count is 0 the page says "Nothing needs your attention in the domains you can see."
+  On a phone each tile keeps a dot in its tone.
+- Heatmap: only a cell with scenarios wears its level's colour, with a larger count; an empty cell
+  is the plain surface with its level named small (also on the risk assessment page).
+- Audit status, risk treatment and control status counts open their lists, filtered.
+  Requirement results links to the audits.
+- "Risks above tolerance" says what tolerance means while Field help is on.
+- The executive overview hint no longer assumes a mouse.
+- Retry (everywhere) says "Retrying…" while it runs, and "Still unavailable (last tried at …)"
+  when the failure comes back, which screen readers announce.
+- On a phone the theme choice moves into the account menu, so the top bar stays on one row.
+- Charts: other rated risks and vendor tiers are grey (`--chart-context`, `--chart-faint` for not
+  rated) instead of a blue close to the logo's. Vulnerability severities keep their one red ramp:
+  the chips' green-amber-orange-red was tried and fails colour-blind checks as a stack (DESIGN.md).
+- Requirement results cannot yet open a filtered list of requirements: there is no such list page.
+
 ## Dashboard critique fixes — 2027-01-02
 
 From a second design critique of the dashboard (26 of 40); the owner chose its two "fix first"

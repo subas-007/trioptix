@@ -24,6 +24,8 @@ const T: ChartTokens = {
 	success: 'green',
 	warning: 'amber',
 	neutral: 'grey',
+	context: 'slate',
+	faint: 'pale',
 	shadow: 'none',
 	animate: false
 };
@@ -59,7 +61,7 @@ describe('executive charts', () => {
 				['2026-12-23', 0]
 			]
 		]);
-		expect(s.map((x) => x.itemStyle.color)).toEqual(['red', 'blue', 'grey']);
+		expect(s.map((x) => x.itemStyle.color)).toEqual(['red', 'slate', 'pale']);
 	});
 
 	it('stacks aging worst first, in the severity ramp, rounding only the top', () => {
@@ -100,10 +102,10 @@ describe('executive charts', () => {
 		expect((o.title as { text: string }).text).toBe('60%');
 	});
 
-	it('orders tiers most critical first, in one hue', () => {
+	it('orders tiers most critical first, in one context grey', () => {
 		const s = series(tierOption({ critical: 1, high: 2, medium: 0, low: 4 }, (t) => t, 'Vendors', T));
 		expect(s[0]!.data).toEqual([1, 2, 0, 4]);
-		expect(s[0]!.itemStyle.color).toBe('blue');
+		expect(s[0]!.itemStyle.color).toBe('slate');
 	});
 
 	it('knows when there is nothing to draw', () => {

@@ -233,7 +233,11 @@ Each is a background and a text colour used together, never apart:
 - **Severity** (risk levels and severities only, low to critical): low #dcfce7 / #166534, medium
   #fef9c3 / #854d0e, high #ffedd5 / #9a3412, critical #fee2e2 / #991b1b, the same in both schemes.
 - **Charts** read their own properties (`--chart-*` in `frontend/src/app.css`), validated for
-  colour-blind separation in each scheme.
+  colour-blind separation in each scheme. Series that give context and are not acted on (other
+  rated risks, vendor tiers) are grey (`--chart-context`, with `--chart-faint` for "not rated"),
+  never Logo Blue. Severities in a chart are one red ramp, ordered by lightness: the chips' four
+  hues fail colour-blind checks as a stack (orange beside amber), so the legend and the table name
+  each step instead.
 
 ### Named Rules
 **The One Blue Rule.** Logo Blue marks what can be acted on and nothing else. A heading, an
