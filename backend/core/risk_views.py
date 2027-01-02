@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from typing import Any, ClassVar
 
 import django_filters
@@ -507,6 +508,10 @@ class RiskScenarioFilter(django_filters.FilterSet):
     current_impact = django_filters.NumberFilter()
     residual_proba = django_filters.NumberFilter()
     residual_impact = django_filters.NumberFilter()
+    cell = django_filters.CharFilter(
+        method="filter_cell",
+        label="One heatmap cell: <risk matrix id>:<probability>:<impact>, on the current level",
+    )
 
     class Meta:
         model = RiskScenario
@@ -527,6 +532,18 @@ class RiskScenarioFilter(django_filters.FilterSet):
 
         q = high_q(self.request.user)
         return qs.filter(q) if value else qs.exclude(q)
+
+    def filter_cell(self, qs: Any, name: str, value: str) -> Any:
+        # The dashboard's heatmap opens the scenarios of one cell; the matrix keeps two matrices
+        # with the same scales apart. A malformed value matches nothing rather than everything.
+        matrix, _, rest = value.partition(":")
+        proba, _, impact = rest.partition(":")
+        try:
+            matrix_id = uuid.UUID(matrix)
+            p, i = int(proba), int(impact)
+        except ValueError:
+            return qs.none()
+        return qs.filter(risk_assessment__risk_matrix_id=matrix_id, current_proba=p, current_impact=i)
 
     def filter_control(self, qs: Any, name: str, value: Any) -> Any:
         # A control's detail page lists every scenario it treats, in either list (UAT-CTL-06).

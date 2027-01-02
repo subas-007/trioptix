@@ -1,5 +1,52 @@
 # Changelog
 
+## Dashboard polish — 2027-01-02
+
+A final quality pass on the dashboard after the fixes below.
+
+- Tiles lose their coloured side stripe (the icon keeps the tone) and sit two to a row on a phone.
+- Count bars are neutral grey and show only the statuses that have items; the rest are named on
+  one line ("None: …"). Risk treatment is hidden while there are no risks.
+- Audit statuses use the status badge, as on the lists. "View all" links are hidden at zero.
+- Empty states say "in the domains you can see" to people who cannot add audits or risks, and
+  their headings sit one level under the card's.
+- Empty heatmap cells show a dash instead of a bold 0. The heatmap scrolls from the keyboard only
+  when it overflows.
+- The requirement progress ring is gone: the percentage already says it.
+- The period picker sits inside the risk-trend card it changes, and dims the chart while it loads.
+  The chart/table switch always reads "Table" and shows when it is on. The trend's date labels no
+  longer overlap.
+- If the executive overview or the metrics fail to load, the dashboard says so where they would be.
+- The top bar lines up with the page content on wide screens.
+
+## Dashboard design fixes — 2027-01-02
+
+From a design critique of the dashboard (Impeccable skill, 26 of 40); the owner chose its seven
+"fix first" problems. The product description and design system it measures against are in
+`PRODUCT.md` and `DESIGN.md`.
+
+**Changed**
+- **One reading order:** what needs attention, then requirement results and audits, then risks and
+  controls; the executive overview's charts moved to the bottom.
+- **"High risks" is now "Risks above tolerance"** (tile, card, list filter and risk trend), in a
+  status colour instead of the "high" severity colour: it counts risks above their tolerance, and
+  one of them may be Critical.
+- **Requirement results use the status colours** of the result badges (compliant green, partly
+  amber, non-compliant red) instead of the risk severity colours.
+- **The dashboard follows the person:** an auditee who opens it goes to their assignments; tiles
+  and sections show only what the user may view; "My open assignments" comes first while there
+  are any.
+
+**Added**
+- **Heatmap cells open their scenarios:** `/risk-scenarios?cell=<matrix>:<probability>:<impact>`,
+  shown as a "Heatmap cell" chip; the API filter `cell` on risk scenarios.
+- **Phones:** the heatmap becomes the list of its cells with scenarios, most severe first, and
+  recent audits are stacked rows, so nothing is cut off.
+
+**Removed**
+- The "Overdue controls" card at the bottom, a copy of its tile (the tile opens the same list).
+  The "Risks above tolerance" card stays: UAT-RPT-06 checks it.
+
 ## Installation package — 2026-12-31
 
 On the owner's request (2026-12-31: "make a complete package of this application where users can

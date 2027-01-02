@@ -165,7 +165,15 @@ export function trendOption(points: TrendPoint[], l: TrendLabels, t: ChartTokens
 			trigger: 'axis',
 			axisPointer: { type: 'line', lineStyle: { color: t.muted } }
 		},
-		xAxis: { type: 'time', ...axisStyle(t), splitLine: { show: false } },
+		// One label format and no two labels on top of each other (a month's first day came out bold
+		// beside its neighbours, "29Nov 5"): the axis shows "Nov 29" and drops what would collide.
+		xAxis: {
+			type: 'time',
+			...axisStyle(t),
+			axisLabel: { ...axisStyle(t).axisLabel, hideOverlap: true, formatter: '{MMM} {d}' },
+			splitNumber: 6,
+			splitLine: { show: false }
+		},
 		yAxis: { type: 'value', minInterval: 1, ...axisStyle(t) },
 		series: [
 			series(l.unrated, t.neutral, (p) => p.scenarios - p.rated, 1),

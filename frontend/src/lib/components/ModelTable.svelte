@@ -73,8 +73,10 @@
 	const loading = $derived(navigating.to?.url.pathname === page.url.pathname);
 	/** The first filters stay in the toolbar; the rest open under "More filters" (UI review). */
 	const SHOWN_FILTERS = 2;
-	const mainFilters = $derived(def.filters.slice(0, SHOWN_FILTERS));
-	const moreFilters = $derived(def.filters.slice(SHOWN_FILTERS));
+	/** Filters with a control; a hidden one is set only by a link from another page. */
+	const controlFilters = $derived(def.filters.filter((f) => !f.hidden));
+	const mainFilters = $derived(controlFilters.slice(0, SHOWN_FILTERS));
+	const moreFilters = $derived(controlFilters.slice(SHOWN_FILTERS));
 	const moreActive = $derived(moreFilters.filter((f) => params.get(f.field)).length);
 	let moreOpen = $state(false);
 	// Open while one of its filters is set, so what narrows the list is never hidden.
@@ -98,7 +100,7 @@
 	/** Back to the whole list: every filter and the search (the empty state's way out, NFR-UX-01). */
 	function clearAll() {
 		search = '';
-		navigate({ ...Object.fromEntries(def.filters.map((x) => [x.field, null])), search: null });
+		navigate({ ...noFilters(), search: null });
 	}
 
 	function onSearch() {
@@ -117,8 +119,16 @@
 		navigate({ ordering: ordering === key ? `-${key}` : key });
 	}
 
+	/** Every filter off, with the readable text a hidden filter carries. */
+	function noFilters(): Record<string, null> {
+		return Object.fromEntries(
+			def.filters.flatMap((x) => [[x.field, null], ...(x.shownAs ? [[x.shownAs, null]] : [])])
+		);
+	}
+
 	function filterLabel(field: string, value: string): string {
 		const f = def.filters.find((x) => x.field === field);
+		if (f?.shownAs) return params.get(f.shownAs) || value;
 		if (f?.kind === 'bool') return value === 'true' ? m.yes() : m.no();
 		const list = f?.kind === 'choice' ? choices[f.choices ?? ''] : filterOptions[field];
 		return list?.find((c) => String(c.value) === value)?.label ?? value;
@@ -261,18 +271,14 @@
 							type="button"
 							class="inline-flex size-6 cursor-pointer items-center justify-center rounded-sm hover:bg-surface"
 							aria-label="{m.remove()} {f.label()}"
-							onclick={() => navigate({ [f.field]: null })}
+							onclick={() => navigate({ [f.field]: null, ...(f.shownAs ? { [f.shownAs]: null } : {}) })}
 						>
 							×
 						</button>
 					</li>
 				{/each}
 				<li>
-					<button
-						type="button"
-						class="link text-sm"
-						onclick={() => navigate(Object.fromEntries(def.filters.map((x) => [x.field, null])))}
-					>
+					<button type="button" class="link text-sm" onclick={() => navigate(noFilters())}>
 						{m.clear_filters()}
 					</button>
 				</li>

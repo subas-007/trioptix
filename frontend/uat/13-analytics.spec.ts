@@ -50,7 +50,7 @@ function project(v: unknown): unknown {
 
 const TILES: [string, (o: Overview) => number][] = [
 	['Overdue controls', (o) => o.controls.overdue.count],
-	['High risks', (o) => o.risks.high.count],
+	['Risks above tolerance', (o) => o.risks.high.count],
 	['Expired evidence', (o) => o.evidences.expired],
 	['Evidence expiring in 30 days', (o) => o.evidences.expiring_30d],
 	['My open assignments', (o) => o.assignments.mine.count],
@@ -157,7 +157,7 @@ test('UAT-RPT-06 High risks list', async ({ page }) => {
 	method('UI');
 	await login(page, demo.manager);
 	await page.goto('/analytics');
-	const card = page.getByRole('region', { name: 'High risks' });
+	const card = page.getByRole('region', { name: 'Risks above tolerance' });
 	const items = card.getByRole('list').first().getByRole('listitem'); // not the By treatment bars
 	await expect(items).toHaveCount(3);
 	const texts = (await items.allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());

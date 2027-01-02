@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { navigating } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
 	import { formatDay, formatPercent } from '#lib/utils/format.ts';
 	import {
@@ -22,10 +23,29 @@
 	/**
 	 * Executive overview (release 2, request 7): risk trend, vulnerability aging, patch compliance and
 	 * vendor tiers, over what the user may view in the domain picked at the top. A chart the user
-	 * has no access to is left out; one with nothing to draw says so.
+	 * has no access to is left out; one with nothing to draw says so. The range belongs to the risk
+	 * trend alone (the other charts are today's snapshot), so it sits in that chart's card.
 	 */
-	let { data, range, hrefFor }: { data: Executive; range: Range; hrefFor: (range: Range) => string } =
-		$props();
+	let {
+		data,
+		range,
+		hrefFor,
+		canStart = true
+	}: {
+		data: Executive;
+		range: Range;
+		hrefFor: (range: Range) => string;
+		/** Whether the user may add a risk assessment: the empty trend only invites those who can. */
+		canStart?: boolean;
+	} = $props();
+	/** A new range reloads the page's data: the trend dims until it arrives. */
+	const reloading = $derived(
+		Boolean(
+			navigating.to &&
+			navigating.to.url.pathname === navigating.from?.url.pathname &&
+			navigating.to.url.searchParams.has('range')
+		)
+	);
 
 	const RANGE_LABEL: Record<Range, () => string> = {
 		30: m.exec_range_30,
@@ -68,30 +88,9 @@
 
 {#if shown}
 	<section aria-labelledby="executive-heading" data-tour="dashboard-charts">
-		<div class="mb-4 flex flex-wrap items-end justify-between gap-4">
-			<div>
-				<h2 id="executive-heading" class="text-base font-semibold text-text">{m.exec_title()}</h2>
-				<p class="mt-1 text-sm text-text-muted">{m.exec_hint()}</p>
-			</div>
-			{#if trend}
-				<nav
-					aria-label={m.exec_range_label()}
-					class="flex rounded-md border border-border-input bg-surface p-0.5"
-				>
-					{#each RANGES as r (r)}
-						<a
-							href={hrefFor(r)}
-							data-sveltekit-noscroll
-							aria-current={r === range ? 'true' : undefined}
-							class="flex h-8 items-center rounded-sm px-3 text-sm font-medium {r === range
-								? 'bg-primary-subtle text-primary-hover'
-								: 'text-text-muted hover:text-text'}"
-						>
-							{RANGE_LABEL[r]()}
-						</a>
-					{/each}
-				</nav>
-			{/if}
+		<div class="mb-4">
+			<h2 id="executive-heading" class="text-base font-semibold text-text">{m.exec_title()}</h2>
+			<p class="mt-1 text-sm text-text-muted">{m.exec_hint()}</p>
 		</div>
 
 		<div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
@@ -101,8 +100,28 @@
 					title={m.exec_trend_title()}
 					description={m.exec_trend_body({ range: RANGE_LABEL[range]() })}
 					empty={isEmpty(trend)}
-					emptyText={m.exec_trend_empty()}
+					emptyText={canStart ? m.exec_trend_empty() : m.exec_trend_empty_seen()}
+					busy={reloading}
 				>
+					{#snippet actions()}
+						<nav
+							aria-label={m.exec_range_label()}
+							class="inline-flex flex-wrap rounded-md border border-border-input bg-surface p-0.5"
+						>
+							{#each RANGES as r (r)}
+								<a
+									href={hrefFor(r)}
+									data-sveltekit-noscroll
+									aria-current={r === range ? 'true' : undefined}
+									class="flex h-8 items-center rounded-sm px-3 text-sm font-medium {r === range
+										? 'bg-primary-subtle text-primary-hover'
+										: 'text-text-muted hover:text-text'}"
+								>
+									{RANGE_LABEL[r]()}
+								</a>
+							{/each}
+						</nav>
+					{/snippet}
 					{#snippet chart()}
 						<EChart
 							label={m.exec_trend_alt({

@@ -122,11 +122,16 @@ export interface RelatedDef {
 export interface FilterDef {
 	field: string;
 	label: () => string;
-	kind: 'choice' | 'fk' | 'bool';
+	kind: 'choice' | 'fk' | 'bool' | 'text';
 	choices?: string;
 	target?: UrlModel;
 	/** fk options from an endpoint that is not a registry resource (labels from `name`). */
 	endpoint?: string;
+	/** Set only by a link from another page (the dashboard's heatmap): no control in the toolbar,
+	 * but applied and shown as a chip like any other filter. */
+	hidden?: boolean;
+	/** The URL parameter holding the chip's readable text, for a value people can't read. */
+	shownAs?: string;
 }
 
 export interface ModelDef {
@@ -2696,7 +2701,8 @@ export const REGISTRY: Record<UrlModel, ModelDef> = {
 				kind: 'choice',
 				choices: 'risk-scenarios/treatment'
 			},
-			{ field: 'high', label: () => m.f_high_risk(), kind: 'bool' }
+			{ field: 'high', label: () => m.f_high_risk(), kind: 'bool' },
+			{ field: 'cell', label: () => m.f_heat_cell(), kind: 'text', hidden: true, shownAs: 'cell_name' }
 		],
 		search: true,
 		defaultOrdering: 'created_at'

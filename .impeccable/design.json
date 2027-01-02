@@ -1,0 +1,743 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-01T18:52:32.077Z",
+  "title": "Design System: Trioptix",
+  "extensions": {
+    "colorMeta": {
+      "logo-blue": {
+        "role": "primary",
+        "displayName": "Logo Blue",
+        "canonical": "#0b5bd3",
+        "cssVariable": "--color-primary",
+        "dark": "#3b82f6",
+        "oklch": "oklch(50.5% 0.198 260.1)",
+        "tonalRamp": [
+          "#000825",
+          "#001f56",
+          "#01388d",
+          "#0053c9",
+          "#2f79f4",
+          "#6ea4fe",
+          "#adccff",
+          "#e6efff"
+        ]
+      },
+      "logo-blue-deep": {
+        "role": "primary",
+        "displayName": "Logo Blue Deep",
+        "canonical": "#0848a8",
+        "cssVariable": "--color-primary-hover",
+        "dark": "#60a5fa",
+        "oklch": "oklch(42.9% 0.166 259.9)",
+        "tonalRamp": [
+          "#000925",
+          "#001f56",
+          "#00388d",
+          "#1b58b9",
+          "#407de1",
+          "#6da4ff",
+          "#adccfe",
+          "#e6effe"
+        ]
+      },
+      "blue-wash": {
+        "role": "primary",
+        "displayName": "Blue Wash",
+        "canonical": "#e8f0fc",
+        "cssVariable": "--color-primary-subtle",
+        "dark": "#172554",
+        "oklch": "oklch(95.3% 0.018 258.4)",
+        "tonalRamp": [
+          "#090b0e",
+          "#20242a",
+          "#3a404a",
+          "#575e68",
+          "#7a818b",
+          "#9ea5b0",
+          "#c5cbd3",
+          "#ebeff3"
+        ]
+      },
+      "on-primary": {
+        "role": "primary",
+        "displayName": "On Primary",
+        "canonical": "#ffffff",
+        "cssVariable": "--color-on-primary",
+        "dark": "#0b1220",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "submitted-teal": {
+        "role": "secondary",
+        "displayName": "Submitted Teal",
+        "canonical": "#0d9488",
+        "cssVariable": "--color-accent-teal",
+        "oklch": "oklch(60.0% 0.104 184.7)",
+        "tonalRamp": [
+          "#000f0c",
+          "#012b27",
+          "#044a44",
+          "#046d63",
+          "#0d9488",
+          "#48baad",
+          "#93dbd0",
+          "#d1f8f2"
+        ]
+      },
+      "logo-navy": {
+        "role": "neutral",
+        "displayName": "Logo Navy",
+        "canonical": "#0c1a3a",
+        "cssVariable": "--color-text",
+        "dark": "#e5e7eb",
+        "oklch": "oklch(22.6% 0.065 264.1)",
+        "tonalRamp": [
+          "#060b16",
+          "#19233a",
+          "#2e3f62",
+          "#4b5d83",
+          "#6d80a8",
+          "#90a5ce",
+          "#bccbe9",
+          "#e7effe"
+        ]
+      },
+      "slate-muted": {
+        "role": "neutral",
+        "displayName": "Slate Muted",
+        "canonical": "#4b5b75",
+        "cssVariable": "--color-text-muted",
+        "dark": "#9ca3af",
+        "oklch": "oklch(46.8% 0.047 260.0)",
+        "tonalRamp": [
+          "#070b13",
+          "#1b2434",
+          "#314059",
+          "#4e5e78",
+          "#70819d",
+          "#94a6c3",
+          "#becbe1",
+          "#e7effb"
+        ]
+      },
+      "input-edge": {
+        "role": "neutral",
+        "displayName": "Input Edge",
+        "canonical": "#c9d2e0",
+        "cssVariable": "--color-border-input",
+        "dark": "#334155",
+        "oklch": "oklch(86.1% 0.022 259.2)",
+        "tonalRamp": [
+          "#090b0f",
+          "#20242c",
+          "#39404b",
+          "#565e6a",
+          "#79818e",
+          "#9da5b3",
+          "#c5cbd5",
+          "#ebeff4"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e1e7f0",
+        "cssVariable": "--color-border",
+        "dark": "#1f2937",
+        "oklch": "oklch(92.6% 0.014 258.3)",
+        "tonalRamp": [
+          "#0a0b0e",
+          "#212429",
+          "#3b4047",
+          "#595e66",
+          "#7b8189",
+          "#9fa5ad",
+          "#c7cbd1",
+          "#eceff2"
+        ]
+      },
+      "page-mist": {
+        "role": "neutral",
+        "displayName": "Page Mist",
+        "canonical": "#f2f5fa",
+        "cssVariable": "--color-page",
+        "dark": "#0b1220",
+        "oklch": "oklch(96.9% 0.007 260.7)",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232427",
+          "#3d4044",
+          "#5b5e62",
+          "#7e8085",
+          "#a2a5a9",
+          "#c8cbce",
+          "#edeef0"
+        ]
+      },
+      "surface-white": {
+        "role": "neutral",
+        "displayName": "Surface White",
+        "canonical": "#ffffff",
+        "cssVariable": "--color-surface",
+        "dark": "#111827",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "danger-red": {
+        "role": "semantic",
+        "displayName": "Danger Red",
+        "canonical": "#b91c1c",
+        "cssVariable": "--color-danger",
+        "oklch": "oklch(50.5% 0.190 27.5)",
+        "tonalRamp": [
+          "#1f0000",
+          "#4b0103",
+          "#7c0107",
+          "#b00c13",
+          "#db423a",
+          "#fe7366",
+          "#ffb5ab",
+          "#ffe9e6"
+        ]
+      },
+      "danger-red-deep": {
+        "role": "semantic",
+        "displayName": "Danger Red Deep",
+        "canonical": "#991b1b",
+        "cssVariable": "--color-danger-hover",
+        "oklch": "oklch(44.4% 0.161 26.9)",
+        "tonalRamp": [
+          "#1f0000",
+          "#4b0103",
+          "#7c020a",
+          "#a52926",
+          "#cf5149",
+          "#f9776c",
+          "#feb5ac",
+          "#ffe9e6"
+        ]
+      },
+      "success-bg": {
+        "role": "semantic",
+        "displayName": "Success Bg",
+        "canonical": "#d1fae5",
+        "cssVariable": "--color-success-bg",
+        "dark": "#052e25",
+        "oklch": "oklch(95.0% 0.051 163.1)",
+        "tonalRamp": [
+          "#040e09",
+          "#12291f",
+          "#244838",
+          "#426755",
+          "#648a78",
+          "#88af9c",
+          "#b7d2c4",
+          "#e3f3eb"
+        ]
+      },
+      "success-fg": {
+        "role": "semantic",
+        "displayName": "Success Fg",
+        "canonical": "#065f46",
+        "cssVariable": "--color-success-fg",
+        "dark": "#6ee7b7",
+        "oklch": "oklch(43.2% 0.086 166.9)",
+        "tonalRamp": [
+          "#000f08",
+          "#012c1e",
+          "#034c37",
+          "#1e6d53",
+          "#469175",
+          "#6cb699",
+          "#a5d8c2",
+          "#daf6ea"
+        ]
+      },
+      "warning-bg": {
+        "role": "semantic",
+        "displayName": "Warning Bg",
+        "canonical": "#fef3c7",
+        "cssVariable": "--color-warning-bg",
+        "dark": "#3a2205",
+        "oklch": "oklch(96.2% 0.058 95.6)",
+        "tonalRamp": [
+          "#0e0b02",
+          "#2a240b",
+          "#493f18",
+          "#675e36",
+          "#8b8058",
+          "#afa57b",
+          "#d2cbad",
+          "#f3efde"
+        ]
+      },
+      "warning-fg": {
+        "role": "semantic",
+        "displayName": "Warning Fg",
+        "canonical": "#92400e",
+        "cssVariable": "--color-warning-fg",
+        "dark": "#fcd34d",
+        "oklch": "oklch(47.3% 0.125 46.2)",
+        "tonalRamp": [
+          "#190500",
+          "#3f1500",
+          "#692a01",
+          "#944211",
+          "#bc663a",
+          "#e48a5e",
+          "#fbb99a",
+          "#feeae0"
+        ]
+      },
+      "failing-bg": {
+        "role": "semantic",
+        "displayName": "Failing Bg",
+        "canonical": "#ffe4e6",
+        "cssVariable": "--color-danger-bg",
+        "dark": "#3f0d18",
+        "oklch": "oklch(94.1% 0.030 12.6)",
+        "tonalRamp": [
+          "#10090a",
+          "#2d2021",
+          "#4e393b",
+          "#6d5759",
+          "#91797b",
+          "#b69d9f",
+          "#d8c5c7",
+          "#f6ebec"
+        ]
+      },
+      "failing-fg": {
+        "role": "semantic",
+        "displayName": "Failing Fg",
+        "canonical": "#9f1239",
+        "cssVariable": "--color-danger-fg",
+        "dark": "#fda4af",
+        "oklch": "oklch(45.5% 0.171 13.7)",
+        "tonalRamp": [
+          "#1e0004",
+          "#4a0014",
+          "#7a0127",
+          "#a81e40",
+          "#d24a61",
+          "#fc7084",
+          "#feb3b9",
+          "#ffe8e9"
+        ]
+      },
+      "info-bg": {
+        "role": "semantic",
+        "displayName": "Info Bg",
+        "canonical": "#e0f2fe",
+        "cssVariable": "--color-info-bg",
+        "dark": "#082f49",
+        "oklch": "oklch(95.1% 0.025 236.8)",
+        "tonalRamp": [
+          "#070c0f",
+          "#1c252c",
+          "#33424b",
+          "#51606a",
+          "#73838e",
+          "#96a7b3",
+          "#c0cdd5",
+          "#e8f0f4"
+        ]
+      },
+      "info-fg": {
+        "role": "semantic",
+        "displayName": "Info Fg",
+        "canonical": "#075985",
+        "cssVariable": "--color-info-fg",
+        "dark": "#7dd3fc",
+        "oklch": "oklch(44.3% 0.100 240.8)",
+        "tonalRamp": [
+          "#000d19",
+          "#00273e",
+          "#004468",
+          "#196490",
+          "#4287b6",
+          "#67addd",
+          "#a2d1f4",
+          "#e0f1ff"
+        ]
+      },
+      "risk-low-bg": {
+        "role": "semantic",
+        "displayName": "Risk Low Bg",
+        "canonical": "#dcfce7",
+        "cssVariable": "--color-low-bg",
+        "oklch": "oklch(96.2% 0.043 156.7)",
+        "tonalRamp": [
+          "#060d08",
+          "#17291e",
+          "#2c4736",
+          "#496554",
+          "#6b8876",
+          "#8fad9a",
+          "#bbd1c3",
+          "#e6f2ea"
+        ]
+      },
+      "risk-low-fg": {
+        "role": "semantic",
+        "displayName": "Risk Low Fg",
+        "canonical": "#166534",
+        "cssVariable": "--color-low-fg",
+        "oklch": "oklch(44.8% 0.108 151.3)",
+        "tonalRamp": [
+          "#001004",
+          "#002d11",
+          "#014e23",
+          "#226e3d",
+          "#49925e",
+          "#6eb882",
+          "#a7d9b2",
+          "#daf7e0"
+        ]
+      },
+      "risk-medium-bg": {
+        "role": "semantic",
+        "displayName": "Risk Medium Bg",
+        "canonical": "#fef9c3",
+        "cssVariable": "--color-medium-bg",
+        "oklch": "oklch(97.3% 0.069 103.2)",
+        "tonalRamp": [
+          "#0d0c01",
+          "#282505",
+          "#46410d",
+          "#655f2e",
+          "#878251",
+          "#aca774",
+          "#d0cda8",
+          "#f1f0db"
+        ]
+      },
+      "risk-medium-fg": {
+        "role": "semantic",
+        "displayName": "Risk Medium Fg",
+        "canonical": "#854d0e",
+        "cssVariable": "--color-medium-fg",
+        "oklch": "oklch(47.6% 0.103 61.9)",
+        "tonalRamp": [
+          "#150700",
+          "#381c00",
+          "#5f3300",
+          "#864e10",
+          "#ac7139",
+          "#d3965e",
+          "#eec19a",
+          "#ffeada"
+        ]
+      },
+      "risk-high-bg": {
+        "role": "semantic",
+        "displayName": "Risk High Bg",
+        "canonical": "#ffedd5",
+        "cssVariable": "--color-high-bg",
+        "oklch": "oklch(95.4% 0.037 75.2)",
+        "tonalRamp": [
+          "#0f0a05",
+          "#2b2216",
+          "#4b3d29",
+          "#6a5b46",
+          "#8e7d68",
+          "#b3a28b",
+          "#d5c9b8",
+          "#f4ede4"
+        ]
+      },
+      "risk-high-fg": {
+        "role": "semantic",
+        "displayName": "Risk High Fg",
+        "canonical": "#9a3412",
+        "cssVariable": "--color-high-fg",
+        "oklch": "oklch(47.0% 0.143 37.3)",
+        "tonalRamp": [
+          "#1c0300",
+          "#440e00",
+          "#721e00",
+          "#9d3716",
+          "#c65c3d",
+          "#ef8161",
+          "#ffb6a1",
+          "#ffe9e3"
+        ]
+      },
+      "risk-critical-bg": {
+        "role": "semantic",
+        "displayName": "Risk Critical Bg",
+        "canonical": "#fee2e2",
+        "cssVariable": "--color-critical-bg",
+        "oklch": "oklch(93.6% 0.031 17.7)",
+        "tonalRamp": [
+          "#100909",
+          "#2e2020",
+          "#4f393a",
+          "#6e5757",
+          "#927979",
+          "#b79d9d",
+          "#d8c5c5",
+          "#f7ebeb"
+        ]
+      },
+      "risk-critical-fg": {
+        "role": "semantic",
+        "displayName": "Risk Critical Fg",
+        "canonical": "#991b1b",
+        "cssVariable": "--color-critical-fg",
+        "oklch": "oklch(44.4% 0.161 26.9)",
+        "tonalRamp": [
+          "#1f0000",
+          "#4b0103",
+          "#7c020a",
+          "#a52926",
+          "#cf5149",
+          "#f9776c",
+          "#feb5ac",
+          "#ffe9e6"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The rare large title (the error page) and the large figures of audit metrics."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "A section heading on a page; the most common heading."
+      },
+      "page-title": {
+        "displayName": "Page Title",
+        "purpose": "The page's own title, in the top bar, on one line."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The heading of a card or a panel."
+      },
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "A heading inside a card, a form section or a dialog."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All running text, table cells and inputs; 14 px is the base size."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels, buttons, menu links, table headers."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Helper lines, dates under a value, status pills."
+      },
+      "group-label": {
+        "displayName": "Group Label",
+        "purpose": "Group names in the sidebar only, upper case."
+      },
+      "metric": {
+        "displayName": "Metric",
+        "purpose": "The value on a stat tile, in tabular figures."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 1px 2px rgb(12 26 58 / 0.06), 0 1px 1px rgb(12 26 58 / 0.04)",
+        "dark": "0 1px 2px rgb(0 0 0 / 0.4)",
+        "purpose": "Cards and tables at rest."
+      },
+      {
+        "name": "raised",
+        "value": "0 8px 24px rgb(12 26 58 / 0.14), 0 2px 4px rgb(12 26 58 / 0.06)",
+        "dark": "0 8px 24px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.04)",
+        "purpose": "Menus, popovers, the product tour."
+      },
+      {
+        "name": "scrim",
+        "value": "rgb(15 23 42 / 0.5)",
+        "dark": "rgb(0 0 0 / 0.6)",
+        "purpose": "The dimming behind a dialog or the drawer."
+      }
+    ],
+    "motion": [
+      {
+        "name": "colors",
+        "value": "color, background-color, border-color 150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Hover and focus of buttons, links, menu links and tiles (Tailwind transition-colors)."
+      },
+      {
+        "name": "sidebar-width",
+        "value": "width 150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Collapsing the sidebar into its icon rail."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "purpose": "The sidebar leaves the drawer and stays beside the content."
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ],
+    "source": "frontend/src/app.css"
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action of a view; one per view.",
+      "html": "<button class=\"ds-btn-primary\">Save</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:6px;font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px;font-weight:500;cursor:pointer;transition:background-color .15s,color .15s;border:none;background:#0b5bd3;color:#fff;} .ds-btn-primary:hover{background:#0848a8;} .ds-btn-primary:active{background:#0848a8;} .ds-btn-primary:focus-visible{outline:2px solid #0b5bd3;outline-offset:2px;}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Other actions beside the primary one.",
+      "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:6px;font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px;font-weight:500;cursor:pointer;transition:background-color .15s,color .15s;border:1px solid #c9d2e0;background:#fff;color:#0c1a3a;} .ds-btn-secondary:hover{background:#f2f5fa;} .ds-btn-secondary:active{background:#e1e7f0;} .ds-btn-secondary:focus-visible{outline:2px solid #0b5bd3;outline-offset:2px;}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destroying something, usually inside a confirmation.",
+      "html": "<button class=\"ds-btn-danger\">Delete</button>",
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:6px;font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px;font-weight:500;cursor:pointer;transition:background-color .15s,color .15s;border:none;background:#b91c1c;color:#fff;} .ds-btn-danger:hover{background:#991b1b;} .ds-btn-danger:active{background:#991b1b;} .ds-btn-danger:focus-visible{outline:2px solid #0b5bd3;outline-offset:2px;}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Toolbar and icon actions.",
+      "html": "<button class=\"ds-btn-ghost\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Add</button>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 16px;border-radius:6px;font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px;font-weight:500;cursor:pointer;transition:background-color .15s,color .15s;padding:0 8px;border:none;background:transparent;color:#4b5b75;} .ds-btn-ghost:hover{background:#f2f5fa;color:#0c1a3a;} .ds-btn-ghost:active{background:#e1e7f0;} .ds-btn-ghost:focus-visible{outline:2px solid #0b5bd3;outline-offset:2px;}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A labelled field with its hint.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-label\">Name</span><input class=\"ds-input\" placeholder=\"e.g. Access control review\"><span class=\"ds-hint\">Shown in lists and reports.</span></label>",
+      "css": ".ds-field{display:block;font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;} .ds-label{display:block;margin-bottom:4px;font-size:14px;line-height:20px;font-weight:500;color:#0c1a3a;} .ds-input{display:block;box-sizing:border-box;width:100%;height:36px;padding:0 12px;border:1px solid #c9d2e0;border-radius:6px;background:#fff;color:#0c1a3a;font:inherit;font-size:14px;} .ds-input::placeholder{color:#4b5b75;} .ds-input:hover{border-color:#4b5b75;} .ds-input:focus-visible{outline:2px solid #0b5bd3;outline-offset:2px;} .ds-input[aria-invalid=\"true\"]{border-color:#b91c1c;} .ds-hint{display:block;margin-top:4px;font-size:14px;line-height:20px;color:#4b5b75;}"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "A menu group with links; the current page in Blue Wash.",
+      "html": "<nav class=\"ds-nav\"><div class=\"ds-group\">Risk</div><a class=\"ds-nav-link ds-current\" href=\"#\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M3 3h18v18H3z\"/></svg>Risk assessments</a><a class=\"ds-nav-link\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M12 2 2 22h20z\"/></svg>Vulnerabilities</a></nav>",
+      "css": ".ds-nav{width:240px;padding:8px;background:#fff;border-right:1px solid #e1e7f0;font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;} .ds-group{padding:4px 12px;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#4b5b75;} .ds-nav-link{display:flex;align-items:center;gap:12px;height:32px;padding:0 12px;border-radius:6px;font-size:14px;font-weight:500;color:#4b5b75;text-decoration:none;transition:background-color .15s,color .15s;} .ds-nav-link:hover{background:#f2f5fa;color:#0c1a3a;} .ds-nav-link:active{background:#e1e7f0;} .ds-nav-link:focus-visible{outline:2px solid #0b5bd3;outline-offset:2px;} .ds-current,.ds-current:hover{background:#e8f0fc;color:#0848a8;} .ds-current svg{color:#0b5bd3;}"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "status-badge",
+      "description": "The state of a record: a rounded pill with a dot.",
+      "html": "<span class=\"ds-status ds-ok\"><span class=\"ds-dot\" aria-hidden=\"true\"></span>Approved</span> <span class=\"ds-status ds-fail\"><span class=\"ds-dot\" aria-hidden=\"true\"></span>Overdue</span>",
+      "css": ".ds-status{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:9999px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;} .ds-dot{width:6px;height:6px;border-radius:9999px;background:currentColor;} .ds-ok{background:#d1fae5;color:#065f46;} .ds-fail{background:#ffe4e6;color:#9f1239;} .ds-status:hover{filter:none;} .ds-status:focus-visible{outline:2px solid #0b5bd3;outline-offset:2px;} .ds-status:active{filter:none;}"
+    },
+    {
+      "name": "Risk Level Chip",
+      "kind": "chip",
+      "refersTo": "risk-chip",
+      "description": "How severe a risk is: a square chip in its severity pair.",
+      "html": "<span class=\"ds-risk ds-high\">High</span> <span class=\"ds-risk ds-low\">Low</span>",
+      "css": ".ds-risk{display:inline-flex;align-items:center;height:28px;padding:0 8px;border-radius:4px;border:1px solid #e1e7f0;font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px;white-space:nowrap;} .ds-high{background:#ffedd5;color:#9a3412;} .ds-low{background:#dcfce7;color:#166534;} .ds-risk:hover{filter:none;} .ds-risk:focus-visible{outline:2px solid #0b5bd3;outline-offset:2px;} .ds-risk:active{filter:none;}"
+    },
+    {
+      "name": "Stat Tile",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A metric as a clickable card: name, value, target.",
+      "html": "<a class=\"ds-tile\" href=\"#\"><span class=\"ds-tile-name\">Controls with evidence</span><span class=\"ds-tile-value\">87%</span><span class=\"ds-tile-meta\">Target 90% or more</span></a>",
+      "css": ".ds-tile{display:flex;flex-direction:column;gap:8px;width:220px;padding:16px;border:1px solid #e1e7f0;border-radius:8px;background:#fff;box-shadow:0 1px 2px rgb(12 26 58 / .06),0 1px 1px rgb(12 26 58 / .04);font-family:'Inter Variable',ui-sans-serif,system-ui,sans-serif;text-decoration:none;transition:border-color .15s;} .ds-tile:hover,.ds-tile:focus-visible{border-color:#0b5bd3;} .ds-tile:focus-visible{outline:2px solid #0b5bd3;outline-offset:2px;} .ds-tile:active{border-color:#0848a8;} .ds-tile-name{font-size:14px;line-height:20px;font-weight:500;color:#0c1a3a;} .ds-tile-value{font-size:24px;line-height:32px;font-weight:600;color:#0c1a3a;font-variant-numeric:tabular-nums;} .ds-tile-meta{font-size:12px;line-height:16px;color:#4b5b75;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Clear Instrument",
+    "overview": "Trioptix is a precise tool that people rely on to know where they stand. It stays quiet until\nsomething needs attention: white surfaces resting on a pale page, navy text, and one blue (the\nlogo's) for everything a person can act on. Colour beyond that blue is information, never\ndecoration: a status pill says where a record is, a risk chip says how bad it is, and nothing else\ncompetes with them.\n\nIt is calm, trustworthy, efficient and friendly at once. Calm and trustworthy because an auditor or\na board should be able to read any screen without doubting it; efficient because an analyst works\nthrough hundreds of records a day, so rows are compact, controls are small and numbers line up;\nfriendly because an auditee who opens it twice a year must still know what to do next without help.\n\nIt rejects flashy marketing (gradients, hero images, glossy effects), the grey, cramped, form-heavy\nscreens of old enterprise GRC tools, and the brightness and jokes of a playful consumer app.",
+    "keyCharacteristics": [
+      "One action colour, the logo's blue; navy for text; everything else is neutral or carries meaning.",
+      "Flat, light surfaces: hairline borders and a barely-there shadow, lifted only for what floats.",
+      "Compact and dense: 36 px controls, 32 px menu rows, 14 px body text.",
+      "Two typefaces with two jobs: Space Grotesk for headings, Inter for everything else.",
+      "Every colour is a token, and the dark scheme re-points the same tokens."
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Logo Blue marks what can be acted on and nothing else. A heading, an illustration or a decoration in Logo Blue is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Status Is Not Risk Rule",
+        "body": "The state of a record (status pairs, a rounded pill with a dot) and how severe a risk is (severity pairs, a square chip) never share a colour or a shape.",
+        "section": "colors"
+      },
+      {
+        "name": "The Token Only Rule",
+        "body": "Every colour in a component is a theme token; the dark scheme only re-points the tokens, so no component needs its own dark variant.",
+        "section": "colors"
+      },
+      {
+        "name": "The Only What Floats Rule",
+        "body": "A surface that stays in the page never gets the raised shadow; if it does not float over something, it is flat.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use Logo Blue (#0b5bd3) only for actions, links, focus and the current menu item.",
+      "Do take every colour from the theme tokens in `frontend/src/app.css`, so the dark scheme works without extra code.",
+      "Do use the shared classes (`btn-primary`, `btn-secondary`, `btn-danger`, `btn-ghost`, `input`, `label`, `card`, `link`) instead of styling a control by hand.",
+      "Do keep body text at 14 px and controls at 36 px; keep spacing in 8 px steps.",
+      "Do show a state with the status badge and a risk level with the risk chip, always with its text label, never colour alone.",
+      "Do use tabular figures for numbers that are compared.",
+      "Do keep at least 4.5:1 contrast for text in both schemes (WCAG 2.1 AA)."
+    ],
+    "donts": [
+      "Don't use gradients, hero images, glossy effects or decorative illustrations (flashy marketing).",
+      "Don't make screens grey, cramped and form-heavy, with every field visible at once (old enterprise GRC tools).",
+      "Don't use bright extra colours, cartoons or jokes in the copy (a playful app).",
+      "Don't give a surface that stays in the page the raised shadow.",
+      "Don't use a status colour for a risk level, or a severity colour for a status.",
+      "Don't write a colour, radius or shadow as a literal in a component, or add a `dark:` variant to one."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "4ed4bdb42aefecafb12ea33384babb6c08c26aea66a14d0865835b6ab56450bc"
+  }
+}

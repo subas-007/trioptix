@@ -154,8 +154,8 @@ test('Executive overview: four charts, a range filter and a table view', async (
 	if (await toTable.count()) {
 		await expect(trend.locator('[role="img"] svg')).toBeVisible();
 		await toTable.click();
-		await expect(trend.getByRole('columnheader', { name: 'High risks' })).toBeVisible();
-		await expect(trend.getByRole('button', { name: 'Chart' })).toHaveAttribute('aria-pressed', 'true');
+		await expect(trend.getByRole('columnheader', { name: 'Above tolerance' })).toBeVisible();
+		await expect(toTable).toHaveAttribute('aria-pressed', 'true');
 	} else {
 		await expect(trend).toContainText('No risk scenarios yet');
 	}

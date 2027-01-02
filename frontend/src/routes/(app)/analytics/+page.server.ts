@@ -6,6 +6,8 @@ import type { Choice, Page, Ref } from '#lib/types.ts';
 import { holdsAnywhere } from '#lib/utils/crud.ts';
 import type { Metric } from '#lib/utils/metrics.ts';
 import { parseRange, type Executive } from '#lib/utils/executive.ts';
+import { redirect } from '@sveltejs/kit';
+import { isAuditeeOnly } from '#lib/utils/navData.ts';
 import type { PageServerLoad } from './$types';
 
 type Item = { id: string; ref_id: string; name: string };
@@ -50,6 +52,8 @@ const CHOICES = {
 
 /** The dashboard (Spec §11.3 item 1, FR-RPT-01): the overview of what the user may see, in the chosen domain. */
 export const load: PageServerLoad = async (event) => {
+	// An auditee's work is its assignments (Spec §11.1): the organisation's dashboard is not theirs.
+	if (isAuditeeOnly(event.locals.user!)) redirect(303, '/my-assignments');
 	const { folder } = await event.parent();
 	const query = folder ? `?folder=${folder}` : '';
 	const range = parseRange(event.url.searchParams.get('range'));
@@ -75,6 +79,9 @@ export const load: PageServerLoad = async (event) => {
 		overview: res.ok ? await readJson<Overview>(res) : null,
 		executive: exec.ok ? await readJson<Executive>(exec) : null,
 		metrics: metricsRes?.ok ? ((await readJson<Page<Metric>>(metricsRes))?.results ?? []) : [],
+		// A section that failed says so where it would stand, so a missing part is never read as "none".
+		execFailed: !exec.ok,
+		metricsFailed: Boolean(metricsRes && !metricsRes.ok),
 		range,
 		choices
 	};

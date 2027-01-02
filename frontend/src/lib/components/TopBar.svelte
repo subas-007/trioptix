@@ -80,7 +80,7 @@
 <!-- Wraps on a narrow screen (release 2: the Field help switch made the row too long at 360 px):
      the title keeps at least 10rem, and the controls move to a second row. -->
 <header
-	class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface px-4 py-1"
+	class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface px-4 py-1 lg:px-6"
 >
 	<button type="button" class="btn-ghost lg:hidden" aria-label={m.nav_open()} onclick={onmenu}>
 		<svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 fill-none stroke-current stroke-2">
