@@ -111,7 +111,7 @@
 							{#each RANGES as r (r)}
 								<a
 									href={hrefFor(r)}
-									data-sveltekit-noscroll
+									data-sveltekit-reset="false"
 									aria-current={r === range ? 'true' : undefined}
 									class="flex h-8 items-center rounded-sm px-3 text-sm font-medium {r === range
 										? 'bg-primary-subtle text-primary-hover'

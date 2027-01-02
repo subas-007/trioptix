@@ -175,10 +175,13 @@ export function trendOption(points: TrendPoint[], l: TrendLabels, t: ChartTokens
 			splitLine: { show: false }
 		},
 		yAxis: { type: 'value', minInterval: 1, ...axisStyle(t) },
+		// Above tolerance is stacked first, from zero, so its red line is its own count; the others
+		// stack on it as context and the top line is the total (a stacked red line on top read as
+		// "8 above tolerance" when 3 were). Most severe first, as in the description and the table.
 		series: [
-			series(l.unrated, t.neutral, (p) => p.scenarios - p.rated, 1),
+			series(l.high, t.riskHigh, (p) => p.high, 3),
 			series(l.other, t.series1, (p) => p.rated - p.high, 2),
-			series(l.high, t.riskHigh, (p) => p.high, 3)
+			series(l.unrated, t.neutral, (p) => p.scenarios - p.rated, 1)
 		]
 	};
 }
